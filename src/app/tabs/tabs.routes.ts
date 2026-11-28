@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
+import { HOME_URL } from '../core/auth.guard';
 
 export const routes: Routes = [
   {
@@ -7,73 +8,35 @@ export const routes: Routes = [
     component: TabsPage,
     children: [
       {
-        path: 'dashboard',
-        loadComponent: () =>
-          import('../features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+        path: 'accounts',
+        loadComponent: () => import('../features/accounts/accounts-list.page').then((m) => m.AccountsListPage),
       },
       {
-        path: 'time',
-        loadComponent: () => import('../features/time/time.page').then((m) => m.TimePage),
+        path: 'accounts/:id',
+        loadComponent: () => import('../features/accounts/account-detail.page').then((m) => m.AccountDetailPage),
       },
       {
-        path: 'clients',
-        loadComponent: () =>
-          import('../features/clients/clients-list.page').then((m) => m.ClientsListPage),
+        path: 'accounts/:accountId/projects/:id',
+        loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage),
       },
       {
-        path: 'clients/:id',
-        loadComponent: () =>
-          import('../features/clients/client-detail.page').then((m) => m.ClientDetailPage),
+        path: 'projects',
+        loadComponent: () => import('../features/projects/projects-list.page').then((m) => m.ProjectsListPage),
       },
       {
-        path: 'clients/:id/projects/:projectId',
-        loadComponent: () =>
-          import('../features/clients/project-detail.page').then((m) => m.ProjectDetailPage),
+        path: 'projects/:id',
+        loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage),
       },
       {
-        path: 'invoices',
-        loadComponent: () =>
-          import('../features/invoices/invoices-list.page').then((m) => m.InvoicesListPage),
+        path: 'tasks',
+        loadComponent: () => import('../features/tasks/tasks.page').then((m) => m.TasksPage),
       },
       {
-        path: 'invoices/:id',
-        loadComponent: () =>
-          import('../features/invoices/invoice-detail.page').then((m) => m.InvoiceDetailPage),
+        path: 'more',
+        loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage),
       },
-      {
-        path: 'invoices/:id/pdf',
-        loadComponent: () =>
-          import('../features/invoices/invoice-pdf.page').then((m) => m.InvoicePdfPage),
-      },
-      {
-        path: 'expenses',
-        loadComponent: () =>
-          import('../features/expenses/expenses-list.page').then((m) => m.ExpensesListPage),
-      },
-      {
-        path: 'expenses/new',
-        loadComponent: () =>
-          import('../features/expenses/expense-form.page').then((m) => m.ExpenseFormPage),
-      },
-      {
-        path: 'expenses/:id',
-        loadComponent: () =>
-          import('../features/expenses/expense-form.page').then((m) => m.ExpenseFormPage),
-      },
-      {
-        path: 'account',
-        loadComponent: () => import('../features/account/account.page').then((m) => m.AccountPage),
-      },
-      {
-        path: '',
-        redirectTo: '/tabs/dashboard',
-        pathMatch: 'full',
-      },
+      { path: '', redirectTo: HOME_URL, pathMatch: 'full' },
     ],
   },
-  {
-    path: '',
-    redirectTo: '/tabs/dashboard',
-    pathMatch: 'full',
-  },
+  { path: '', redirectTo: HOME_URL, pathMatch: 'full' },
 ];

@@ -1,0 +1,121 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/accounts" text="Accounts"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (account(); as a) {
+    <div class="manila-hero">
+      <h1>{{ a.name }}</h1>
+      @if (heroSubtitle(); as sub) {
+        <p>{{ sub }}</p>
+      }
+      <div class="manila-chip-row">
+        @if (a.phone) {
+          <a class="manila-chip" [href]="'tel:' + a.phone"><i-lucide name="phone" [size]="14"></i-lucide>Call</a>
+        }
+        @if (a.email) {
+          <a class="manila-chip" [href]="'mailto:' + a.email"><i-lucide name="mail" [size]="14"></i-lucide>Email</a>
+        }
+        @if (websiteUrl(); as url) {
+          <a class="manila-chip" [href]="url" target="_blank" rel="noopener"><i-lucide name="globe" [size]="14"></i-lucide>Website</a>
+        }
+        @if (mapsUrl(); as url) {
+          <a class="manila-chip" [href]="url" target="_blank" rel="noopener"><i-lucide name="map-pin" [size]="14"></i-lucide>Map</a>
+        }
+      </div>
+    </div>
+
+    @if (a.email || a.phone || a.website || a.address) {
+      <div class="manila-section-label">Contact</div>
+      <div class="manila-card">
+        <ion-list lines="full">
+          @if (a.email) {
+            <ion-item [href]="'mailto:' + a.email" [detail]="false">
+              <i-lucide name="mail" [size]="18" slot="start" class="row-icon"></i-lucide>
+              <ion-label><p class="manila-row-sub">Email</p><p class="manila-row-title value">{{ a.email }}</p></ion-label>
+            </ion-item>
+          }
+          @if (a.phone) {
+            <ion-item [href]="'tel:' + a.phone" [detail]="false">
+              <i-lucide name="phone" [size]="18" slot="start" class="row-icon"></i-lucide>
+              <ion-label><p class="manila-row-sub">Phone</p><p class="manila-row-title value">{{ a.phone }}</p></ion-label>
+            </ion-item>
+          }
+          @if (a.website) {
+            <ion-item [href]="websiteUrl()" target="_blank" [detail]="false">
+              <i-lucide name="globe" [size]="18" slot="start" class="row-icon"></i-lucide>
+              <ion-label><p class="manila-row-sub">Website</p><p class="manila-row-title value">{{ a.website }}</p></ion-label>
+            </ion-item>
+          }
+          @if (a.address) {
+            <ion-item [href]="mapsUrl()" target="_blank" [detail]="false">
+              <i-lucide name="map-pin" [size]="18" slot="start" class="row-icon"></i-lucide>
+              <ion-label class="ion-text-wrap">
+                <p class="manila-row-sub">Address</p>
+                <p class="manila-row-title value wrap">{{ a.address }}@if (place()) {<br />{{ place() }} {{ a.zip }}}</p>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      </div>
+    }
+
+    <div class="manila-section-label">
+      Projects @if (!projectsLoading()) {<span class="count-badge">{{ projects().length }}</span>}
+    </div>
+    @if (projectsLoading()) {
+      <div class="manila-card">
+        @for (row of [1, 2]; track row) {
+          <div class="manila-skeleton-row">
+            <ion-skeleton-text [animated]="true" style="width: 50%"></ion-skeleton-text>
+          </div>
+        }
+      </div>
+    } @else if (projectsError()) {
+      <p class="inline-note">{{ projectsError() }}</p>
+    } @else if (!projects().length) {
+      <p class="inline-note">No projects for this account yet.</p>
+    } @else {
+      <div class="manila-card">
+        <ion-list lines="full">
+          @for (project of projects(); track project.id) {
+            <ion-item button [detail]="false" [routerLink]="['/tabs/accounts', a.id, 'projects', project.id]">
+              <span class="manila-tile" slot="start" [style]="tileStyle(project.color)">
+                <i-lucide name="folder-open" [size]="18"></i-lucide>
+              </span>
+              <ion-label>
+                <p class="manila-row-title">{{ project.name }}</p>
+                <p class="manila-row-sub">{{ project.isActive ? (project.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}</p>
+              </ion-label>
+              <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
+            </ion-item>
+          }
+        </ion-list>
+      </div>
+    }
+
+    @if (a.notes) {
+      <div class="manila-section-label">Notes</div>
+      <div class="manila-card notes">{{ a.notes }}</div>
+    }
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>This account did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else {
+    <div class="manila-hero">
+      <ion-skeleton-text [animated]="true" style="width: 70%; height: 1.75rem"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="width: 40%"></ion-skeleton-text>
+    </div>
+  }
+</ion-content>

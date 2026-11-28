@@ -1,0 +1,72 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>My tasks</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">My tasks</ion-title>
+    </ion-toolbar>
+    <ion-toolbar class="segment-toolbar">
+      <ion-segment [value]="view()" (ionChange)="view.set($any($event).detail.value)">
+        <ion-segment-button value="open">
+          <ion-label>Open @if (!loading()) {({{ openCount() }})}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="done">
+          <ion-label>Done this week</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (loading()) {
+    <div class="manila-card" aria-busy="true">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="manila-skeleton-row">
+          <ion-skeleton-text [animated]="true" style="width: 1.5rem; height: 1.5rem; border-radius: 50%"></ion-skeleton-text>
+          <div style="flex: 1">
+            <ion-skeleton-text [animated]="true" style="width: 70%"></ion-skeleton-text>
+            <ion-skeleton-text [animated]="true" style="width: 30%"></ion-skeleton-text>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>Tasks did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else {
+    @for (group of groups(); track group.key) {
+      <div class="manila-section-label">
+        {{ group.label }}
+        <span class="count-badge" [class.is-alert]="group.key === 'overdue'">{{ group.items.length }}</span>
+      </div>
+      <div class="manila-card">
+        <ion-list>
+          @for (task of group.items; track task.id) {
+            <app-task-row [task]="task" [showProject]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)"></app-task-row>
+          }
+        </ion-list>
+      </div>
+    } @empty {
+      <div class="manila-state">
+        <div class="manila-state-icon"><i-lucide name="list-checks" [size]="26"></i-lucide></div>
+        @if (view() === 'open') {
+          <h2>You're all caught up</h2>
+          <p>Nothing is assigned to you right now.</p>
+        } @else {
+          <h2>Nothing finished this week</h2>
+          <p>Tasks you complete show up here for 7 days.</p>
+        }
+      </div>
+    }
+  }
+</ion-content>

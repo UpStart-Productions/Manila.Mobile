@@ -1,1 +1,117 @@
+// Floating pill tab bar, ported from LoveINC.Phone (src/app/tabs) and
+// re-colored for Manila: a soft ocean disc slides under the selected tab.
+:host {
+  --floating-tab-bar-pill-height: 4rem;
+  --floating-tab-bar-bottom-gap: 0.75rem;
+  --floating-tab-bar-inline-inset: 0.75rem;
+  --tab-bar-highlight-width: 4.25rem;
+  --tab-bar-highlight-height: 3.25rem;
 
+  ion-tabs {
+    --ion-tab-bar-background: transparent;
+  }
+}
+
+.floating-tab-bar-shell {
+  margin-inline: var(--floating-tab-bar-inline-inset);
+  margin-bottom: max(
+    var(--floating-tab-bar-bottom-gap),
+    calc(var(--floating-tab-bar-bottom-gap) + env(safe-area-inset-bottom) - 1rem)
+  );
+  transition: transform 0.2s ease, opacity 0.2s ease;
+
+  &.is-hidden {
+    transform: translateY(150%);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.custom-tab-bar {
+  position: relative;
+  min-height: var(--floating-tab-bar-pill-height);
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--manila-border);
+  box-shadow:
+    0 0.25rem 0.75rem rgba(var(--ion-color-dark-rgb), 0.08),
+    0 0.0625rem 0.25rem rgba(var(--ion-color-dark-rgb), 0.06);
+}
+
+.tab-bar-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--tab-bar-highlight-width);
+  height: var(--tab-bar-highlight-height);
+  border-radius: 999px;
+  background: var(--manila-ocean-50);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform;
+
+  &.tab-bar-highlight-animate {
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+.custom-tab-bar-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  contain: none;
+  overflow: visible;
+  min-height: var(--floating-tab-bar-pill-height);
+  padding: 0 0.375rem;
+  border: none;
+  --background: transparent;
+  background: transparent;
+  --border: 0;
+}
+
+.custom-tab-bar-inner ion-tab-button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: var(--manila-text-faint);
+  --color-selected: var(--manila-ocean-dark);
+  --ripple-color: transparent;
+
+  .tab-bar-tab-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    width: var(--tab-bar-highlight-width);
+    height: var(--tab-bar-highlight-height);
+  }
+
+  .tab-bar-lucide-icon {
+    display: block;
+    color: var(--manila-text-faint);
+    transition: color 0.2s ease;
+  }
+
+  .tab-bar-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--manila-text-faint);
+    transition: color 0.2s ease;
+  }
+
+  &.tab-selected {
+    .tab-bar-lucide-icon,
+    .tab-bar-label {
+      color: var(--manila-ocean-dark);
+    }
+  }
+}

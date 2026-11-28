@@ -35,20 +35,11 @@ export class ApiService {
     return this.http.put<T>(`${this.base}${path}`, body ?? {});
   }
 
+  patch<T>(path: string, body?: unknown): Observable<T> {
+    return this.http.patch<T>(`${this.base}${path}`, body ?? {});
+  }
+
   delete<T>(path: string): Observable<T> {
     return this.http.delete<T>(`${this.base}${path}`);
-  }
-
-  /** For endpoints that return binary content (e.g. invoice PDFs). */
-  getBlob(path: string): Observable<Blob> {
-    return this.http.get(`${this.base}${path}`, { responseType: 'blob' });
-  }
-
-  /** Multipart file upload (e.g. receipt photos). Do not set Content-Type —
-   * the browser fills in the multipart boundary automatically for FormData. */
-  postFile<T>(path: string, file: Blob, fileName: string, fieldName = 'file'): Observable<T> {
-    const form = new FormData();
-    form.append(fieldName, file, fileName);
-    return this.http.post<T>(`${this.base}${path}`, form);
   }
 }

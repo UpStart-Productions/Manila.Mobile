@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Optional: post-merge on `main` runs patch version bump + commits app-version.json + iOS pbxproj.
- * Run once from the UpStartBackOffice folder: npm run setup:git-hooks
+ * Run once from the Manila.Mobile folder: npm run setup:git-hooks
  */
 const fs = require('fs');
 const path = require('path');

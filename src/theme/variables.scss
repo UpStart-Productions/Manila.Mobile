@@ -1,67 +1,91 @@
-// UpStart Back Office brand theme
-// Matches admin/src/assets/layout/variables/_colors.scss
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Manila "Sunset Pier" theme. Mirrors Manila.Website/src/styles/global.css
+// and the admin app, so the phone, web app and site read as one product.
 
 :root {
-  /** primary — brand violet **/
-  --ion-color-primary: #7c3aed;
-  --ion-color-primary-rgb: 124, 58, 237;
+  /** Brand palette **/
+  --manila-navy: #0c2438;
+  --manila-navy-text: #13314a;
+  --manila-ocean: #1b6fa0;
+  --manila-ocean-dark: #165c86;
+  --manila-ocean-50: #eef6fb;
+  --manila-ocean-100: #d6e9f5;
+  --manila-sky: #00aeff;
+  --manila-sky-pale: #a6e5ff;
+  --manila-coral: #ff7a5c;
+  --manila-coral-dark: #c8432e;
+  --manila-coral-50: #fff4f1;
+  --manila-sun: #ffc94a;
+  --manila-page: #fcfcfb;
+
+  /** UI neutrals **/
+  --manila-text-muted: #5f7385;
+  --manila-text-faint: #8a9aa8;
+  --manila-border: #e3eaf0;
+  --manila-card: #ffffff;
+
+  --ion-font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /** primary: ocean (buttons, links, selected states) **/
+  --ion-color-primary: #1b6fa0;
+  --ion-color-primary-rgb: 27, 111, 160;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #6d28d9;
-  --ion-color-primary-tint: #8b57ef;
+  --ion-color-primary-shade: #165c86;
+  --ion-color-primary-tint: #327daa;
 
-  /** secondary — sidebar navy **/
-  --ion-color-secondary: #1d2b36;
-  --ion-color-secondary-rgb: 29, 43, 54;
+  /** secondary: navy **/
+  --ion-color-secondary: #0c2438;
+  --ion-color-secondary-rgb: 12, 36, 56;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #19252f;
-  --ion-color-secondary-tint: #33404a;
+  --ion-color-secondary-shade: #0b2031;
+  --ion-color-secondary-tint: #243a4c;
 
-  /** tertiary — brand lime accent **/
-  --ion-color-tertiary: #c4f547;
-  --ion-color-tertiary-rgb: 196, 245, 71;
-  --ion-color-tertiary-contrast: #1d2b36;
-  --ion-color-tertiary-contrast-rgb: 29, 43, 54;
-  --ion-color-tertiary-shade: #addf3e;
-  --ion-color-tertiary-tint: #cbf759;
+  /** tertiary: coral accent **/
+  --ion-color-tertiary: #ff7a5c;
+  --ion-color-tertiary-rgb: 255, 122, 92;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #e06b51;
+  --ion-color-tertiary-tint: #ff876c;
 
-  /** success / warning / danger tuned to match admin severities **/
-  --ion-color-success: #2e7d32;
-  --ion-color-success-rgb: 46, 125, 50;
+  --ion-color-success: #2e7d5b;
+  --ion-color-success-rgb: 46, 125, 91;
   --ion-color-success-contrast: #ffffff;
   --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #286e2c;
-  --ion-color-success-tint: #438a47;
+  --ion-color-success-shade: #286e50;
+  --ion-color-success-tint: #438a6b;
 
-  --ion-color-warning: #f57c00;
-  --ion-color-warning-rgb: 245, 124, 0;
-  --ion-color-warning-contrast: #ffffff;
-  --ion-color-warning-contrast-rgb: 255, 255, 255;
-  --ion-color-warning-shade: #d86d00;
-  --ion-color-warning-tint: #f68a1a;
+  --ion-color-warning: #e0a21f;
+  --ion-color-warning-rgb: 224, 162, 31;
+  --ion-color-warning-contrast: #0c2438;
+  --ion-color-warning-contrast-rgb: 12, 36, 56;
+  --ion-color-warning-shade: #c58f1b;
+  --ion-color-warning-tint: #e3ab35;
 
-  --ion-color-danger: #c62828;
-  --ion-color-danger-rgb: 198, 40, 40;
+  /** danger: dark coral **/
+  --ion-color-danger: #c8432e;
+  --ion-color-danger-rgb: 200, 67, 46;
   --ion-color-danger-contrast: #ffffff;
   --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #af2323;
-  --ion-color-danger-tint: #cd3e3e;
+  --ion-color-danger-shade: #b03b28;
+  --ion-color-danger-tint: #ce5643;
+
+  --ion-color-medium: #5f7385;
+  --ion-color-medium-rgb: 95, 115, 133;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #546575;
+  --ion-color-medium-tint: #6f8191;
+
+  --ion-color-dark-rgb: 12, 36, 56;
 
   --ion-background-color: #fcfcfb;
   --ion-background-color-rgb: 252, 252, 251;
-  --ion-text-color: #2d2d2d;
-  --ion-text-color-rgb: 45, 45, 45;
-
-  --ion-color-step-50: #f6f6f5;
-  --ion-color-step-100: #eeeeec;
-  --ion-color-step-150: #e5e5e3;
-  --ion-color-step-200: #dddddb;
-  --ion-toolbar-background: #ffffff;
+  --ion-text-color: #13314a;
+  --ion-text-color-rgb: 19, 49, 74;
+  --ion-toolbar-background: #fcfcfb;
+  --ion-toolbar-color: #0c2438;
   --ion-item-background: #ffffff;
-
-  --ubo-text-muted: #6b6b6b;
-  --ubo-border: #eaeaea;
+  --ion-border-color: #e3eaf0;
 }

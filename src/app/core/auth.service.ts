@@ -9,7 +9,10 @@ import {
   signIn,
   signOut,
 } from 'aws-amplify/auth';
+import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito';
+import { decodeJWT } from '@aws-amplify/core';
 import { environment } from '../../environments/environment';
+import { signInWithGoogleNative } from './google-sign-in';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CurrentUser } from './models';
@@ -76,6 +79,26 @@ export class AuthService {
     }
     await this.completeSignIn();
     return { needsNewPassword: false };
+  }
+
+  /**
+   * Google through the Cognito hosted login in the system browser, then hand the tokens to
+   * Amplify's token store so refresh, getIdToken and sign-out work exactly as for a password login.
+   */
+  async signInWithGoogle(): Promise<void> {
+    const tokens = await signInWithGoogleNative();
+    const accessToken = decodeJWT(tokens.accessToken);
+    const username = (accessToken.payload['username'] as string | undefined) ?? (accessToken.payload.sub as string);
+    await cognitoUserPoolsTokenProvider.tokenOrchestrator.setTokens({
+      tokens: {
+        accessToken,
+        idToken: decodeJWT(tokens.idToken),
+        refreshToken: tokens.refreshToken,
+        clockDrift: 0,
+        username,
+      },
+    });
+    await this.completeSignIn();
   }
 
   async confirmSignInWithNewPassword(newPassword: string): Promise<void> {

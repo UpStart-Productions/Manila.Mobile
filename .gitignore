@@ -25,6 +25,9 @@ log.txt
 
 # Compiled output
 /dist
+/dist-ota
+/dist-play
+/dist-ios
 /tmp
 /out-tsc
 /bazel-out
@@ -68,3 +71,22 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+
+# Merged from the former repo-root .gitignore
+/dist/
+/out-tsc/
+/tmp/
+/coverage/
+/e2e/test-output/
+/.angular/
+.angular/
+/node_modules/
+/yarn.lock
+/.env
+/.angular-cli.json
+/.ng/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

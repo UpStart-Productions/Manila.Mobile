@@ -1,0 +1,88 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backHref" [text]="backText"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (project(); as p) {
+    <div class="manila-hero">
+      <h1>{{ p.name }}</h1>
+      <div class="manila-chip-row">
+        @if (p.client) {
+          <a class="manila-chip" [routerLink]="['/tabs/accounts', p.client.id]">
+            <i-lucide name="building-2" [size]="14"></i-lucide>{{ p.client.name }}
+          </a>
+        }
+        <span class="manila-chip muted">{{ p.isActive ? (p.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}</span>
+      </div>
+      @if (p.description) {
+        <p class="description">{{ p.description }}</p>
+      }
+    </div>
+
+    @if (!p.inTaskManager) {
+      <div class="manila-state">
+        <div class="manila-state-icon"><i-lucide name="list-checks" [size]="26"></i-lucide></div>
+        <h2>Tasks are off for this project</h2>
+        <p>Turn on Tasks for it in Manila on the web to track work here.</p>
+      </div>
+    } @else if (tasksLoading()) {
+      <div class="manila-card" aria-busy="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="manila-skeleton-row"><ion-skeleton-text [animated]="true" style="width: 65%"></ion-skeleton-text></div>
+        }
+      </div>
+    } @else if (tasksError()) {
+      <div class="manila-state"><p>{{ tasksError() }}</p></div>
+    } @else {
+      <div class="manila-section-label">
+        Open tasks <span class="count-badge">{{ openTasks().length }}</span>
+      </div>
+      @if (openTasks().length) {
+        <div class="manila-card">
+          <ion-list>
+            @for (task of openTasks(); track task.id) {
+              <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)"></app-task-row>
+            }
+          </ion-list>
+        </div>
+      } @else {
+        <p class="inline-note">No open tasks. Nice work.</p>
+      }
+
+      @if (doneTasks().length) {
+        <button type="button" class="manila-section-label done-toggle" (click)="showDone.set(!showDone())">
+          Completed <span class="count-badge">{{ doneTasks().length }}</span>
+          <span class="toggle-text">{{ showDone() ? 'Hide' : 'Show' }}</span>
+        </button>
+        @if (showDone()) {
+          <div class="manila-card">
+            <ion-list>
+              @for (task of doneTasks(); track task.id) {
+                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)"></app-task-row>
+              }
+            </ion-list>
+          </div>
+        }
+      }
+    }
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>This project did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else {
+    <div class="manila-hero">
+      <ion-skeleton-text [animated]="true" style="width: 70%; height: 1.75rem"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="width: 40%"></ion-skeleton-text>
+    </div>
+  }
+</ion-content>

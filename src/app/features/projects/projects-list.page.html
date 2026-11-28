@@ -1,0 +1,84 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Projects</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Projects</ion-title>
+    </ion-toolbar>
+    <ion-toolbar>
+      <ion-searchbar
+        class="manila-search"
+        placeholder="Search projects or accounts"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      ></ion-searchbar>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (loading()) {
+    <div class="manila-card" aria-busy="true">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="manila-skeleton-row">
+          <ion-skeleton-text [animated]="true" style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem"></ion-skeleton-text>
+          <div style="flex: 1">
+            <ion-skeleton-text [animated]="true" style="width: 55%"></ion-skeleton-text>
+            <ion-skeleton-text [animated]="true" style="width: 30%"></ion-skeleton-text>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>Projects did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (!projects().length) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="folder-kanban" [size]="26"></i-lucide></div>
+      <h2>No projects yet</h2>
+      <p>Projects you can see in Manila on the web show up here.</p>
+    </div>
+  } @else {
+    @for (group of groups(); track group.label) {
+      <div class="manila-section-label">{{ group.label }}</div>
+      <div class="manila-card">
+        <ion-list lines="full">
+          @for (project of group.items; track project.id) {
+            <ion-item button [detail]="false" [routerLink]="['/tabs/projects', project.id]">
+              <span class="manila-tile" slot="start" [style]="tileStyle(project.color)">
+                <i-lucide name="folder-open" [size]="18"></i-lucide>
+              </span>
+              <ion-label>
+                <p class="manila-row-title">{{ project.name }}</p>
+                <p class="manila-row-sub">
+                  {{ project.isActive ? (project.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}@if (project.inTaskManager) { · Tasks}
+                </p>
+              </ion-label>
+              <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
+            </ion-item>
+          }
+        </ion-list>
+      </div>
+    } @empty {
+      <div class="manila-state">
+        <h2>No matches</h2>
+        <p>Nothing matches "{{ query() }}".</p>
+      </div>
+    }
+
+    @if (archivedCount() && !query()) {
+      <button type="button" class="archived-toggle" (click)="showArchived.set(!showArchived())">
+        {{ showArchived() ? 'Hide' : 'Show' }} {{ archivedCount() }} archived
+      </button>
+    }
+  }
+</ion-content>

@@ -1,0 +1,55 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>More</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">More</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  @if (user(); as u) {
+    <div class="manila-card profile">
+      <div class="avatar">
+        @if (u.avatarUrl) {
+          <img [src]="u.avatarUrl" alt="" />
+        } @else {
+          {{ initials(u.name) }}
+        }
+      </div>
+      <div class="who">
+        <p class="manila-row-title">{{ u.name }}</p>
+        <p class="manila-row-sub">{{ u.email }}</p>
+      </div>
+    </div>
+
+    <div class="manila-card">
+      <ion-list lines="full">
+        <ion-item>
+          <i-lucide name="shield-check" [size]="18" slot="start" class="row-icon"></i-lucide>
+          <ion-label>Role</ion-label>
+          <ion-note slot="end">{{ u.roleName || u.role }}</ion-note>
+        </ion-item>
+        <ion-item href="https://hq.yourmanila.app" target="_blank" [detail]="false">
+          <i-lucide name="globe" [size]="18" slot="start" class="row-icon"></i-lucide>
+          <ion-label>Open Manila on the web</ion-label>
+          <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
+        </ion-item>
+      </ion-list>
+    </div>
+  }
+
+  <div class="manila-card">
+    <ion-list>
+      <ion-item button [detail]="false" (click)="signOut()" class="sign-out">
+        <i-lucide name="log-out" [size]="18" slot="start"></i-lucide>
+        <ion-label>Log out</ion-label>
+      </ion-item>
+    </ion-list>
+  </div>
+
+  <p class="version">Manila {{ appVersion.displayFull }}</p>
+</ion-content>

@@ -1,0 +1,78 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Accounts</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="manila-list-content">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Accounts</ion-title>
+    </ion-toolbar>
+    <ion-toolbar>
+      <ion-searchbar
+        class="manila-search"
+        placeholder="Search accounts"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      ></ion-searchbar>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (loading()) {
+    <div class="manila-card" aria-busy="true">
+      @for (row of skeletonRows; track row) {
+        <div class="manila-skeleton-row">
+          <ion-skeleton-text [animated]="true" style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem"></ion-skeleton-text>
+          <div style="flex: 1">
+            <ion-skeleton-text [animated]="true" style="width: 60%"></ion-skeleton-text>
+            <ion-skeleton-text [animated]="true" style="width: 35%"></ion-skeleton-text>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>Accounts did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (!accounts().length) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="building-2" [size]="26"></i-lucide></div>
+      <h2>No accounts yet</h2>
+      <p>Accounts you add in Manila on the web show up here.</p>
+    </div>
+  } @else {
+    @for (group of groups(); track group.label) {
+      <div class="manila-section-label">
+        {{ group.label }} <span class="count-badge">{{ group.items.length }}</span>
+      </div>
+      <div class="manila-card">
+        <ion-list lines="full">
+          @for (account of group.items; track account.id) {
+            <ion-item button [detail]="false" [routerLink]="['/tabs/accounts', account.id]">
+              <span class="manila-tile" slot="start">{{ initials(account.name) }}</span>
+              <ion-label>
+                <p class="manila-row-title">{{ account.name }}</p>
+                @if (subtitle(account); as sub) {
+                  <p class="manila-row-sub">{{ sub }}</p>
+                }
+              </ion-label>
+              <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
+            </ion-item>
+          }
+        </ion-list>
+      </div>
+    } @empty {
+      <div class="manila-state">
+        <h2>No matches</h2>
+        <p>Nothing matches "{{ query() }}".</p>
+      </div>
+    }
+  }
+</ion-content>
