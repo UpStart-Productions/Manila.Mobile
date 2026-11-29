@@ -42,4 +42,11 @@ export class ApiService {
   delete<T>(path: string): Observable<T> {
     return this.http.delete<T>(`${this.base}${path}`);
   }
+
+  /** Multipart upload (receipt photos). Content-Type is left to the browser for the boundary. */
+  postFile<T>(path: string, file: Blob, fileName: string, fieldName = 'file'): Observable<T> {
+    const form = new FormData();
+    form.append(fieldName, file, fileName);
+    return this.http.post<T>(`${this.base}${path}`, form);
+  }
 }

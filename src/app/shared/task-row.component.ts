@@ -9,7 +9,7 @@ import { dueBucket, dueLabel } from '../core/tasks.service';
   selector: 'app-task-row',
   imports: [IonItem, IonLabel, LucideAngularModule],
   template: `
-    <ion-item lines="full" [detail]="false" class="task-row" [class.is-done]="task.isCompleted">
+    <ion-item lines="full" [button]="true" [detail]="false" class="task-row" [class.is-done]="task.isCompleted" (click)="open.emit(task)">
       <button
         type="button"
         slot="start"
@@ -17,7 +17,7 @@ import { dueBucket, dueLabel } from '../core/tasks.service';
         [class.is-checked]="task.isCompleted"
         [disabled]="busy"
         [attr.aria-label]="task.isCompleted ? 'Mark ' + task.name + ' not done' : 'Mark ' + task.name + ' done'"
-        (click)="toggle.emit(task)"
+        (click)="$event.stopPropagation(); toggle.emit(task)"
       >
         <i-lucide [name]="task.isCompleted ? 'circle-check' : 'circle'" [size]="24" [strokeWidth]="task.isCompleted ? 2.25 : 1.75"></i-lucide>
       </button>
@@ -126,6 +126,8 @@ export class TaskRowComponent {
   @Input() showAssignee = false;
   @Input() busy = false;
   @Output() readonly toggle = new EventEmitter<Task>();
+  /** Row tapped (not the check circle): open the task. */
+  @Output() readonly open = new EventEmitter<Task>();
 
   get due(): string | null {
     return dueLabel(this.task);

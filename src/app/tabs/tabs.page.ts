@@ -14,6 +14,7 @@ import { IonTabs, IonTabBar, IonTabButton } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
+import { OverlaysService } from '../core/overlays.service';
 
 interface TabDef {
   id: string;
@@ -29,13 +30,17 @@ interface TabDef {
 })
 export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly overlays = inject(OverlaysService);
+  private pressTimer?: ReturnType<typeof setTimeout>;
+  private longPressed = false;
 
   @ViewChild('tabBarTrack', { read: ElementRef }) private tabBarTrackRef?: ElementRef<HTMLElement>;
 
   readonly tabs: TabDef[] = [
-    { id: 'accounts', label: 'Accounts', icon: 'building-2' },
-    { id: 'projects', label: 'Projects', icon: 'folder-kanban' },
+    { id: 'home', label: 'Home', icon: 'house' },
     { id: 'tasks', label: 'Tasks', icon: 'list-checks' },
+    { id: 'time', label: 'Time', icon: 'timer' },
+    { id: 'money', label: 'Money', icon: 'wallet' },
     { id: 'more', label: 'More', icon: 'menu' },
   ];
 
@@ -84,6 +89,29 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   onTabsDidChange(event: { tab: string }): void {
     this.activeTabId = event.tab;
     this.scheduleHighlightUpdate();
+  }
+
+  /** Mani, the assistant, in a sheet over whatever tab is open. */
+  openMani(): void {
+    if (this.longPressed) {
+      this.longPressed = false;
+      return;
+    }
+    const tab = this.tabs.find((t) => t.id === this.resolveActiveTab());
+    void this.overlays.openMani(tab ? `Mobile app: ${tab.label}` : 'Mobile app');
+  }
+
+  /** Long-press on Mani opens search instead, for one-handed use. */
+  maniPressStart(): void {
+    this.longPressed = false;
+    this.pressTimer = setTimeout(() => {
+      this.longPressed = true;
+      void this.overlays.openSearch();
+    }, 450);
+  }
+
+  maniPressEnd(): void {
+    clearTimeout(this.pressTimer);
   }
 
   private scheduleHighlightUpdate(animate = this.highlightPositioned): void {

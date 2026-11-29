@@ -52,3 +52,55 @@
   font-size: 0.8125rem;
   color: var(--manila-text-faint);
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.625rem;
+  margin: 0 1rem 1rem;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.25rem 0.875rem;
+  border: 1px solid var(--manila-border);
+  border-radius: 1rem;
+  background: #ffffff;
+  font: inherit;
+
+  &:active {
+    background: var(--manila-ocean-50);
+  }
+}
+
+.tile-icon {
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+}
+
+.tile-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--manila-navy);
+}
+
+.tile-web {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  color: var(--manila-text-faint);
+}
+
+.links {
+  margin-top: 0.5rem;
+}

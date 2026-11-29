@@ -1,12 +1,6 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/accounts" text="Accounts"></ion-back-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-detail-header backHref="/accounts" [menu]="menu()" [menuTitle]="account()?.name"></app-detail-header>
 
-<ion-content [fullscreen]="true" class="manila-list-content">
+<ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -87,7 +81,7 @@
       <div class="manila-card">
         <ion-list lines="full">
           @for (project of projects(); track project.id) {
-            <ion-item button [detail]="false" [routerLink]="['/tabs/accounts', a.id, 'projects', project.id]">
+            <ion-item button [detail]="false" [routerLink]="['/accounts', a.id, 'projects', project.id]">
               <span class="manila-tile" slot="start" [style]="tileStyle(project.color)">
                 <i-lucide name="folder-open" [size]="18"></i-lucide>
               </span>

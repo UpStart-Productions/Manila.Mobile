@@ -2,10 +2,6 @@ import { Component, computed, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  IonHeader,
-  IonToolbar,
-  IonButtons,
-  IonBackButton,
   IonContent,
   IonRefresher,
   IonRefresherContent,
@@ -16,6 +12,10 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
+import { Browser } from '@capacitor/browser';
+import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { MenuItem } from '../../core/overlays.service';
+import { WEB_APP_URL } from '../../core/record-links';
 import { AccountsService } from '../../core/accounts.service';
 import { ProjectsService } from '../../core/projects.service';
 import { Account, Project } from '../../core/models';
@@ -28,10 +28,7 @@ import { apiErrorMessage, tileStyle } from '../../shared/initials';
   imports: [
     RouterLink,
     LucideAngularModule,
-    IonHeader,
-    IonToolbar,
-    IonButtons,
-    IonBackButton,
+    DetailHeaderComponent,
     IonContent,
     IonRefresher,
     IonRefresherContent,
@@ -59,6 +56,17 @@ export class AccountDetailPage {
   readonly heroSubtitle = computed(() => {
     const a = this.account();
     return a ? [a.category, this.place()].filter(Boolean).join(' · ') : '';
+  });
+
+  /** ••• menu: contact shortcuts plus a way to the full record on the web. */
+  readonly menu = computed<MenuItem[]>(() => {
+    const a = this.account();
+    if (!a) return [];
+    const items: MenuItem[] = [];
+    if (a.phone) items.push({ label: `Call ${a.phone}`, handler: () => void (window.location.href = `tel:${a.phone}`) });
+    if (a.email) items.push({ label: `Email ${a.email}`, handler: () => void (window.location.href = `mailto:${a.email}`) });
+    items.push({ label: 'Open in Manila on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/accounts/${a.id}` }) });
+    return items;
   });
 
   readonly websiteUrl = computed(() => {

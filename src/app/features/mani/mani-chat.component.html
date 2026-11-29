@@ -1,0 +1,94 @@
+<ion-header class="mani-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      @if (messages().length) {
+        <ion-button (click)="newChat()">New chat</ion-button>
+      }
+    </ion-buttons>
+    <ion-title>
+      <span class="mani-title"><img src="assets/brand/mani.svg" alt="" />Mani</span>
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" [strong]="true">Done</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="mani-content">
+  @if (!messages().length) {
+    <div class="mani-welcome">
+      <img src="assets/brand/mani.svg" alt="" class="mani-hero" />
+      <h2>Hi{{ firstName() ? ' ' + firstName() : '' }}, I'm Mani.</h2>
+      <p>Ask me about your accounts, projects and tasks, or how to do something in Manila.</p>
+      <div class="starters">
+        @for (s of starters; track s) {
+          <button type="button" class="starter" (click)="send(s)">{{ s }}</button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="thread">
+    @for (m of messages(); track $index; let mi = $index) {
+      <div class="msg" [class.from-me]="m.role === 'user'" [class.is-error]="m.error">
+        @if (m.role === 'user') {
+          <div class="bubble">{{ m.text }}</div>
+        } @else {
+          @if (m.lookups?.length) {
+            <div class="lookups"><i-lucide name="info" [size]="13"></i-lucide>Looked at {{ m.lookups!.join(', ') }}</div>
+          }
+          <div class="bubble answer" [innerHTML]="html(m.text)"></div>
+          @for (a of m.actions ?? []; track $index; let ai = $index) {
+            <div class="action">
+              <p class="action-title">{{ a.title }}</p>
+              <p class="action-confirm">{{ a.confirm }}</p>
+              @switch (a.status) {
+                @case ('pending') {
+                  <div class="action-buttons">
+                    <button type="button" class="btn-primary" (click)="confirm(mi, ai)">Confirm</button>
+                    <button type="button" class="btn-plain" (click)="dismiss(mi, ai)">Not now</button>
+                  </div>
+                }
+                @case ('running') {
+                  <p class="action-status"><ion-spinner name="dots"></ion-spinner></p>
+                }
+                @case ('done') {
+                  <p class="action-status ok">Done.</p>
+                }
+                @case ('failed') {
+                  <p class="action-status bad">{{ a.result || 'That did not work.' }}</p>
+                }
+                @case ('dismissed') {
+                  <p class="action-status">Skipped.</p>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+
+    @if (thinking()) {
+      <div class="msg">
+        <div class="bubble typing" aria-label="Mani is thinking"><span></span><span></span><span></span></div>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer class="mani-footer">
+  <div class="composer" #composer>
+    <ion-textarea
+      class="composer-input"
+      placeholder="Ask Mani"
+      [autoGrow]="true"
+      [rows]="1"
+      [(ngModel)]="draft"
+      (keydown)="onKeydown($event)"
+      enterkeyhint="send"
+    ></ion-textarea>
+    <button type="button" class="send" [disabled]="!draft.trim() || thinking()" (click)="send()" aria-label="Send">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" /></svg>
+    </button>
+  </div>
+</ion-footer>

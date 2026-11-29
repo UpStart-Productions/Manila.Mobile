@@ -1,0 +1,90 @@
+<app-main-header title="Time" [menu]="menu"></app-main-header>
+
+<ion-content class="manila-list-content">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
+
+  @if (timer.running(); as r) {
+    <button type="button" class="running" (click)="edit(r)">
+      <span class="running-info">
+        <span class="running-label"><span class="live-dot"></span>Timer running</span>
+        <span class="running-project">{{ r.project?.name || r.client?.name || 'No project' }}</span>
+      </span>
+      <span class="running-clock">{{ elapsed(r) }}</span>
+      <span class="stop" role="button" aria-label="Stop timer" (click)="stop($event)"><i-lucide name="square" [size]="16"></i-lucide></span>
+    </button>
+  }
+
+  <div class="week-nav">
+    <button type="button" class="nav-btn" aria-label="Previous week" (click)="shiftWeek(-1)"><i-lucide name="chevron-left" [size]="22"></i-lucide></button>
+    <button type="button" class="week-label" (click)="goToday()">
+      {{ weekLabel() }}
+      <small>{{ formatMinutes(weekTotal()) }} total @if (!isThisWeek()) { · tap for today }</small>
+    </button>
+    <button type="button" class="nav-btn" aria-label="Next week" (click)="shiftWeek(1)" [disabled]="isThisWeek()"><i-lucide name="chevron-right" [size]="22"></i-lucide></button>
+  </div>
+
+  <div class="strip">
+    @for (d of days(); track d.date.getTime()) {
+      <button type="button" class="day" [class.selected]="d.isSelected" [class.today]="d.isToday" (click)="select(d.date)">
+        <span class="day-letter">{{ d.letter }}</span>
+        <span class="day-num">{{ d.num }}</span>
+        <span class="day-total">{{ d.total ? formatMinutes(d.total) : '–' }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="day-body" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+    <div class="day-head">
+      <span>{{ selectedLabel() }}</span>
+      <span class="day-head-total">{{ formatMinutes(dayTotal()) }}</span>
+    </div>
+
+    @if (error()) {
+      <div class="manila-state"><p>{{ error() }}</p></div>
+    } @else if (loading()) {
+      <div class="manila-card">
+        @for (row of [1, 2]; track row) {
+          <div class="manila-skeleton-row"><div style="flex: 1; height: 1rem; background: var(--manila-border); border-radius: 0.25rem"></div></div>
+        }
+      </div>
+    } @else if (!dayEntries().length) {
+      <button type="button" class="empty" (click)="add()">
+        <i-lucide name="plus" [size]="20"></i-lucide>
+        <span>No time on this day. Tap to add some.</span>
+      </button>
+    } @else {
+      <div class="manila-card">
+        @for (e of dayEntries(); track e.id) {
+          <button type="button" class="entry" [class.is-running]="!e.stoppedAt" (click)="edit(e)">
+            <span class="entry-text">
+              <span class="entry-project">{{ e.project?.name || e.client?.name || 'No project' }}@if (e.project?.client?.name) {<span class="entry-account"> · {{ e.project?.client?.name }}</span>}</span>
+              @if (e.projectTask?.name || e.task?.name) {
+                <span class="entry-task">{{ e.projectTask?.name || e.task?.name }}</span>
+              }
+              @if (e.description) {
+                <span class="entry-notes">{{ e.description }}</span>
+              }
+            </span>
+            <span class="entry-right">
+              <span class="entry-dur">{{ formatMinutes(minutes(e)) }}</span>
+              @if (!e.isBillable) { <span class="nb">Non-billable</span> }
+            </span>
+            @if (e.stoppedAt) {
+              <span class="resume" role="button" aria-label="Start again" (click)="resume(e, $event)"><i-lucide name="play" [size]="15"></i-lucide></span>
+            } @else {
+              <span class="resume stop-sm" role="button" aria-label="Stop timer" (click)="stop($event)"><i-lucide name="square" [size]="14"></i-lucide></span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <div class="week-foot">
+      <span>Week: <strong>{{ formatMinutes(weekTotal()) }}</strong></span>
+      <span>Billable: <strong>{{ formatMinutes(weekBillable()) }}</strong></span>
+      <button type="button" class="link" (click)="router.navigate(['/time/reports'])"><i-lucide name="chart-column" [size]="15"></i-lucide>Reports</button>
+    </div>
+  </div>
+
+  <button type="button" class="manila-fab" slot="fixed" aria-label="Add time" (click)="add()"><i-lucide name="plus" [size]="28"></i-lucide></button>
+</ion-content>

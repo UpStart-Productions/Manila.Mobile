@@ -1,0 +1,97 @@
+<ion-header class="search-header">
+  <ion-toolbar>
+    <ion-searchbar
+      class="manila-search"
+      placeholder="Search accounts, people, projects…"
+      [value]="query()"
+      [debounce]="0"
+      showCancelButton="never"
+      (ionInput)="onInput($any($event).detail.value ?? '')"
+      (keyup.enter)="query().trim() && askMani()"
+    ></ion-searchbar>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()">Cancel</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="search-content">
+  @if (query().trim().length < 2) {
+    @if (recents().length) {
+      <div class="manila-section-label">Recent searches</div>
+      <div class="chips">
+        @for (r of recents(); track r) {
+          <button type="button" class="chip" (click)="useRecent(r)"><i-lucide name="history" [size]="14"></i-lucide>{{ r }}</button>
+        }
+      </div>
+    }
+    @if (opened().length) {
+      <div class="manila-section-label">Recently opened</div>
+      <div class="manila-card">
+        @for (item of opened(); track item.type + item.id) {
+          <button type="button" class="hit" (click)="open(item)">
+            <span class="hit-icon"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
+            <span class="hit-text">
+              <span class="hit-label">{{ item.label }}</span>
+              @if (item.detail) {
+                <span class="hit-detail">{{ item.detail }}</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
+    @if (!recents().length && !opened().length) {
+      <div class="manila-state">
+        <div class="manila-state-icon"><i-lucide name="search" [size]="26"></i-lucide></div>
+        <h2>Search everything</h2>
+        <p>Accounts, people, projects, tasks, invoices, expenses and more. Or ask Mani a question.</p>
+      </div>
+    } @else {
+      <button type="button" class="clear" (click)="clearRecents()">Clear recents</button>
+    }
+  } @else {
+    @if (failed()) {
+      <div class="manila-state"><p>Search is not reachable right now.</p></div>
+    }
+    @for (group of groups(); track group.label) {
+      <div class="manila-section-label">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
+      <div class="manila-card">
+        @for (item of group.items; track item.id) {
+          <button type="button" class="hit" (click)="open(item)">
+            <span class="hit-icon"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
+            <span class="hit-text">
+              <span class="hit-label">{{ item.label }}</span>
+              @if (item.detail || item.meta) {
+                <span class="hit-detail">{{ item.detail }}@if (item.detail && item.meta) { · }{{ item.meta }}</span>
+              }
+              @if (opensOnWeb(item)) {
+                <span class="hit-web"><i-lucide name="arrow-up-right" [size]="12"></i-lucide>Opens on the web</span>
+              }
+            </span>
+            @if (item.type === 'project') {
+              <span class="quick" role="button" tabindex="0" aria-label="Start a timer" (click)="startTimer(item, $event)">
+                <i-lucide name="play" [size]="16"></i-lucide>
+              </span>
+            }
+            @if (email(item); as mail) {
+              <a class="quick" [href]="'mailto:' + mail" aria-label="Email" (click)="$event.stopPropagation()">
+                <i-lucide name="mail" [size]="16"></i-lucide>
+              </a>
+            }
+          </button>
+        }
+      </div>
+    }
+    @if (loading() && !groups().length) {
+      <div class="manila-state"><p>Searching…</p></div>
+    } @else if (!loading() && !failed() && !groups().length) {
+      <div class="manila-state"><p>No records match "{{ query() }}".</p></div>
+    }
+
+    <button type="button" class="ask-mani" (click)="askMani()">
+      <img src="assets/brand/mani.svg" alt="" />
+      <span>Ask Mani about "<strong>{{ query() }}</strong>"</span>
+    </button>
+  }
+</ion-content>

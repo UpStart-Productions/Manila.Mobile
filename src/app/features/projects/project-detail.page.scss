@@ -33,3 +33,26 @@
     color: var(--manila-ocean);
   }
 }
+
+.section-head {
+  justify-content: space-between;
+  margin-right: 1rem;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.add-in {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+}

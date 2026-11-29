@@ -201,7 +201,7 @@ ion-item ion-label p.manila-row-sub {
 
 .manila-hero h1 {
   margin: 0;
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--manila-navy);
@@ -237,3 +237,44 @@ ion-back-button {
   --color: var(--manila-ocean);
 }
 
+
+/* Full-screen tool screens (no tab bar): title sits in the content under the back button. */
+.page-title {
+  margin: 0.25rem 1.25rem 0.75rem;
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--manila-navy);
+}
+
+.page-search {
+  padding-bottom: 0.25rem;
+}
+
+/* Floating "+" (Asana style). Sits above the floating tab bar on tab screens. */
+.manila-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--manila-coral);
+  color: #ffffff;
+  box-shadow:
+    0 0.25rem 0.5rem rgba(200, 67, 46, 0.25),
+    0 0.5rem 1.25rem rgba(12, 36, 56, 0.15);
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &.no-tabs {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}

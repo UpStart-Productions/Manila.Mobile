@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { Task } from './models';
+import { Person, Task, TaskComment, TaskDetail, TmProject, TmProjectSummary } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class TasksService {
@@ -19,6 +19,68 @@ export class TasksService {
   setCompleted(id: string, isCompleted: boolean): Observable<Task> {
     return this.api.patch<Task>(`/tm/tasks/${id}`, { isCompleted });
   }
+
+  get(id: string): Observable<TaskDetail> {
+    return this.api.get<TaskDetail>(`/tm/tasks/${id}`);
+  }
+
+  create(payload: {
+    projectId: string;
+    name: string;
+    sectionId?: string | null;
+    parentTaskId?: string | null;
+    assigneeId?: string | null;
+    dueOn?: string | null;
+    description?: string | null;
+  }): Observable<Task> {
+    return this.api.post<Task>('/tm/tasks', payload);
+  }
+
+  update(
+    id: string,
+    patch: { name?: string; description?: string | null; assigneeId?: string | null; dueOn?: string | null; isCompleted?: boolean },
+  ): Observable<Task> {
+    return this.api.patch<Task>(`/tm/tasks/${id}`, patch);
+  }
+
+  remove(id: string): Observable<unknown> {
+    return this.api.delete(`/tm/tasks/${id}`);
+  }
+
+  addComment(taskId: string, body: string): Observable<TaskComment> {
+    return this.api.post<TaskComment>(`/tm/tasks/${taskId}/comments`, { body });
+  }
+
+  /** Projects with Tasks turned on (where tasks can be added). */
+  projects(): Observable<TmProjectSummary[]> {
+    return this.api.get<TmProjectSummary[]>('/tm/projects');
+  }
+
+  project(id: string): Observable<TmProject> {
+    return this.api.get<TmProject>(`/tm/projects/${id}`);
+  }
+
+  people(projectId: string): Observable<Person[]> {
+    return this.api.get<Person[]>(`/tm/projects/${projectId}/people`);
+  }
+}
+
+/** Plain text from the phone to the HTML the web editor stores (one <p> per line). */
+export function textToHtml(text: string): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text
+    .trim()
+    .split(/\n{2,}|\n/)
+    .map((line) => `<p>${esc(line) || '<br>'}</p>`)
+    .join('');
+}
+
+/** Editor HTML back to plain text for editing on the phone. */
+export function htmlToText(html: string | null | undefined): string {
+  if (!html) return '';
+  const div = document.createElement('div');
+  div.innerHTML = html.replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
+  return (div.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export type DueBucket = 'overdue' | 'today' | 'upcoming' | 'later' | 'none';

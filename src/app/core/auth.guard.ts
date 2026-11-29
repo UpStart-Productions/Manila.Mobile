@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
 /** Where a signed-in person lands. */
-export const HOME_URL = '/tabs/accounts';
+export const HOME_URL = '/tabs/home';
 
 /** Guards the authenticated area of the app (tabs and everything under them). */
 export const authGuard: CanActivateFn = async () => {

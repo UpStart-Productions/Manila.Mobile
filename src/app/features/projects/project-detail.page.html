@@ -1,12 +1,6 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="backHref" [text]="backText"></ion-back-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-detail-header [backHref]="backHref" [menu]="menu"></app-detail-header>
 
-<ion-content [fullscreen]="true" class="manila-list-content">
+<ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -16,7 +10,7 @@
       <h1>{{ p.name }}</h1>
       <div class="manila-chip-row">
         @if (p.client) {
-          <a class="manila-chip" [routerLink]="['/tabs/accounts', p.client.id]">
+          <a class="manila-chip" [routerLink]="['/accounts', p.client.id]">
             <i-lucide name="building-2" [size]="14"></i-lucide>{{ p.client.name }}
           </a>
         }
@@ -42,18 +36,25 @@
     } @else if (tasksError()) {
       <div class="manila-state"><p>{{ tasksError() }}</p></div>
     } @else {
-      <div class="manila-section-label">
-        Open tasks <span class="count-badge">{{ openTasks().length }}</span>
-      </div>
-      @if (openTasks().length) {
-        <div class="manila-card">
-          <ion-list>
-            @for (task of openTasks(); track task.id) {
-              <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)"></app-task-row>
-            }
-          </ion-list>
+      @for (group of sectionGroups(); track group.id) {
+        <div class="manila-section-label section-head">
+          <span>{{ group.name }} <span class="count-badge">{{ group.tasks.length }}</span></span>
+          @if (canEdit()) {
+            <button type="button" class="add-in" (click)="addTask(group.id)" [attr.aria-label]="'Add a task to ' + group.name"><i-lucide name="plus" [size]="16"></i-lucide></button>
+          }
         </div>
-      } @else {
+        @if (group.tasks.length) {
+          <div class="manila-card">
+            <ion-list>
+              @for (task of group.tasks; track task.id) {
+                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
+              }
+            </ion-list>
+          </div>
+        } @else {
+          <p class="inline-note">Nothing here.</p>
+        }
+      } @empty {
         <p class="inline-note">No open tasks. Nice work.</p>
       }
 
@@ -66,7 +67,7 @@
           <div class="manila-card">
             <ion-list>
               @for (task of doneTasks(); track task.id) {
-                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)"></app-task-row>
+                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
               }
             </ion-list>
           </div>
@@ -84,5 +85,8 @@
       <ion-skeleton-text [animated]="true" style="width: 70%; height: 1.75rem"></ion-skeleton-text>
       <ion-skeleton-text [animated]="true" style="width: 40%"></ion-skeleton-text>
     </div>
+  }
+  @if (project()?.inTaskManager && canEdit()) {
+    <button type="button" class="manila-fab no-tabs" slot="fixed" aria-label="New task" (click)="addTask()"><i-lucide name="plus" [size]="28"></i-lucide></button>
   }
 </ion-content>

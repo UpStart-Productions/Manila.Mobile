@@ -1,9 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
   IonSegment,
   IonSegmentButton,
@@ -19,6 +16,9 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 import { Task } from '../../core/models';
 import { DueBucket, TasksService, dueBucket } from '../../core/tasks.service';
+import { MainHeaderComponent } from '../../shared/main-header.component';
+import { MenuItem, OverlaysService } from '../../core/overlays.service';
+import { Router } from '@angular/router';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { apiErrorMessage } from '../../shared/initials';
@@ -47,9 +47,7 @@ const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
   imports: [
     LucideAngularModule,
     TaskRowComponent,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
+    MainHeaderComponent,
     IonContent,
     IonSegment,
     IonSegmentButton,
@@ -70,6 +68,15 @@ export class TasksPage implements ViewWillEnter {
   /** Ids completed in this visit: they stay in the Open list (checked) until the next refresh. */
   private readonly justCompleted = new Set<string>();
 
+  private readonly overlays = inject(OverlaysService);
+
+  readonly menu: MenuItem[] = [
+    { label: 'New task', handler: () => this.addTask() },
+    { label: 'Show open tasks', handler: () => this.view.set('open') },
+    { label: 'Show done this week', handler: () => this.view.set('done') },
+    { label: 'Browse projects', handler: () => void this.router.navigate(['/projects']) },
+  ];
+
   readonly openCount = computed(() => this.tasks().filter((t) => !t.isCompleted).length);
 
   readonly groups = computed(() => {
@@ -89,6 +96,7 @@ export class TasksPage implements ViewWillEnter {
   constructor(
     private readonly tasksService: TasksService,
     private readonly toasts: ToastController,
+    private readonly router: Router,
   ) {}
 
   ionViewWillEnter(): void {
@@ -99,6 +107,15 @@ export class TasksPage implements ViewWillEnter {
   async refresh(event: RefresherCustomEvent): Promise<void> {
     await this.load(false);
     await event.target.complete();
+  }
+
+  openTask(task: Task): void {
+    void this.router.navigate(['/tasks', task.id]);
+  }
+
+  async addTask(): Promise<void> {
+    const created = await this.overlays.addTask();
+    if (created) await this.load(false);
   }
 
   async toggle(task: Task): Promise<void> {

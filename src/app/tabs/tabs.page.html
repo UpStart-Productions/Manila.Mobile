@@ -14,10 +14,13 @@
           <ion-tab-button [tab]="tab.id" [attr.aria-label]="tab.label">
             <span class="tab-bar-tab-content">
               <i-lucide [name]="tab.icon" [size]="24" [strokeWidth]="2" class="tab-bar-lucide-icon"></i-lucide>
-              <span class="tab-bar-label">{{ tab.label }}</span>
             </span>
           </ion-tab-button>
         }
+
+        <button type="button" class="tab-bar-mani-fab" aria-label="Ask Mani" (click)="openMani()" (touchstart)="maniPressStart()" (touchend)="maniPressEnd()" (touchcancel)="maniPressEnd()" (contextmenu)="$event.preventDefault()">
+          <img src="assets/brand/mani.svg" alt="" class="tab-bar-mani-art" />
+        </button>
       </ion-tab-bar>
     </div>
   </div>

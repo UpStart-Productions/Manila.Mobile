@@ -2,9 +2,6 @@ import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
   IonSearchbar,
   IonRefresher,
@@ -16,6 +13,7 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
+import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { ProjectsService } from '../../core/projects.service';
 import { Project } from '../../core/models';
 import { apiErrorMessage, tileStyle } from '../../shared/initials';
@@ -44,9 +42,7 @@ import { apiErrorMessage, tileStyle } from '../../shared/initials';
   imports: [
     RouterLink,
     LucideAngularModule,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
+    DetailHeaderComponent,
     IonContent,
     IonSearchbar,
     IonRefresher,

@@ -1,31 +1,42 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
   IonList,
   IonItem,
   IonLabel,
-  IonNote,
   AlertController,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/auth.service';
 import { AppVersionService } from '../../core/app-version.service';
 import { initials } from '../../shared/initials';
+import { resolveAssetUrl } from '../../core/asset-url.util';
+import { MainHeaderComponent } from '../../shared/main-header.component';
+import { TOOLS, ToolDef } from '../../core/tools';
+import { canUseArea } from '../../core/models';
+import { computed } from '@angular/core';
 
 @Component({
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonNote],
+  imports: [LucideAngularModule, MainHeaderComponent, IonContent, IonList, IonItem, IonLabel],
 })
 export class MorePage {
   readonly initials = initials;
+  readonly resolveAssetUrl = resolveAssetUrl;
+  /** "Owner" from the tenant role, else ADMIN/USER in plain words. */
+  readonly roleLabel = computed(() => {
+    const u = this.user();
+    if (!u) return '';
+    if (u.roleName) return u.roleName;
+    return u.role === 'ADMIN' ? 'Admin' : u.role === 'USER' ? 'Team member' : u.role.charAt(0) + u.role.slice(1).toLowerCase();
+  });
   readonly user = this.authService.currentUser;
   readonly appVersion = this.appVersionService.snapshot;
+  /** Only the tools this person's role and workspace allow, like the web app's menu. */
+  readonly tools = computed(() => TOOLS.filter((t) => canUseArea(this.user(), t.area)));
 
   constructor(
     private readonly authService: AuthService,
@@ -33,6 +44,10 @@ export class MorePage {
     private readonly router: Router,
     private readonly alerts: AlertController,
   ) {}
+
+  open(t: ToolDef): void {
+    void this.router.navigateByUrl(t.route ?? `/tools/${t.key}`);
+  }
 
   async signOut(): Promise<void> {
     const alert = await this.alerts.create({
