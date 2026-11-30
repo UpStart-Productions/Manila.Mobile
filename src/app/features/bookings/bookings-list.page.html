@@ -1,0 +1,88 @@
+<app-detail-header backHref="/tabs/more" title="Bookings"></app-detail-header>
+
+<ion-content class="manila-list-content">
+  <div>
+    <ion-searchbar
+      placeholder="Search bookings"
+      [debounce]="150"
+      (ionInput)="query.set($any($event).detail.value ?? '')"
+    ></ion-searchbar>
+  </div>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (loading()) {
+    <app-skeleton-list [rows]="6"></app-skeleton-list>
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>Bookings did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (!bookings().length) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="calendar-check" [size]="26"></i-lucide></div>
+      <h2>No bookings yet</h2>
+      <p>When someone books time with you, they show up here.</p>
+    </div>
+  } @else {
+  @if (upcoming().length) {
+    <div class="manila-section-head">
+      Upcoming <span class="count-badge">{{ upcoming().length }}</span>
+    </div>
+    <div class="manila-card manila-card--soft">
+      <ion-list lines="full">
+        @for (b of upcoming(); track b.id) {
+          <ion-item button [detail]="false" (click)="openBooking(b)">
+            <i-lucide name="calendar-check" [size]="18" slot="start" class="manila-item-icon t-accent"></i-lucide>
+            <ion-label>
+              <p class="manila-row__title">{{ b.guestName }}</p>
+              @if (subtitle(b); as sub) {
+                <p class="manila-row__sub">{{ sub }}</p>
+              }
+            </ion-label>
+            <span slot="end" class="booking-when t-secondary">
+              <span class="t-body-strong t-accent">{{ formatBookingTime(b.startAt) }}</span>
+              <span class="t-caption">{{ formatBookingWhen(b.startAt) }}</span>
+            </span>
+          </ion-item>
+        }
+      </ion-list>
+    </div>
+  }
+  @if (past().length) {
+    <div class="manila-section-head">Past</div>
+    <div class="manila-card">
+      <ion-list lines="full">
+        @for (b of past(); track b.id) {
+          <ion-item button [detail]="false" (click)="openBooking(b)">
+            <i-lucide name="calendar-check" [size]="18" slot="start" class="manila-item-icon" [class.t-muted]="b.status === 'CANCELLED'"></i-lucide>
+            <ion-label [class.t-muted]="b.status === 'CANCELLED'">
+              <p class="manila-row__title">
+                {{ b.guestName }}
+                @if (b.status === 'CANCELLED') {
+                  <span class="t-caption t-muted"> · Cancelled</span>
+                }
+              </p>
+              @if (subtitle(b); as sub) {
+                <p class="manila-row__sub">{{ sub }}</p>
+              }
+            </ion-label>
+            <span slot="end" class="booking-when t-secondary t-muted">
+              <span class="t-caption">{{ formatBookingWhen(b.startAt) }}</span>
+            </span>
+          </ion-item>
+        }
+      </ion-list>
+    </div>
+  }
+  @if (!upcoming().length && !past().length) {
+    <div class="manila-state">
+      <h2>No matches</h2>
+      <p>Nothing matches "{{ query() }}".</p>
+    </div>
+  }
+  }
+</ion-content>

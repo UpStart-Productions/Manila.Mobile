@@ -1,0 +1,63 @@
+<app-detail-header backHref="/tabs/more" title="People"></app-detail-header>
+
+<ion-content class="manila-list-content">
+  <div>
+    <ion-searchbar
+      placeholder="Search people"
+      [debounce]="150"
+      (ionInput)="query.set($any($event).detail.value ?? '')"
+    ></ion-searchbar>
+  </div>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (loading()) {
+    <app-skeleton-list [rows]="6" lead="circle"></app-skeleton-list>
+  } @else if (error()) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
+      <h2>People did not load</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (!people().length) {
+    <div class="manila-state">
+      <div class="manila-state-icon"><i-lucide name="users" [size]="26"></i-lucide></div>
+      <h2>No people yet</h2>
+      <p>People you add in Manila on the web show up here.</p>
+    </div>
+  } @else {
+    <div class="manila-card">
+      <ion-list lines="full">
+        @for (row of visible(); track row.c.id) {
+          <ion-item button [detail]="false" (click)="openPerson(row.c)">
+            <span
+              class="manila-avatar"
+              slot="start"
+              [class]="row.c.avatarUrl ? '' : personColor(row.name)"
+            >
+              @if (row.c.avatarUrl) {
+                <img [src]="resolveAssetUrl(row.c.avatarUrl)" alt="" />
+              } @else {
+                {{ initials(row.name) }}
+              }
+            </span>
+            <ion-label>
+              <p class="manila-row__title">{{ row.name }}</p>
+              @if (subtitle(row.c); as sub) {
+                <p class="manila-row__sub">{{ sub }}</p>
+              }
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    </div>
+    @if (!visible().length) {
+      <div class="manila-state">
+        <h2>No matches</h2>
+        <p>Nothing matches "{{ query() }}".</p>
+      </div>
+    }
+  }
+</ion-content>

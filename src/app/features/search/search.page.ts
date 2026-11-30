@@ -17,6 +17,7 @@ import { SearchService } from '../../core/search.service';
 import { SearchResultGroup, SearchResultItem } from '../../core/models';
 import { RECORD_ICONS, routeForRecord } from '../../core/record-links';
 import { OverlaysService } from '../../core/overlays.service';
+import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { TimeEntriesService } from '../../core/time-entries.service';
 import { firstValueFrom } from 'rxjs';
 
@@ -33,6 +34,7 @@ export class SearchPage implements AfterViewInit, OnDestroy {
 
   private readonly searchService = inject(SearchService);
   private readonly modal = inject(ModalController);
+  private readonly peopleSheets = inject(PeopleSheetService);
   private readonly router = inject(Router);
   private readonly overlays = inject(OverlaysService);
   private readonly timeEntries = inject(TimeEntriesService);
@@ -101,6 +103,11 @@ export class SearchPage implements AfterViewInit, OnDestroy {
   async open(item: SearchResultItem): Promise<void> {
     this.searchService.rememberQuery(this.query());
     this.searchService.rememberOpened(item);
+    if (item.type === 'contact') {
+      await this.modal.dismiss();
+      await this.peopleSheets.open(item.id);
+      return;
+    }
     const route = routeForRecord(item);
     await this.modal.dismiss();
     if (!route) {

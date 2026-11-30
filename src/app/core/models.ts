@@ -64,6 +64,47 @@ export interface Person {
   isGuest?: boolean;
 }
 
+/** GET /contacts (People in the Manila UI). */
+export interface Contact {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  title: string | null;
+  phone: string | null;
+  linkedInUrl?: string | null;
+  personalUrl?: string | null;
+  avatarUrl: string | null;
+  notes: string | null;
+  tags: string[];
+  emails: { email: string; isPrimary: boolean }[];
+  accountLinks: {
+    clientId: string;
+    role: string | null;
+    client: { id: string; name: string };
+  }[];
+}
+
+export function contactName(c: Pick<Contact, 'firstName' | 'lastName'>): string {
+  return [c.firstName, c.lastName].filter(Boolean).join(' ');
+}
+
+export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+
+/** GET /booking/admin/bookings */
+export interface Booking {
+  id: string;
+  startAt: string;
+  endAt: string;
+  createdAt: string;
+  status: BookingStatus;
+  guestName: string;
+  guestEmail: string;
+  guestOrg: string | null;
+  guestMessage?: string | null;
+  bookingType: { id: string; slug: string; name: string; brand: string | null } | null;
+  lead: { id: string; organization: string; stage: string } | null;
+}
+
 /** Task summaries from /tm/my-tasks and /tm/projects/:id/tasks. */
 export interface Task {
   id: string;

@@ -1,10 +1,14 @@
 import { SearchResultItem } from './models';
 
+export const WEB_APP_URL = 'https://hq.yourmanila.app';
+
 /** In-app route for a search hit, or null when that record type is not in the app yet. */
 export function routeForRecord(item: Pick<SearchResultItem, 'type' | 'id' | 'projectId'>): string[] | null {
   switch (item.type) {
     case 'client':
       return ['/tabs/accounts', item.id];
+    case 'contact':
+      return null;
     case 'project':
       return ['/tabs/projects', item.id];
     case 'task':

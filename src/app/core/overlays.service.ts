@@ -19,6 +19,7 @@ export class OverlaysService {
       void import('../shared/sheets/menu-sheet.component');
       void import('../shared/sheets/picker-sheet.component');
       void import('../shared/sheets/date-sheet.component');
+      void import('../features/people/person-detail.sheet');
     }, 1500);
   }
 

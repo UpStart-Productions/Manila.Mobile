@@ -246,6 +246,12 @@ ion-item .manila-tile {
     height: var(--size-avatar-lg);
   }
 
+  &.manila-avatar--xl {
+    width: var(--size-avatar-xl);
+    height: var(--size-avatar-xl);
+    font: var(--t-body-strong);
+  }
+
   /* Empty slot (unassigned, no date): dashed ring. */
   &.manila-avatar--empty {
     background: transparent;

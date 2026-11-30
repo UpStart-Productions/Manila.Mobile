@@ -54,7 +54,7 @@ export class MorePage {
   ) {}
 
   open(t: ToolDef): void {
-    void this.router.navigateByUrl(t.route);
+    void this.router.navigateByUrl(t.route ?? `/tabs/tools/${t.key}`);
   }
 
   onTenant(slug: string): void {
