@@ -15,7 +15,11 @@ import { HeaderToolsComponent } from './header-tools.component';
     <ion-header>
       <ion-toolbar>
         <div class="manila-toolbar-row">
-          <h1 class="t-title">{{ title }}</h1>
+          @if (brand) {
+            <img src="assets/brand/manila-logo.svg" alt="Manila" class="manila-toolbar-logo" />
+          } @else {
+            <h1 class="t-title">{{ title }}</h1>
+          }
           <div class="manila-toolbar-actions">
             <app-header-tools></app-header-tools>
             @if (menu?.length) {
@@ -31,6 +35,8 @@ import { HeaderToolsComponent } from './header-tools.component';
 })
 export class MainHeaderComponent {
   @Input({ required: true }) title!: string;
+  /** Home (and similar): wordmark instead of the screen title. */
+  @Input() brand = false;
   /** This screen's ••• options; the button is hidden when there are none. */
   @Input() menu?: MenuItem[];
 

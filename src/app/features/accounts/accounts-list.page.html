@@ -25,9 +25,9 @@
         {{ group.label }} <span class="count-badge">{{ group.items.length }}</span>
       </div>
       <div class="manila-card">
-        <ion-list lines="full">
+        <ion-list>
           @for (account of group.items; track account.id) {
-            <ion-item button detail [routerLink]="['/tabs/accounts', account.id]">
+            <ion-item lines="full" button detail [routerLink]="['/tabs/accounts', account.id]">
               <span class="manila-tile" slot="start">{{ initials(account.name) }}</span>
               <ion-label>
                 <p class="manila-row__title">{{ account.name }}</p>

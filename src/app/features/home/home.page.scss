@@ -1,11 +1,6 @@
 // Quick add buttons and the info tile size are unique to Home. Everything else is
 // shared (src/theme/components.scss), including the sideways scroller (.manila-hscroll).
 
-.hello {
-  padding-top: var(--space-5);
-  padding-bottom: var(--space-2);
-}
-
 .quick {
   flex: 0 0 auto;
   min-width: 4.75rem;

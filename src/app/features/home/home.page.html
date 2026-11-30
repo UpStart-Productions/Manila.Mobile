@@ -1,24 +1,15 @@
-<app-main-header title="Home"></app-main-header>
+<app-main-header title="Home" [brand]="true"></app-main-header>
 
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  <!-- Greeting, date and weather -->
-  <div class="manila-hero hello">
-    <h1>{{ greeting() }}</h1>
-    <p>
-      {{ dateLine }}
-      @if (weather(); as w) {
-        · {{ w.temp }}° {{ w.summary }} · H {{ w.high }}° L {{ w.low }}°
-      }
-    </p>
-  </div>
+  <app-weather-hero [greeting]="greeting()" [dateLine]="dateLine" [weather]="weather()"></app-weather-hero>
 
   @if (timer.running(); as r) {
     <div class="manila-card manila-card--dark">
       <div class="manila-row">
         <span class="manila-row__text">
-          <span class="t-caption"><span class="manila-dot manila-dot--live"></span> Timer running</span>
+          <span class="manila-timer-live-label"><span class="manila-dot manila-dot--live" aria-hidden="true"></span>Timer running</span>
           <span class="t-body-strong t-ellipsis">{{ r.project?.name || r.client?.name || 'No project' }}</span>
           @if (r.description) {
             <span class="t-secondary t-ellipsis">{{ r.description }}</span>
@@ -62,7 +53,7 @@
     Today
     @if (tasksLoaded()) { <span class="count-badge">{{ today().length }}</span> }
     @if (overdueCount() > 0) {
-      <a class="manila-btn manila-btn--text manila-section-action t-danger" routerLink="/tabs/tasks">See overdue ({{ overdueCount() }})</a>
+      <a class="manila-section-action t-danger" routerLink="/tabs/tasks">See overdue ({{ overdueCount() }})</a>
     }
   </div>
   @if (tasksLoaded() && !today().length) {
@@ -80,18 +71,20 @@
   @if (recent().length) {
     <div class="manila-section-head">
       Since last time
-      <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="overlays.openNotifications()">See all</button>
+      <button type="button" class="manila-section-action" (click)="overlays.openNotifications()">See all</button>
     </div>
     <div class="manila-card">
-      @for (n of recent(); track n.id) {
-        <button type="button" class="manila-row" (click)="openNote(n)">
-          <span class="manila-row__text">
-            <span class="manila-row__title" [class.t-body]="n.readAt">{{ n.title }}</span>
-            @if (n.body) { <span class="manila-row__sub">{{ n.body }}</span> }
-          </span>
-          <span class="t-caption t-faint">{{ ago(n.createdAt) }}</span>
-        </button>
-      }
+      <ion-list>
+        @for (n of recent(); track n.id) {
+          <ion-item lines="full" button [detail]="false" (click)="openNote(n)">
+            <ion-label>
+              <p class="manila-row__title" [class.t-body]="n.readAt">{{ n.title }}</p>
+              @if (n.body) { <p class="manila-row__sub">{{ n.body }}</p> }
+            </ion-label>
+            <span slot="end" class="t-caption t-faint">{{ ago(n.createdAt) }}</span>
+          </ion-item>
+        }
+      </ion-list>
     </div>
   }
 </ion-content>

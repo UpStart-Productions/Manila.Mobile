@@ -30,11 +30,13 @@ export class TimerService {
     this.set(await firstValueFrom(this.entries.start({ projectId, description, ...extra })));
   }
 
-  async stop(): Promise<void> {
+  /** Stops the running timer and returns the saved entry (with duration). */
+  async stop(): Promise<TimeEntry | null> {
     const r = this.running();
-    if (!r) return;
-    await firstValueFrom(this.entries.stop(r.id));
+    if (!r) return null;
+    const entry = await firstValueFrom(this.entries.stop(r.id));
     this.set(null);
+    return entry;
   }
 
   async restart(id: string): Promise<void> {

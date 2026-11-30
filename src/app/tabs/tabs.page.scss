@@ -103,12 +103,22 @@
   --ripple-color: transparent;
 
   .tab-bar-tab-content {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: var(--tab-bar-highlight-width);
     height: var(--tab-bar-highlight-height);
     transform: translateY(var(--tab-bar-optical-y));
+  }
+
+  .tab-bar-live-dot {
+    position: absolute;
+  /* Optical: nudge vs timer glyph (±5px). */
+    top: calc(0.1875rem + 5px);
+    right: calc(0.125rem + 5px);
+    z-index: 2;
+    box-shadow: 0 0 0 2px var(--manila-card);
   }
 
   // Lucide renders an inline <svg>; without this the baseline gap pushes the icon off-center.

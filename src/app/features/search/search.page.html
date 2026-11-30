@@ -42,7 +42,7 @@
       @if (recents().length) {
         <div class="manila-section-head">
           Recent searches
-          <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="clearRecents()">Clear recents</button>
+          <button type="button" class="manila-section-action" (click)="clearRecents()">Clear recents</button>
         </div>
         <div class="manila-page-pad manila-chip-row">
           @for (r of recents(); track r) {
@@ -54,7 +54,7 @@
         <div class="manila-section-head">
           Recently opened
           @if (!recents().length) {
-            <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="clearRecents()">Clear recents</button>
+            <button type="button" class="manila-section-action" (click)="clearRecents()">Clear recents</button>
           }
         </div>
         <div class="manila-card">

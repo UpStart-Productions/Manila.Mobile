@@ -15,6 +15,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { OverlaysService } from '../core/overlays.service';
+import { TimerService } from '../core/timer.service';
 import { openTabRoot } from '../core/nav';
 
 interface TabDef {
@@ -32,6 +33,7 @@ interface TabDef {
 export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly overlays = inject(OverlaysService);
+  readonly timer = inject(TimerService);
 
   @ViewChild('tabBarTrack', { read: ElementRef }) private tabBarTrackRef?: ElementRef<HTMLElement>;
 
@@ -58,6 +60,7 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   private keyboardListeners: PluginListenerHandle[] = [];
 
   async ngOnInit(): Promise<void> {
+    void this.timer.refresh();
     this.updateTabBarVisibility();
     this.routerSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))

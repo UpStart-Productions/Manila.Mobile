@@ -23,9 +23,9 @@
     @for (group of groups(); track group.label) {
       <div class="manila-section-head">{{ group.label }}</div>
       <div class="manila-card">
-        <ion-list lines="full">
+        <ion-list>
           @for (project of group.items; track project.id) {
-            <ion-item button [detail]="false" [routerLink]="['/tabs/projects', project.id]">
+            <ion-item lines="full" button [detail]="false" [routerLink]="['/tabs/projects', project.id]">
               <app-project-icon slot="start" [icon]="project.icon" [color]="project.color"></app-project-icon>
               <ion-label>
                 <p class="manila-row__title">{{ project.name }}</p>

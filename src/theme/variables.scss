@@ -15,6 +15,32 @@
   --manila-coral-dark: #c8432e;
   --manila-coral-50: #fff4f1;
   --manila-sun: #ffc94a;
+  /** Home weather hero sky layers (dashboard Today). */
+  --manila-weather-sky-a: var(--manila-ocean-dark);
+  --manila-weather-sky-b: var(--manila-sky);
+  --manila-weather-sky-clear-day-a: #1a7ff0;
+  --manila-weather-sky-clear-day-mid: #3d9bf5;
+  --manila-weather-sky-clear-day-b: #7cc6fb;
+  --manila-weather-sun-glow: rgba(255, 201, 74, 0.35);
+  --manila-weather-sky-partly-a: #4a5869;
+  --manila-weather-sky-partly-b: #687789;
+  --manila-weather-sky-cloudy-a: #46525f;
+  --manila-weather-sky-cloudy-b: #6c7a89;
+  --manila-weather-sky-fog-a: #545d68;
+  --manila-weather-sky-fog-b: #808a95;
+  --manila-weather-sky-rain-a: #2b3a4d;
+  --manila-weather-sky-rain-b: #506378;
+  --manila-weather-sky-snow-a: #45607e;
+  --manila-weather-sky-snow-b: #7390ae;
+  --manila-weather-sky-storm-a: #1e2533;
+  --manila-weather-sky-storm-b: #46506a;
+  --manila-weather-sky-night-a: #0a1530;
+  --manila-weather-sky-night-b: #22356a;
+  --manila-weather-sky-partly-night-a: #121d36;
+  --manila-weather-sky-partly-night-b: #34466b;
+  --manila-weather-rain-streak: rgba(219, 234, 254, 0.7);
+  --manila-weather-moon: #fef3c7;
+  --manila-weather-sun-icon: #fde047;
   --manila-page: #fcfbfa;
   --manila-on-dark: #ffffff;
 
@@ -103,6 +129,8 @@
   --size-avatar-lg: 3.25rem;
   --size-avatar-xl: 4.5rem;
   --size-control: 3rem;
+  /** Top/bottom inset on `ion-label` inside `ion-list` rows (replaces Ionic’s 10px defaults). */
+  --manila-list-item-pad-y: var(--space-3);
 
   /** Default Lucide [size] elsewhere: 16, 18, 20, 22, 26. Square leads use --size-icon-in-* in the theme. */
 
@@ -165,9 +193,10 @@
   --ion-background-color-rgb: 252, 251, 250;
   --ion-text-color: #13314a;
   --ion-text-color-rgb: 19, 49, 74;
-  --ion-toolbar-background: var(--manila-sky-pale);
+  --ion-toolbar-background: var(--manila-page);
   --ion-toolbar-color: #0c2438;
   --ion-toolbar-border-color: transparent;
   --ion-item-background: #ffffff;
-  --ion-border-color: #e3eaf0;
+  --ion-border-color: var(--manila-border);
+  --ion-item-border-color: var(--manila-border);
 }

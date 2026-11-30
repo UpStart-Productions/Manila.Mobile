@@ -28,11 +28,13 @@
       <ion-button fill="clear" size="small" (click)="router.navigate(['/time/reports'])">Reports</ion-button>
     </div>
 
-    @if (runningElsewhere(); as r) {
+    @if (runningOnSelectedDay(); as r) {
       <button type="button" class="manila-card entry" (click)="edit(r)">
         <span class="manila-row__text">
           <span class="t-body">{{ r.project?.name || r.client?.name || 'No project' }}</span>
-          <span class="t-secondary t-muted">Timer running on another day</span>
+          @if (r.projectTask?.name; as taskName) {
+            <span class="t-secondary t-muted">{{ taskName }}</span>
+          }
         </span>
         <span class="time-btn is-running" role="button" aria-label="Stop timer" (click)="stop($event)">
           <i-lucide name="square" [size]="14"></i-lucide><span class="t-numeric">{{ elapsed(r) }}</span>

@@ -25,9 +25,9 @@
       Upcoming <span class="count-badge">{{ upcoming().length }}</span>
     </div>
     <div class="manila-card manila-card--soft">
-      <ion-list lines="full">
+      <ion-list>
         @for (b of upcoming(); track b.id) {
-          <ion-item button [detail]="false" (click)="openBooking(b)">
+          <ion-item lines="full" button [detail]="false" (click)="openBooking(b)">
             <i-lucide name="calendar-check" [size]="18" slot="start" class="manila-item-icon t-accent"></i-lucide>
             <ion-label>
               <p class="manila-row__title">{{ b.guestName }}</p>
@@ -47,9 +47,9 @@
   @if (past().length) {
     <div class="manila-section-head">Past</div>
     <div class="manila-card">
-      <ion-list lines="full">
+      <ion-list>
         @for (b of past(); track b.id) {
-          <ion-item button [detail]="false" (click)="openBooking(b)">
+          <ion-item lines="full" button [detail]="false" (click)="openBooking(b)">
             <i-lucide name="calendar-check" [size]="18" slot="start" class="manila-item-icon" [class.t-muted]="b.status === 'CANCELLED'"></i-lucide>
             <ion-label [class.t-muted]="b.status === 'CANCELLED'">
               <p class="manila-row__title">

@@ -20,9 +20,9 @@
       <p>Tap + to create someone, or pull to refresh after adding on the web.</p>
     </div>
   } @else {
-    <ion-list lines="full">
+    <ion-list>
       @for (row of visible(); track row.c.id) {
-        <ion-item button [detail]="false" (click)="openPerson(row.c)">
+        <ion-item lines="full" button [detail]="false" (click)="openPerson(row.c)">
           <span
             class="manila-avatar"
             slot="start"

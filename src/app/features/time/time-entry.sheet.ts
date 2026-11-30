@@ -68,7 +68,7 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
           </div>
         </div>
       } @else {
-        <p class="manila-note">This timer is running. Stop it on the Time screen to set its hours.</p>
+        <p class="manila-note">This timer is still running. You can change project, task, and notes; stop the timer to set hours.</p>
       }
 
       <div class="manila-card manila-form">

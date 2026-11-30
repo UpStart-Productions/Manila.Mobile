@@ -118,10 +118,11 @@ export class TimePage implements ViewWillEnter {
     return label;
   });
 
-  /** The running timer, when it isn't on the day being shown (otherwise its row shows it). */
-  readonly runningElsewhere = computed(() => {
+  /** Running timer on the selected day only (same calendar day as startedAt), if the list has not caught up yet. */
+  readonly runningOnSelectedDay = computed(() => {
     const r = this.timer.running();
-    return r && !this.dayEntries().some((e) => e.id === r.id) ? r : null;
+    if (!r || !sameDay(new Date(r.startedAt), this.selected())) return null;
+    return this.dayEntries().some((e) => e.id === r.id) ? null : r;
   });
 
   readonly selectedLabel = computed(() => {
@@ -201,8 +202,9 @@ export class TimePage implements ViewWillEnter {
   async stop(event?: Event): Promise<void> {
     event?.stopPropagation();
     try {
-      await this.timer.stop();
-      await this.load();
+      const entry = await this.timer.stop();
+      if (entry) await this.openSheet({ day: new Date(entry.startedAt), entry });
+      else await this.load();
     } catch {
       await this.toast('The timer did not stop. Try again.');
     }

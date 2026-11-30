@@ -30,27 +30,27 @@
     @if (a.email || a.phone || a.website || a.address) {
       <div class="manila-section-head">Contact</div>
       <div class="manila-card">
-        <ion-list lines="full">
+        <ion-list>
           @if (a.email) {
-            <ion-item [href]="'mailto:' + a.email" [detail]="false">
+            <ion-item lines="full" [href]="'mailto:' + a.email" [detail]="false">
               <i-lucide name="mail" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
               <ion-label><p class="t-secondary">Email</p><p class="t-body">{{ a.email }}</p></ion-label>
             </ion-item>
           }
           @if (a.phone) {
-            <ion-item [href]="'tel:' + a.phone" [detail]="false">
+            <ion-item lines="full" [href]="'tel:' + a.phone" [detail]="false">
               <i-lucide name="phone" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
               <ion-label><p class="t-secondary">Phone</p><p class="t-body">{{ a.phone }}</p></ion-label>
             </ion-item>
           }
           @if (a.website) {
-            <ion-item [href]="websiteUrl()" target="_blank" [detail]="false">
+            <ion-item lines="full" [href]="websiteUrl()" target="_blank" [detail]="false">
               <i-lucide name="globe" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
               <ion-label><p class="t-secondary">Website</p><p class="t-body">{{ a.website }}</p></ion-label>
             </ion-item>
           }
           @if (a.address) {
-            <ion-item [href]="mapsUrl()" target="_blank" [detail]="false">
+            <ion-item lines="full" [href]="mapsUrl()" target="_blank" [detail]="false">
               <i-lucide name="map-pin" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
               <ion-label class="ion-text-wrap">
                 <p class="t-secondary">Address</p>
@@ -73,9 +73,9 @@
       <p class="manila-note">No projects for this account yet.</p>
     } @else {
       <div class="manila-card">
-        <ion-list lines="full">
+        <ion-list>
           @for (project of projects(); track project.id) {
-            <ion-item button [detail]="false" [routerLink]="['/tabs/accounts', a.id, 'projects', project.id]">
+            <ion-item lines="full" button [detail]="false" [routerLink]="['/tabs/accounts', a.id, 'projects', project.id]">
               <app-project-icon slot="start" [icon]="project.icon" [color]="project.color"></app-project-icon>
               <ion-label>
                 <p class="manila-row__title">{{ project.name }}</p>

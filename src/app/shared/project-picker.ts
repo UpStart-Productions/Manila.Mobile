@@ -10,3 +10,13 @@ export async function pickProject(picker: PickerService, projects: Project[], ti
   });
   return active.find((p) => p.id === id) ?? null;
 }
+
+/** Billing task on a project (Design, Development…). Null when dismissed; skip when the project has no tasks. */
+export async function pickProjectTask(picker: PickerService, project: Project): Promise<string | null | undefined> {
+  const tasks = project.tasks ?? [];
+  if (!tasks.length) return null;
+  return picker.pick({
+    title: 'Which task?',
+    options: tasks.map((t) => ({ id: t.id, label: t.name })),
+  });
+}

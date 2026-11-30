@@ -14,11 +14,11 @@ The rule: **style once, in the theme, and reuse it.** Screens compose shared cla
 
 ## Ionic first
 
-Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `detail` for the arrow), `ion-segment`, `ion-select`, `ion-toggle`, `ion-datetime`, `ion-searchbar`, `ion-skeleton-text`. Only restyle Ionic when Manila looks different on purpose, and do it once in the theme, never per screen.
+Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `detail` for the arrow), `ion-segment`, `ion-select`, `ion-toggle`, `ion-datetime`, `ion-searchbar`, `ion-skeleton-text`. Only restyle Ionic when Manila looks different on purpose, and do it once in the theme, never per screen. **Lists:** plain `<ion-list>`; put `lines="full"` on each `<ion-item>`, not on the list (same path as `app-task-row`). Wrap only when a row needs its own component (tasks).
 
 ## Building blocks (`components.scss`)
 
-- **Layout:** `.manila-list-content` (room for the tab bar), `.manila-page-pad`, `.manila-hero`, `.manila-section-head` (+ `.manila-section-action`), `.manila-note`, `.manila-segment`, `ion-content.manila-surface` (cream `--manila-page` behind white fields)
+- **Layout:** `.manila-list-content` (room for the tab bar), `.manila-page-pad`, `.manila-hero`, `.manila-section-head` (+ `.manila-section-action` on `ion-button`, `<a>`, or `<button>`: body size, regular weight, primary), `.manila-note`, `.manila-segment`, `ion-content.manila-surface` (cream `--manila-page` behind white fields). List rows: 1px dividers (`item-lines-full` / `ion-list lines="full"`) use `--manila-border` in the theme; auto min-height; `--manila-list-item-pad-y` on `ion-label` (`min-width: 0` so text does not run into `slot="end"`). Title/sub: `.manila-row__title` / `__sub` (ellipsis). Default row alignment centers start/end slots; `app-task-row` uses flex-start for the check + meta.
 - **Cards:** `.manila-card` with `--pad`, `--flush`, `--soft`, `--dark`
 - **Rows:** `.manila-row` with `__text`, `__title`, `__sub`, `__value`, and `--total`
 - **Leads:** `.manila-tile` (`--muted`, `--lg`), `.manila-avatar` (`--sm`, `--lg`, `--empty`, `--alert`), `.manila-item-icon`, `.manila-mani-icon`

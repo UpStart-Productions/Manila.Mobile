@@ -6,15 +6,21 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonList,
+  IonItem,
+  IonLabel,
+  ModalController,
   RefresherCustomEvent,
   ToastController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
+import { WeatherHeroComponent } from '../../shared/weather-hero.component';
+import { Weather } from '../../core/weather';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
-import { pickProject } from '../../shared/project-picker';
+import { pickProject, pickProjectTask } from '../../shared/project-picker';
+import { TimeEntrySheet } from '../time/time-entry.sheet';
 import { PickerService } from '../../shared/sheets/picker.service';
 import { AuthService } from '../../core/auth.service';
 import { OverlaysService } from '../../core/overlays.service';
@@ -39,7 +45,19 @@ import { notificationTarget } from '../../core/push.service';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, TaskRowComponent, IonContent, IonRefresher, IonRefresherContent, IonList],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    MainHeaderComponent,
+    WeatherHeroComponent,
+    TaskRowComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonList,
+    IonItem,
+    IonLabel,
+  ],
 })
 export class HomePage implements ViewWillEnter {
   private readonly auth = inject(AuthService);
@@ -51,6 +69,7 @@ export class HomePage implements ViewWillEnter {
   private readonly picker = inject(PickerService);
   private readonly toasts = inject(ToastController);
   private readonly router = inject(Router);
+  private readonly modals = inject(ModalController);
 
   private readonly money = inject(MoneyService);
   private readonly timeEntries = inject(TimeEntriesService);
@@ -162,9 +181,18 @@ export class HomePage implements ViewWillEnter {
   async startTimer(): Promise<void> {
     try {
       const list = await firstValueFrom(this.projects.list());
-      const project = await pickProject(this.picker, list);
+      let project = await pickProject(this.picker, list);
       if (!project) return;
-      await this.timer.start(project.id);
+      if (!project.tasks?.length) {
+        project = await firstValueFrom(this.projects.get(project.id));
+      }
+      const taskId = await pickProjectTask(this.picker, project);
+      if ((project.tasks?.length ?? 0) > 0 && !taskId) return;
+      const task = project.tasks?.find((t) => t.id === taskId);
+      await this.timer.start(project.id, undefined, {
+        projectTaskId: taskId ?? undefined,
+        isBillable: task?.isBillable ?? project.isBillable,
+      });
     } catch (err) {
       await this.toast((err as { error?: { message?: string } })?.error?.message ?? 'The timer did not start.');
     }
@@ -172,11 +200,23 @@ export class HomePage implements ViewWillEnter {
 
   async stopTimer(): Promise<void> {
     try {
-      await this.timer.stop();
-      await this.toast('Timer stopped and saved.');
+      const entry = await this.timer.stop();
+      if (!entry) return;
+      await this.openTimeEntry(entry);
     } catch {
       await this.toast('The timer did not stop. Try again.');
     }
+  }
+
+  private async openTimeEntry(entry: TimeEntry): Promise<void> {
+    const modal = await this.modals.create({
+      component: TimeEntrySheet,
+      componentProps: { day: new Date(entry.startedAt), entry },
+      presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
+    });
+    await modal.present();
+    const { role } = await modal.onDidDismiss();
+    if (role === 'saved') void this.load();
   }
 
   openTask(task: Task): void {
@@ -242,7 +282,6 @@ export class HomePage implements ViewWillEnter {
   }
 }
 
-type Weather = { place: string; temp: number; high: number; low: number; summary: string };
 type Unbilled = {
   total: number;
   hours: number;

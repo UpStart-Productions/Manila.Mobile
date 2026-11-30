@@ -28,8 +28,38 @@
   font: var(--t-heading);
   color: var(--manila-navy);
 
+  /* Trailing link (All projects, See all): body size, regular weight — not the section heading weight. */
   .manila-section-action {
     margin-left: auto;
+    font: var(--t-body);
+    font-weight: var(--weight-regular);
+    color: var(--ion-color-primary);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .manila-section-action.t-danger {
+    color: var(--manila-coral-dark);
+  }
+
+  ion-button.manila-section-action {
+    margin: 0;
+    min-height: 0;
+    height: auto;
+    --padding-top: 0;
+    --padding-bottom: 0;
+    --padding-start: 0;
+    --padding-end: 0;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  a.manila-section-action,
+  button.manila-section-action {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 }
 
@@ -93,11 +123,66 @@
     --background: transparent;
     --border-color: var(--manila-border);
   }
+}
 
-  ion-list > ion-item:last-of-type,
-  app-task-row:last-child ion-item {
-    --border-width: 0;
-    --inner-border-width: 0;
+/*
+ * List dividers: 1px `--manila-border` (same as `.manila-card`).
+ * `ion-list lines="full"` sets 0.55px on `.item-lines-default` — beat that explicitly.
+ */
+ion-item.item-lines-full,
+ion-list[class*='-lines-full'] ion-item.item-lines-default {
+  --border-color: var(--manila-border);
+  --border-width: 0 0 1px 0;
+  --inner-border-width: 0;
+}
+
+ion-item.item-lines-inset,
+ion-list[class*='-lines-inset'] ion-item.item-lines-default {
+  --border-color: var(--manila-border);
+  --border-width: 0;
+  --inner-border-width: 0 0 1px 0;
+}
+
+/* Inside a card panel: no divider under the last row (card border is the bottom edge). */
+.manila-card ion-list > ion-item:last-of-type,
+.manila-card ion-list[class*='-lines-full'] > ion-item.item-lines-default:last-of-type,
+.manila-card ion-list app-task-row:last-child ion-item {
+  --border-width: 0;
+  --inner-border-width: 0;
+}
+
+/*
+ * List rows: auto height (not Ionic’s 44px floor) + even label inset.
+ * Default: center leads/badges with two-line labels. Task rows override to flex-start (check + meta).
+ */
+ion-list ion-item {
+  --min-height: auto;
+
+  /* Let the label shrink beside slot="end" (counts, times, …); titles use `.manila-row__*` ellipsis. */
+  ion-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-top: var(--manila-list-item-pad-y);
+    margin-bottom: var(--manila-list-item-pad-y);
+    overflow: hidden;
+  }
+
+  [slot='end'] {
+    flex-shrink: 0;
+    margin-inline-start: var(--space-2);
+  }
+}
+
+ion-list app-task-row ion-item {
+  align-items: flex-start;
+
+  &::part(native) {
+    align-items: flex-start;
+  }
+
+  .manila-check[slot='start'] {
+    margin-top: var(--space-2);
   }
 }
 
@@ -347,6 +432,23 @@ ion-item .manila-tile {
   &.manila-dot--live {
     background: var(--manila-coral);
     animation: manila-pulse 1.6s infinite;
+  }
+}
+
+/* Live timer status: dot + label on one line, left-aligned. */
+.manila-timer-live-label {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: var(--size-icon-btn);
+  width: 100%;
+  text-align: left;
+
+  .manila-dot.manila-dot--live {
+    width: 0.75rem;
+    height: 0.75rem;
   }
 }
 
@@ -803,20 +905,6 @@ ion-modal.auto-height-sheet {
   }
 }
 
-/* Complete control on the first line of text (due today/overdue, subtasks, etc.). */
-app-task-row ion-item {
-  --min-height: auto;
-  align-items: flex-start;
-
-  &::part(native) {
-    align-items: flex-start;
-  }
-
-  .manila-check[slot='start'] {
-    margin-top: var(--space-2);
-  }
-}
-
 // ── Headers ────────────────────────────────────────────────────────────────
 
 /* Content row inside an <ion-toolbar>: title on the left, actions on the right. */
@@ -834,6 +922,13 @@ app-task-row ion-item {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+
+.manila-toolbar-logo {
+  display: block;
+  height: 1.5rem;
+  width: auto;
+  flex-shrink: 0;
 }
 
 /* Every header icon (search, bell, avatars, •••) sits in this one row, so the gap between any two
@@ -994,7 +1089,7 @@ ion-content.manila-surface {
   --background: var(--manila-page);
 }
 ion-header.manila-surface ion-toolbar {
-  --background: var(--manila-sky-pale);
+  --background: var(--manila-page);
 }
 
 /* A title-sized text box at the top of a form or sheet ("Task name"). */
@@ -1010,10 +1105,33 @@ ion-header.manila-surface ion-toolbar {
 .manila-card.manila-card--dark {
   border-color: transparent;
   background: var(--manila-navy);
-  color: #ffffff;
+  color: var(--manila-on-dark);
+
+  .manila-row {
+    align-items: center;
+  }
+
+  /* Optical center: text block vs elapsed + stop on the right (~4px). */
+  .manila-row__text {
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
 
   .manila-row:active {
     background: transparent;
+  }
+
+  .manila-timer-live-label {
+    font: var(--t-body);
+    color: var(--manila-on-dark);
+  }
+
+  .t-body-strong,
+  .t-heading {
+    color: var(--manila-on-dark);
+  }
+
+  .t-secondary {
+    color: var(--manila-ocean-100);
   }
 }
 
@@ -1685,5 +1803,566 @@ html.keyboard-open {
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+}
+
+// ── Home weather hero (dashboard Today) ─────────────────────────────────────
+// Sky width/height animation and sky-bit decor mirror admin _dashboard.scss.
+
+.manila-hero.hello {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-2);
+}
+
+/* Align with cards and .manila-hscroll (space-4), not generic .manila-hero (space-5). */
+.manila-weather-hero.manila-hero {
+  padding-inline: var(--space-4);
+}
+
+.manila-weather-hero__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tile);
+  width: 100%;
+}
+
+.manila-weather-sky {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--size-tile);
+  height: var(--size-tile);
+  margin: auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, var(--manila-weather-sky-b) 0%, var(--manila-weather-sky-a) 100%);
+  transition:
+    width 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.28s ease;
+  pointer-events: none;
+}
+
+.manila-weather-sky.is-open {
+  width: 100%;
+  height: 2.75rem;
+  border-radius: var(--radius-panel);
+}
+
+.manila-weather-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+}
+
+.manila-weather-heading > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.manila-weather-greeting {
+  transition: opacity 0.25s ease;
+}
+
+.manila-weather-heading.is-open .manila-weather-greeting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.manila-weather-details {
+  opacity: 0;
+  transform: translateX(calc(-1 * var(--space-3)));
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.manila-weather-heading.is-open .manila-weather-details {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.manila-weather-sky[data-sky='clear-day'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-clear-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-clear-day-mid);
+  background:
+    radial-gradient(circle at 1rem 50%, var(--manila-weather-sun-glow) 0, transparent 2.6rem),
+    linear-gradient(
+      90deg,
+      var(--manila-weather-sky-clear-day-a) 0%,
+      var(--manila-weather-sky-clear-day-mid) 55%,
+      var(--manila-weather-sky-clear-day-b) 100%
+    );
+}
+
+.manila-weather-sky[data-sky='partly-day'],
+.manila-weather-sky[data-sky='partly-night'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-partly-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-partly-b);
+}
+
+.manila-weather-sky[data-sky='partly-night'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-partly-night-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-partly-night-b);
+}
+
+.manila-weather-sky[data-sky='cloudy'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-cloudy-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-cloudy-b);
+}
+
+.manila-weather-sky[data-sky='fog'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-fog-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-fog-b);
+}
+
+.manila-weather-sky[data-sky='rain'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-rain-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-rain-b);
+}
+
+.manila-weather-sky[data-sky='snow'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-snow-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-snow-b);
+}
+
+.manila-weather-sky[data-sky='storm'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-storm-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-storm-b);
+}
+
+.manila-weather-sky[data-sky='clear-night'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-night-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-night-b);
+}
+
+.manila-weather-avatar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: var(--size-tile);
+  height: var(--size-tile);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.manila-weather-avatar__main,
+.manila-weather-avatar__front {
+  color: var(--manila-on-dark);
+}
+
+.manila-weather-avatar[data-sky='clear-day'] .manila-weather-avatar__main {
+  color: var(--manila-weather-sun-icon);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--manila-weather-sun-icon) 70%, transparent));
+}
+
+.manila-weather-avatar[data-sky='clear-night'] .manila-weather-avatar__main {
+  color: var(--manila-weather-moon);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--manila-weather-moon) 50%, transparent));
+}
+
+.manila-weather-avatar[data-sky='storm'] .manila-weather-avatar__main {
+  color: var(--manila-sun);
+}
+
+.manila-weather-avatar__peek {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.25rem;
+  color: var(--manila-weather-sun-icon);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--manila-weather-sun-icon) 60%, transparent));
+}
+
+.manila-weather-avatar[data-sky='partly-night'] .manila-weather-avatar__peek {
+  color: var(--manila-weather-moon);
+  filter: none;
+}
+
+.manila-weather-avatar__front {
+  position: relative;
+  top: 0.12rem;
+  left: -0.08rem;
+  color: var(--manila-on-dark);
+
+  svg {
+    fill: color-mix(in srgb, var(--manila-on-dark) 95%, transparent);
+  }
+}
+
+.manila-weather-details {
+  position: relative;
+  z-index: 1;
+  color: var(--manila-on-dark);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--manila-navy) 25%, transparent);
+
+  .t-secondary,
+  .t-caption {
+    color: color-mix(in srgb, var(--manila-on-dark) 88%, transparent);
+  }
+}
+
+.manila-weather-sky[data-sky='clear-day'] ~ .manila-weather-avatar + .manila-weather-heading.is-open .manila-weather-details {
+  text-shadow: 0 1px 3px color-mix(in srgb, var(--manila-ocean-dark) 45%, transparent);
+}
+
+.manila-weather-details__temp {
+  display: block;
+  color: var(--manila-on-dark);
+}
+
+.manila-weather-sky-decor {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease 0.12s;
+}
+
+.manila-weather-sky.is-open .manila-weather-sky-decor {
+  opacity: 1;
+}
+
+.manila-weather-sky-bit {
+  position: absolute;
+  display: none;
+}
+
+/* Stars (clear and partly cloudy nights). */
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit {
+  display: block;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--manila-on-dark);
+  animation: manila-weather-twinkle 3s ease-in-out infinite;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(1) {
+  left: 18%;
+  top: 22%;
+  animation-delay: 0s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(2) {
+  left: 27%;
+  top: 64%;
+  animation-delay: 0.6s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(3) {
+  left: 36%;
+  top: 34%;
+  animation-delay: 1.2s;
+  width: 1px;
+  height: 1px;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(4) {
+  left: 44%;
+  top: 74%;
+  animation-delay: 1.9s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(5) {
+  left: 52%;
+  top: 18%;
+  animation-delay: 0.3s;
+  width: 3px;
+  height: 3px;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(6) {
+  left: 61%;
+  top: 52%;
+  animation-delay: 2.4s;
+  width: 1px;
+  height: 1px;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(7) {
+  left: 69%;
+  top: 28%;
+  animation-delay: 1.5s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(8) {
+  left: 77%;
+  top: 70%;
+  animation-delay: 0.9s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(9) {
+  left: 84%;
+  top: 20%;
+  animation-delay: 2.1s;
+  width: 1px;
+  height: 1px;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(10) {
+  left: 91%;
+  top: 46%;
+  animation-delay: 0.4s;
+}
+
+.manila-weather-sky[data-sky$='night'] .manila-weather-sky-bit:nth-child(n + 11) {
+  display: none;
+}
+
+/* Soft clouds drifting. */
+.manila-weather-sky:is(
+    [data-sky^='partly'],
+    [data-sky='cloudy'],
+    [data-sky='fog'],
+    [data-sky='rain'],
+    [data-sky='snow'],
+    [data-sky='storm']
+  )
+  .manila-weather-sky-bit:nth-child(-n + 3) {
+  display: block;
+  width: 2rem;
+  height: 0.62rem;
+  border-radius: var(--radius-pill);
+  background: var(--manila-on-dark);
+  opacity: 0.24;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: var(--manila-on-dark);
+  }
+
+  &::before {
+    width: 0.8rem;
+    height: 0.8rem;
+    left: 0.28rem;
+    top: -0.4rem;
+  }
+
+  &::after {
+    width: 1.05rem;
+    height: 1.05rem;
+    left: 0.78rem;
+    top: -0.6rem;
+  }
+
+  animation-name: manila-weather-drift;
+  animation-duration: 75s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(1) {
+  width: 2rem;
+  top: 58%;
+  animation-delay: 0s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(2) {
+  width: 1.4rem;
+  top: 42%;
+  animation-delay: -25s;
+
+  &::before {
+    width: 0.56rem;
+    height: 0.56rem;
+    left: 0.2rem;
+    top: -0.28rem;
+  }
+
+  &::after {
+    width: 0.74rem;
+    height: 0.74rem;
+    left: 0.55rem;
+    top: -0.42rem;
+  }
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(3) {
+  width: 1.7rem;
+  top: 66%;
+  animation-delay: -50s;
+
+  &::before {
+    width: 0.68rem;
+    height: 0.68rem;
+    left: 0.24rem;
+    top: -0.34rem;
+  }
+
+  &::after {
+    width: 0.89rem;
+    height: 0.89rem;
+    left: 0.66rem;
+    top: -0.51rem;
+  }
+}
+
+.manila-weather-sky:is(
+    [data-sky^='partly'],
+    [data-sky='cloudy'],
+    [data-sky='fog'],
+    [data-sky='rain'],
+    [data-sky='snow'],
+    [data-sky='storm']
+  )
+  .manila-weather-sky-bit:nth-child(-n + 3) {
+  left: -3rem;
+}
+
+.manila-weather-sky[data-sky='fog'] .manila-weather-sky-bit:nth-child(-n + 3) {
+  opacity: 0.38;
+}
+
+.manila-weather-sky:is([data-sky='rain'], [data-sky='storm']) .manila-weather-sky-bit:nth-child(n + 4) {
+  display: block;
+  top: -30%;
+  width: 1px;
+  height: 0.55rem;
+  background: var(--manila-weather-rain-streak);
+  transform: rotate(14deg);
+  animation-name: manila-weather-fall;
+  animation-duration: 0.9s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.manila-weather-sky[data-sky='snow'] .manila-weather-sky-bit:nth-child(n + 4) {
+  display: block;
+  top: -20%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--manila-on-dark);
+  animation-name: manila-weather-fall;
+  animation-duration: 3.2s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(4) {
+  left: 12%;
+  animation-delay: 0s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(5) {
+  left: 23%;
+  animation-delay: -0.35s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(6) {
+  left: 34%;
+  animation-delay: -0.7s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(7) {
+  left: 45%;
+  animation-delay: -0.15s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(8) {
+  left: 56%;
+  animation-delay: -0.55s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(9) {
+  left: 67%;
+  animation-delay: -0.25s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(10) {
+  left: 78%;
+  animation-delay: -0.8s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(11) {
+  left: 88%;
+  animation-delay: -0.45s;
+}
+
+.manila-weather-sky .manila-weather-sky-bit:nth-child(12) {
+  left: 95%;
+  animation-delay: -0.6s;
+}
+
+.manila-weather-sky.is-open[data-sky='storm']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--manila-on-dark);
+  opacity: 0;
+  animation: manila-weather-flash 7s ease-in-out infinite 1.5s;
+  pointer-events: none;
+}
+
+@keyframes manila-weather-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes manila-weather-drift {
+  from {
+    left: -3rem;
+  }
+
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes manila-weather-fall {
+  from {
+    transform: translateY(0) rotate(14deg);
+  }
+
+  to {
+    transform: translateY(8rem) rotate(14deg);
+  }
+}
+
+@keyframes manila-weather-flash {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+
+  94% {
+    opacity: 0.35;
+  }
+
+  96% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manila-weather-sky,
+  .manila-weather-greeting,
+  .manila-weather-details,
+  .manila-weather-sky-decor {
+    transition: none;
+  }
+
+  .manila-weather-sky-bit {
+    animation: none;
   }
 }
