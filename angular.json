@@ -46,7 +46,8 @@
             "allowedCommonJsDependencies": [
               "eventemitter3",
               "lodash-es",
-              "quill-delta"
+              "quill-delta",
+              "lottie-web"
             ]
           },
           "configurations": {

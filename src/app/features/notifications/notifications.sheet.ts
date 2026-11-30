@@ -15,6 +15,9 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 import { NotificationsService } from '../../core/notifications.service';
 import { AppNotification } from '../../core/models';
+import { Router } from '@angular/router';
+import { Browser } from '@capacitor/browser';
+import { notificationTarget } from '../../core/push.service';
 
 /** The bell: same notifications as Manila on the web, newest first. Tapping one marks it read. */
 @Component({
@@ -30,7 +33,7 @@ import { AppNotification } from '../../core/models';
         </ion-buttons>
         <ion-title>Notifications</ion-title>
         <ion-buttons slot="end">
-          <ion-button [strong]="true" (click)="close()">Done</ion-button>
+          <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -86,6 +89,7 @@ import { AppNotification } from '../../core/models';
 export class NotificationsSheet implements OnInit {
   private readonly notifications = inject(NotificationsService);
   private readonly modal = inject(ModalController);
+  private readonly router = inject(Router);
 
   readonly items = signal<AppNotification[]>([]);
   readonly loading = signal(true);
@@ -104,12 +108,24 @@ export class NotificationsSheet implements OnInit {
     await event.target.complete();
   }
 
+  /** Tap: mark it read and go to what it's about (the task, invoice, form results…). */
   async read(n: AppNotification): Promise<void> {
-    if (n.readAt) return;
-    this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
-    this.notifications.unread.update((c) => Math.max(0, c - 1));
-    await firstValueFrom(this.notifications.markRead(n.id)).catch(() => undefined);
+    if (!n.readAt) {
+      this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
+      this.notifications.unread.update((c) => Math.max(0, c - 1));
+      void firstValueFrom(this.notifications.markRead(n.id)).catch(() => undefined);
+    }
+    const target = notificationTarget(n.meta);
+    if (!target) return;
+    if ('app' in target) {
+      await this.modal.dismiss();
+      await this.router.navigate(target.app);
+    } else {
+      // Records the app doesn't have a screen for yet (form results, etc.) open in Manila on the web.
+      await Browser.open({ url: target.web });
+    }
   }
+
 
   async markAll(): Promise<void> {
     const now = new Date().toISOString();

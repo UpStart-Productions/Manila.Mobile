@@ -8,6 +8,7 @@ import { ApiService } from './api.service';
 import { NotificationsService } from './notifications.service';
 import { OverlaysService } from './overlays.service';
 import { AppVersionService } from './app-version.service';
+import { WEB_APP_URL } from './record-links';
 
 const TOKEN_KEY = 'manila.push.token';
 const SENT_AT_KEY = 'manila.push.sentAt';
@@ -134,5 +135,21 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   const projectId =
     (type === 'project' ? id : undefined) || /(?:^|\/)projects\/([^/?]+)/.exec(route)?.[1] || d['projectId'];
   if (projectId) return ['/tabs/projects', projectId];
+  return null;
+}
+
+/**
+ * Where tapping an in-app notification goes: the record's screen in the app when there is one
+ * (task, invoice, account, project), else its page in Manila on the web (form results and the like),
+ * else nowhere. Uses the notification's meta (entityType, entityId, route), same as the web bell.
+ */
+export function notificationTarget(meta: Record<string, unknown> | null): { app: string[] } | { web: string } | null {
+  if (!meta) return null;
+  const route = Array.isArray(meta['route']) ? (meta['route'] as string[]).join('/') : String(meta['route'] ?? '');
+  const flat: Record<string, string> = { route };
+  for (const [k, v] of Object.entries(meta)) if (typeof v === 'string' && k !== 'route') flat[k] = v;
+  const app = pushTarget(flat);
+  if (app) return { app };
+  if (route) return { web: `${WEB_APP_URL}/${route.replace(/^\//, '')}` };
   return null;
 }

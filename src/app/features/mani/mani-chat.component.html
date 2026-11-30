@@ -1,7 +1,9 @@
 <ion-header class="manila-surface">
   <ion-toolbar>
     <ion-buttons slot="start">
-      @if (messages().length) {
+      @if (embedded) {
+        <ion-button (click)="back()">Search</ion-button>
+      } @else if (messages().length) {
         <ion-button (click)="newChat()">New chat</ion-button>
       }
     </ion-buttons>
@@ -9,15 +11,15 @@
       <span class="mani-title"><img src="assets/brand/mani.svg" alt="" class="manila-mani-icon manila-mani-icon--sm" />Mani</span>
     </ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="close()" [strong]="true">Done</ion-button>
+      <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
-  @if (!messages().length) {
+<ion-content class="manila-surface mani-chat-scroll" [fullscreen]="true">
+  @if (!messages().length && !thinking()) {
     <div class="manila-state mani-welcome">
-      <img src="assets/brand/mani.svg" alt="" class="mani-hero" />
+      <app-mani-animated></app-mani-animated>
       <h2>Hi{{ firstName() ? ' ' + firstName() : '' }}, I'm Mani.</h2>
       <p>Ask me about your accounts, projects and tasks, or how to do something in Manila.</p>
       <div class="starters">
@@ -28,6 +30,7 @@
     </div>
   }
 
+  @if (messages().length || thinking()) {
   <div class="thread">
     @for (m of messages(); track $index; let mi = $index) {
       <div class="msg" [class.from-me]="m.role === 'user'" [class.is-error]="m.error">
@@ -74,21 +77,30 @@
       </div>
     }
   </div>
+  }
 </ion-content>
 
-<ion-footer>
-  <div class="composer" #composer>
-    <ion-textarea
-      class="composer-input"
-      placeholder="Ask Mani"
-      [autoGrow]="true"
-      [rows]="1"
-      [(ngModel)]="draft"
-      (keydown)="onKeydown($event)"
-      enterkeyhint="send"
-    ></ion-textarea>
-    <button type="button" class="manila-icon-btn manila-icon-btn--primary" [disabled]="!draft.trim() || thinking()" (click)="send()" aria-label="Send">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" /></svg>
+<ion-footer class="manila-surface ion-no-border">
+  <div class="mani-composer-bar">
+    <div class="manila-input-box mani-composer-input">
+      <textarea
+        #composerField
+        rows="1"
+        placeholder="Ask Mani"
+        autocapitalize="sentences"
+        enterkeyhint="enter"
+        [(ngModel)]="draft"
+        (input)="growComposer()"
+      ></textarea>
+    </div>
+    <button
+      type="button"
+      class="manila-icon-btn manila-icon-btn--primary mani-composer-send"
+      [disabled]="!draft.trim() || thinking()"
+      (click)="send()"
+      aria-label="Send"
+    >
+      <i-lucide name="arrow-up" [size]="20"></i-lucide>
     </button>
   </div>
 </ion-footer>

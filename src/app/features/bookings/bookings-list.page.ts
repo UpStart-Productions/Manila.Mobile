@@ -2,7 +2,6 @@ import { Component, computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   IonContent,
-  IonSearchbar,
   IonRefresher,
   IonRefresherContent,
   IonList,
@@ -32,7 +31,6 @@ import {
     LucideAngularModule,
     DetailHeaderComponent,
     IonContent,
-    IonSearchbar,
     IonRefresher,
     IonRefresherContent,
     IonList,
@@ -50,30 +48,14 @@ export class BookingsListPage {
   readonly bookings = signal<Booking[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly query = signal('');
-
-  private readonly filtered = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    if (!q) return this.bookings();
-    return this.bookings().filter((b) => {
-      const org = bookingOrganization(b) ?? '';
-      return (
-        b.guestName.toLowerCase().includes(q) ||
-        b.guestEmail.toLowerCase().includes(q) ||
-        org.toLowerCase().includes(q) ||
-        (b.bookingType?.name ?? '').toLowerCase().includes(q)
-      );
-    });
-  });
-
   readonly upcoming = computed(() =>
-    this.filtered()
+    this.bookings()
       .filter((b) => isUpcomingBooking(b))
       .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()),
   );
 
   readonly past = computed(() =>
-    this.filtered()
+    this.bookings()
       .filter((b) => !isUpcomingBooking(b))
       .sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime()),
   );

@@ -1,0 +1,25 @@
+---
+description: Never custom-build UI — only canonical theme and existing patterns
+alwaysApply: true
+---
+
+# Canonical UI only (no custom builds)
+
+The user does not want one-off controls, “close enough” styling, or new visual treatments invented in a feature.
+
+## Before any UI work
+
+1. Read `docs/STYLES.md` and find the **building block** (`.manila-input-box`, `.manila-search-trigger`, `bottomSheet()`, `ion-button`, etc.).
+2. **Grep the repo** for the same interaction (login inputs, comment composer, quick-add, search screen).
+3. **Compose** shared classes and Ionic primitives. If the wrong block exists (e.g. search bar chrome on a chat field), use the **correct** block, not a hybrid.
+
+## Forbidden without explicit user approval
+
+- Bespoke wrappers that **look like** but are not the canonical class (label + custom SCSS instead of `.manila-input-box`).
+- One-off composer/footer/input styling when a theme or shared component already covers it.
+- `ion-textarea` / custom borders / SVG send icons when `.manila-input-box` + `.manila-icon-btn` + Lucide already do the job.
+- “Temporary” parallel patterns that the user has to rip out later.
+
+## When nothing fits
+
+Search again. Extend an existing `app-*` or theme class **once**. Add a **new** shared piece only if extension is wrong — never leave a custom version only on one screen.

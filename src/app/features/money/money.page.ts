@@ -40,10 +40,7 @@ export class MoneyPage implements ViewWillEnter {
   readonly expensesError = signal<string | null>(null);
   readonly loaded = signal(false);
 
-  readonly menu: MenuItem[] = [
-    { label: 'Snap a receipt', handler: () => this.snap() },
-    { label: 'Add an expense', handler: () => void this.router.navigate(['/tabs/expenses/new']) },
-  ];
+  readonly menu: MenuItem[] = [{ label: 'New expense', handler: () => this.newExpense() }];
 
   readonly outstanding = computed(() => this.invoices().filter((i) => i.status === 'SENT'));
   readonly owed = computed(() => this.outstanding().reduce((s, i) => s + toNumber(i.total) - toNumber(i.amountPaid), 0));
@@ -78,8 +75,8 @@ export class MoneyPage implements ViewWillEnter {
     await event.target.complete();
   }
 
-  snap(): void {
-    void this.router.navigate(['/tabs/expenses/new'], { queryParams: { camera: 1 } });
+  newExpense(): void {
+    void this.router.navigate(['/tabs/expenses/new']);
   }
 
   invoiceLine(i: Invoice): string {

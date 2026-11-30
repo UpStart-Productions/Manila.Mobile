@@ -10,7 +10,7 @@ export class PickerService {
 
   async pick(options: PickerOptions): Promise<string | null | undefined> {
     const { PickerSheetComponent } = await import('./picker-sheet.component');
-    const tall = (options.search ?? options.options.length > 7) || options.options.length > 6;
+    const tall = options.options.length > 6;
     const modal = await this.modals.create({
       component: PickerSheetComponent,
       componentProps: { options },

@@ -3,7 +3,6 @@ import { firstValueFrom } from 'rxjs';
 import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import {
   IonContent,
-  IonSearchbar,
   IonRefresher,
   IonRefresherContent,
   IonList,
@@ -26,7 +25,6 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
     LucideAngularModule,
     DetailHeaderComponent,
     IonContent,
-    IonSearchbar,
     IonRefresher,
     IonRefresherContent,
     IonList,
@@ -44,22 +42,11 @@ export class PeopleListPage {
   readonly people = signal<Contact[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly query = signal('');
-
-  readonly visible = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const rows = this.people()
+  readonly visible = computed(() =>
+    this.people()
       .map((c) => ({ c, name: contactName(c) }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    if (!q) return rows;
-    return rows.filter(
-      ({ c, name }) =>
-        name.toLowerCase().includes(q) ||
-        (c.title ?? '').toLowerCase().includes(q) ||
-        c.emails.some((e) => e.email.toLowerCase().includes(q)) ||
-        c.accountLinks.some((l) => l.client.name.toLowerCase().includes(q)),
-    );
-  });
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
 
   constructor(
     private readonly peopleService: PeopleService,

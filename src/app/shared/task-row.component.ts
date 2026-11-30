@@ -51,7 +51,7 @@ import { dueBucket, dueLabel } from '../core/tasks.service';
         [attr.aria-label]="task.isCompleted ? 'Mark ' + task.name + ' not done' : 'Mark ' + task.name + ' done'"
         (click)="$event.stopPropagation(); toggle.emit(task)"
       >
-        <i-lucide [name]="task.isCompleted ? 'circle-check' : 'circle'" [size]="24" [strokeWidth]="task.isCompleted ? 2.25 : 1.75"></i-lucide>
+        <i-lucide [name]="task.isCompleted ? 'circle-check' : 'circle-check-big'" [size]="22" [strokeWidth]="1.5"></i-lucide>
       </button>
       <ion-label class="ion-text-wrap">
         <div class="t-body" [class.t-done]="task.isCompleted">{{ task.name }}</div>

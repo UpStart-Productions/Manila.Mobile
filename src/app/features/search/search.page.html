@@ -1,95 +1,119 @@
-<ion-header class="search-header">
-  <ion-toolbar>
-    <ion-searchbar
-      placeholder="Search accounts, people, projects…"
-      [value]="query()"
-      [debounce]="0"
-      showCancelButton="never"
-      (ionInput)="onInput($any($event).detail.value ?? '')"
-      (keyup.enter)="query().trim() && askMani()"
-    ></ion-searchbar>
-    <ion-buttons slot="end">
-      <ion-button (click)="close()">Cancel</ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+@if (pane() === 'mani') {
+  <app-mani-chat
+    pageTitle="Search"
+    [embedded]="true"
+    [initialPrompt]="maniPrompt()"
+    (hostClose)="close()"
+    (hostBack)="showSearch()"
+  ></app-mani-chat>
+} @else {
+  <ion-header class="manila-surface">
+    <ion-toolbar>
+      <ion-title>Search</ion-title>
+      <ion-buttons slot="end">
+        <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
 
-<ion-content>
-  @if (query().trim().length < 2) {
-    @if (recents().length) {
-      <div class="manila-section-head">Recent searches</div>
-      <div class="manila-page-pad manila-chip-row">
-        @for (r of recents(); track r) {
-          <button type="button" class="manila-chip manila-chip--outline" (click)="useRecent(r)"><i-lucide name="history" [size]="14"></i-lucide>{{ r }}</button>
-        }
-      </div>
-    }
-    @if (opened().length) {
-      <div class="manila-section-head">Recently opened</div>
-      <div class="manila-card">
-        @for (item of opened(); track item.type + item.id) {
-          <button type="button" class="manila-row" (click)="open(item)">
-            <span class="manila-tile"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
-            <span class="manila-row__text">
-              <span class="manila-row__title">{{ item.label }}</span>
-              @if (item.detail) {
-                <span class="manila-row__sub">{{ item.detail }}</span>
-              }
-            </span>
-          </button>
-        }
-      </div>
-    }
-    @if (!recents().length && !opened().length) {
-      <div class="manila-state">
-        <div class="manila-state-icon"><i-lucide name="search" [size]="26"></i-lucide></div>
-        <h2>Search everything</h2>
-        <p>Accounts, people, projects, tasks, invoices, expenses and more. Or ask Mani a question.</p>
-      </div>
-    } @else {
-      <ion-button fill="clear" expand="block" size="small" (click)="clearRecents()">Clear recents</ion-button>
-    }
-  } @else {
-    @if (failed()) {
-      <div class="manila-state"><p>Search is not reachable right now.</p></div>
-    }
-    @for (group of groups(); track group.label) {
-      <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
-      <div class="manila-card">
-        @for (item of group.items; track item.id) {
-          <button type="button" class="manila-row" (click)="open(item)">
-            <span class="manila-tile"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
-            <span class="manila-row__text">
-              <span class="manila-row__title">{{ item.label }}</span>
-              @if (item.detail || item.meta) {
-                <span class="manila-row__sub">{{ item.detail }}@if (item.detail && item.meta) { · }{{ item.meta }}</span>
-              }
-            </span>
-            @if (item.type === 'project') {
-              <span class="manila-icon-btn manila-icon-btn--outline" role="button" tabindex="0" aria-label="Start a timer" (click)="startTimer(item, $event)">
-                <i-lucide name="play" [size]="16"></i-lucide>
-              </span>
-            }
-            @if (email(item); as mail) {
-              <a class="manila-icon-btn manila-icon-btn--outline" [href]="'mailto:' + mail" aria-label="Email" (click)="$event.stopPropagation()">
-                <i-lucide name="mail" [size]="16"></i-lucide>
-              </a>
-            }
-          </button>
-        }
-      </div>
-    }
-    @if (loading() && !groups().length) {
-      <div class="manila-state"><p>Searching…</p></div>
-    } @else if (!loading() && !failed() && !groups().length) {
-      <div class="manila-state"><p>No records match "{{ query() }}".</p></div>
-    }
-
-    <div class="manila-card manila-card--soft">
-      <button type="button" class="manila-row" (click)="askMani()">
-        <img src="assets/brand/mani.svg" alt="" class="manila-mani-icon" />
-        <span class="manila-row__text">Ask Mani about "<span class="t-body-strong">{{ query() }}</span>"</span>
+  <ion-content class="manila-surface">
+    <div class="manila-search-trigger manila-search-box">
+      <i-lucide name="search" [size]="18"></i-lucide>
+      <input
+        #searchInput
+        type="search"
+        placeholder="Search accounts, people, projects…"
+        autocapitalize="off"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="query()"
+        (input)="onInput($any($event.target).value)"
+        (keyup.enter)="query().trim() && askMani()"
+      />
+      @if (query()) {
+        <button type="button" class="manila-icon-btn" aria-label="Clear" (click)="onInput(''); searchInput.focus()"><i-lucide name="x" [size]="16"></i-lucide></button>
+      }
+      <button type="button" class="manila-icon-btn manila-icon-btn--outline search-ask-mani" aria-label="Ask Mani" (click)="askMani()">
+        <img src="assets/brand/mani.svg" alt="" class="manila-mani-icon manila-mani-icon--sm" />
       </button>
     </div>
-  }
-</ion-content>
+
+    @if (query().trim().length < 2) {
+      @if (recents().length) {
+        <div class="manila-section-head">
+          Recent searches
+          <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="clearRecents()">Clear recents</button>
+        </div>
+        <div class="manila-page-pad manila-chip-row">
+          @for (r of recents(); track r) {
+            <button type="button" class="manila-chip manila-chip--outline" (click)="useRecent(r)"><i-lucide name="history" [size]="14"></i-lucide>{{ r }}</button>
+          }
+        </div>
+      }
+      @if (opened().length) {
+        <div class="manila-section-head">
+          Recently opened
+          @if (!recents().length) {
+            <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="clearRecents()">Clear recents</button>
+          }
+        </div>
+        <div class="manila-card">
+          @for (item of opened(); track item.type + item.id) {
+            <button type="button" class="manila-row" (click)="open(item)">
+              <span class="manila-tile"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">{{ item.label }}</span>
+                @if (item.detail) {
+                  <span class="manila-row__sub">{{ item.detail }}</span>
+                }
+              </span>
+            </button>
+          }
+        </div>
+      }
+      @if (!recents().length && !opened().length) {
+        <div class="manila-state">
+          <div class="manila-state-icon"><i-lucide name="search" [size]="26"></i-lucide></div>
+          <h2>Search everything</h2>
+          <p>Accounts, people, projects, tasks, invoices, expenses and more.</p>
+        </div>
+      }
+    } @else {
+      @if (failed()) {
+        <div class="manila-state"><p>Search is not reachable right now.</p></div>
+      }
+      @for (group of groups(); track group.label) {
+        <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
+        <div class="manila-card">
+          @for (item of group.items; track item.id) {
+            <button type="button" class="manila-row" (click)="open(item)">
+              <span class="manila-tile"><i-lucide [name]="icons[item.type] || 'search'" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">{{ item.label }}</span>
+                @if (item.detail || item.meta) {
+                  <span class="manila-row__sub">{{ item.detail }}@if (item.detail && item.meta) { · }{{ item.meta }}</span>
+                }
+              </span>
+              @if (item.type === 'project') {
+                <span class="manila-icon-btn manila-icon-btn--outline" role="button" tabindex="0" aria-label="Start a timer" (click)="startTimer(item, $event)">
+                  <i-lucide name="play" [size]="16"></i-lucide>
+                </span>
+              }
+              @if (email(item); as mail) {
+                <a class="manila-icon-btn manila-icon-btn--outline" [href]="'mailto:' + mail" aria-label="Email" (click)="$event.stopPropagation()">
+                  <i-lucide name="mail" [size]="16"></i-lucide>
+                </a>
+              }
+            </button>
+          }
+        </div>
+      }
+      @if (loading() && !groups().length) {
+        <div class="manila-state"><p>Searching…</p></div>
+      } @else if (!loading() && !failed() && !groups().length) {
+        <div class="manila-state"><p>No records match "{{ query() }}".</p></div>
+      }
+
+    }
+  </ion-content>
+}

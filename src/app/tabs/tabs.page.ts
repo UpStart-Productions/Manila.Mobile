@@ -32,8 +32,6 @@ interface TabDef {
 export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly overlays = inject(OverlaysService);
-  private pressTimer?: ReturnType<typeof setTimeout>;
-  private longPressed = false;
 
   @ViewChild('tabBarTrack', { read: ElementRef }) private tabBarTrackRef?: ElementRef<HTMLElement>;
 
@@ -111,25 +109,8 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
 
   /** Mani, the assistant, in a sheet over whatever tab is open. */
   openMani(): void {
-    if (this.longPressed) {
-      this.longPressed = false;
-      return;
-    }
     const tab = this.tabs.find((t) => t.id === this.resolveActiveTab());
     void this.overlays.openMani(tab ? `Mobile app: ${tab.label}` : 'Mobile app');
-  }
-
-  /** Long-press on Mani opens search instead, for one-handed use. */
-  maniPressStart(): void {
-    this.longPressed = false;
-    this.pressTimer = setTimeout(() => {
-      this.longPressed = true;
-      void this.overlays.openSearch();
-    }, 450);
-  }
-
-  maniPressEnd(): void {
-    clearTimeout(this.pressTimer);
   }
 
   private scheduleHighlightUpdate(animate = this.highlightPositioned): void {

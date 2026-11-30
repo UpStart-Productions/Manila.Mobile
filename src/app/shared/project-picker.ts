@@ -7,7 +7,6 @@ export async function pickProject(picker: PickerService, projects: Project[], ti
   const id = await picker.pick({
     title,
     options: active.map((p) => ({ id: p.id, label: p.name, sub: p.client?.name, color: p.color ?? null })),
-    searchPlaceholder: 'Search projects',
   });
   return active.find((p) => p.id === id) ?? null;
 }

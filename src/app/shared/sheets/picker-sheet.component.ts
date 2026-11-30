@@ -1,5 +1,5 @@
-import { Component, Input, computed, inject, signal } from '@angular/core';
-import { IonButton, IonButtons, IonContent, IonHeader, IonSearchbar, IonTitle, IonToolbar, ModalController } from '@ionic/angular/standalone';
+import { Component, Input, inject } from '@angular/core';
+import { IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { initials, personColor } from '../initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
@@ -25,15 +25,12 @@ export interface PickerOptions {
   selectedId?: string | null;
   /** A "nothing" choice above the list ("No assignee", "No section"). */
   none?: { label: string; icon?: string };
-  /** Defaults to on when there are more than 7 options. */
-  search?: boolean;
-  searchPlaceholder?: string;
 }
 
 /** Asana-style picker sheet. Open it with PickerService.pick, not directly. */
 @Component({
   selector: 'app-picker-sheet',
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent, IonSearchbar],
+  imports: [LucideAngularModule, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent],
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
@@ -50,10 +47,7 @@ export interface PickerOptions {
           {{ n.label }}
         </button>
       }
-      @if (showSearch) {
-        <ion-searchbar [placeholder]="options.searchPlaceholder ?? 'Search'" [debounce]="0" (ionInput)="query.set($any($event).detail.value ?? '')"></ion-searchbar>
-      }
-      @for (o of shown(); track o.id) {
+      @for (o of options.options; track o.id) {
         <button type="button" class="manila-row picker-row" (click)="choose(o.id)">
           @if (o.person) {
             <span class="manila-avatar" [class]="o.avatarUrl ? '' : color(o)">
@@ -68,8 +62,6 @@ export interface PickerOptions {
           </span>
           @if (o.id === options.selectedId) { <i-lucide name="check" [size]="20" class="t-accent"></i-lucide> }
         </button>
-      } @empty {
-        <p class="manila-note t-center">Nothing matches "{{ query() }}".</p>
       }
     </ion-content>
   `,
@@ -87,19 +79,8 @@ export class PickerSheetComponent {
   @Input({ required: true }) options!: PickerOptions;
 
   private readonly modal = inject(ModalController);
-  readonly query = signal('');
   readonly initials = initials;
   readonly asset = resolveAssetUrl;
-
-  get showSearch(): boolean {
-    return this.options.search ?? this.options.options.length > 7;
-  }
-
-  readonly shown = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const all = this.options.options;
-    return q ? all.filter((o) => `${o.label} ${o.sub ?? ''}`.toLowerCase().includes(q)) : all;
-  });
 
   color(o: PickOption): string {
     return personColor(o.label);

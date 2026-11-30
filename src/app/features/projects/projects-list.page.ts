@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   IonContent,
-  IonSearchbar,
   IonRefresher,
   IonRefresherContent,
   IonList,
@@ -28,7 +27,6 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
     LucideAngularModule,
     DetailHeaderComponent,
     IonContent,
-    IonSearchbar,
     IonRefresher,
     IonRefresherContent,
     IonList,
@@ -43,18 +41,13 @@ export class ProjectsListPage {
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly query = signal('');
   readonly showArchived = signal(false);
 
   readonly archivedCount = computed(() => this.projects().filter((p) => !p.isActive).length);
 
   /** Projects grouped under their account, accounts A to Z, internal projects last. */
   readonly groups = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const visible = this.projects().filter((p) => {
-      if (q) return p.name.toLowerCase().includes(q) || (p.client?.name ?? '').toLowerCase().includes(q);
-      return p.isActive || this.showArchived();
-    });
+    const visible = this.projects().filter((p) => p.isActive || this.showArchived());
     const byAccount = new Map<string, Project[]>();
     for (const p of visible) {
       const key = p.client?.name ?? '';

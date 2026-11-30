@@ -3,14 +3,15 @@
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  <button type="button" class="manila-search-trigger" (click)="overlays.openSearch()">
-    <i-lucide name="search" [size]="20"></i-lucide>
-    <span>Search or ask Mani</span>
-  </button>
-
+  <!-- Greeting, date and weather -->
   <div class="manila-hero hello">
     <h1>{{ greeting() }}</h1>
-    <p>{{ dateLine }}</p>
+    <p>
+      {{ dateLine }}
+      @if (weather(); as w) {
+        · {{ w.temp }}° {{ w.summary }} · H {{ w.high }}° L {{ w.low }}°
+      }
+    </p>
   </div>
 
   @if (timer.running(); as r) {
@@ -29,45 +30,68 @@
     </div>
   }
 
-  <div class="manila-stats">
-    <a class="manila-stat" routerLink="/tabs/tasks">
-      <span class="manila-stat__value" [class.t-danger]="overdueCount() > 0">{{ tasksLoaded() ? overdueCount() : '–' }}</span>
-      Overdue
-    </a>
-    <a class="manila-stat" routerLink="/tabs/tasks">
-      <span class="manila-stat__value">{{ tasksLoaded() ? weekCount() : '–' }}</span>
-      Due this week
-    </a>
-    <a class="manila-stat" routerLink="/tabs/more">
-      <span class="manila-stat__value">{{ inboxCount() ?? '–' }}</span>
-      To file
-    </a>
-  </div>
-
-  <div class="manila-section-head">Quick add</div>
-  <div class="quick-grid">
+  <!-- Quick add: swipe sideways for more -->
+  <div class="manila-hscroll">
     @if (!timer.isRunning()) {
       <button type="button" class="quick t-caption" (click)="startTimer()"><i-lucide name="play" [size]="20"></i-lucide>Start timer</button>
     } @else {
       <button type="button" class="quick t-caption" (click)="stopTimer()"><i-lucide name="square" [size]="20"></i-lucide>Stop timer</button>
     }
-    <button type="button" class="quick t-caption" (click)="snapReceipt()"><i-lucide name="camera" [size]="20"></i-lucide>Snap receipt</button>
-    <button type="button" class="quick t-caption" (click)="addTask()"><i-lucide name="square-pen" [size]="20"></i-lucide>New task</button>
-    <button type="button" class="quick t-caption" (click)="overlays.openMani('Home')"><i-lucide name="sparkles" [size]="20"></i-lucide>Ask Mani</button>
+    <button type="button" class="quick t-caption" (click)="newExpense()"><i-lucide name="receipt" [size]="20"></i-lucide>Expense</button>
+    <button type="button" class="quick t-caption" (click)="addTask()"><i-lucide name="square-pen" [size]="20"></i-lucide>Task</button>
+    <button type="button" class="quick t-caption" (click)="newInvoice()"><i-lucide name="file-text" [size]="20"></i-lucide>Invoice</button>
   </div>
 
+  <!-- Quick info: swipe sideways for more. Only what your role can see. -->
+  @if (tiles().length) {
+    <div class="manila-hscroll tiles">
+      @for (t of tiles(); track t.key) {
+        <a class="manila-stat" [routerLink]="t.link">
+          <span class="manila-stat__value t-numeric">{{ t.value }}</span>
+          {{ t.label }}
+          @if (t.note) {
+            <span class="t-caption" [class.t-danger]="t.alert">{{ t.note }}</span>
+          }
+        </a>
+      }
+    </div>
+  }
+
+  <!-- Today -->
   <div class="manila-section-head">
-    Due today and overdue @if (tasksLoaded()) {<span class="count-badge">{{ dueNow().length }}</span>}
+    Today
+    @if (tasksLoaded()) { <span class="count-badge">{{ today().length }}</span> }
+    @if (overdueCount() > 0) {
+      <a class="manila-btn manila-btn--text manila-section-action t-danger" routerLink="/tabs/tasks">See overdue ({{ overdueCount() }})</a>
+    }
   </div>
-  @if (tasksLoaded() && !dueNow().length) {
-    <p class="manila-note">Nothing due today. Nice.</p>
-  } @else if (dueNow().length) {
+  @if (tasksLoaded() && !today().length) {
+    <p class="manila-note">Nothing due today.</p>
+  } @else if (today().length) {
     <div class="manila-card">
       <ion-list>
-        @for (task of dueNow(); track task.id) {
+        @for (task of today(); track task.id) {
           <app-task-row [task]="task" [showProject]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
         }
       </ion-list>
+    </div>
+  }
+  <!-- Since last time -->
+  @if (recent().length) {
+    <div class="manila-section-head">
+      Since last time
+      <button type="button" class="manila-btn manila-btn--text manila-section-action" (click)="overlays.openNotifications()">See all</button>
+    </div>
+    <div class="manila-card">
+      @for (n of recent(); track n.id) {
+        <button type="button" class="manila-row" (click)="openNote(n)">
+          <span class="manila-row__text">
+            <span class="manila-row__title" [class.t-body]="n.readAt">{{ n.title }}</span>
+            @if (n.body) { <span class="manila-row__sub">{{ n.body }}</span> }
+          </span>
+          <span class="t-caption t-faint">{{ ago(n.createdAt) }}</span>
+        </button>
+      }
     </div>
   }
 </ion-content>

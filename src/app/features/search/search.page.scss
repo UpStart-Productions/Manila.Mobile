@@ -1,4 +1,11 @@
-// Search opens as a full-screen modal: keep its toolbar clear of the status bar.
-.search-header ion-toolbar {
-  padding-top: max(var(--space-2), env(safe-area-inset-top));
+// Search modal must fill the overlay so embedded Mani gets a full-height column.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Mani avatar in the search field row (layout only; circle is .manila-icon-btn). */
+.search-ask-mani .manila-mani-icon {
+  pointer-events: none;
 }

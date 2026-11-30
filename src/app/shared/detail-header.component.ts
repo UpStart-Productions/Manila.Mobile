@@ -4,6 +4,7 @@ import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle } from '@ion
 import { LucideAngularModule } from 'lucide-angular';
 import { MenuItem, OverlaysService } from '../core/overlays.service';
 import { leaveDrillIn } from '../core/nav';
+import { HeaderToolsComponent } from './header-tools.component';
 
 /**
  * Header for screens opened from a tab (no tab bar): back on the left, then an optional
@@ -16,16 +17,18 @@ import { leaveDrillIn } from '../core/nav';
     '[class.manila-detail-large-title]': 'largeTitle',
     '[style.--manila-band]': 'band',
   },
-  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, LucideAngularModule],
+  imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, LucideAngularModule, HeaderToolsComponent],
   template: `
     <ion-header>
       <ion-toolbar class="manila-detail-toolbar">
         <ion-buttons slot="start" class="manila-detail-start">
           <ion-back-button [defaultHref]="backHref" text="" (click)="onBackPress($event)"></ion-back-button>
-          @if (title && !largeTitle) {
-            <button type="button" class="manila-detail-title-btn t-title t-ellipsis" (click)="goBack()">{{ title }}</button>
-          }
         </ion-buttons>
+        <!-- The title goes in the toolbar's middle slot, which takes all the room the icons don't
+             use. (Inside the start buttons it only got a share of the width and was cut off.) -->
+        @if (title && !largeTitle) {
+          <button type="button" class="manila-detail-title-btn t-title t-ellipsis" (click)="goBack()">{{ title }}</button>
+        }
         @if (title && largeTitle) {
           <ion-title class="manila-detail-title-hit" role="button" tabindex="0" (click)="goBack()" (keyup.enter)="goBack()">{{ title }}</ion-title>
         }
@@ -38,7 +41,9 @@ import { leaveDrillIn } from '../core/nav';
               {{ primaryLabel }}
             </button>
           }
+          <!-- Screen extras (board members) first, then search and the bell, then ••• -->
           <ng-content select="[headerEnd]"></ng-content>
+          <app-header-tools [showBell]="showBell"></app-header-tools>
           @if (menu?.length) {
             <button type="button" class="manila-icon-btn" aria-label="More options" (click)="overlays.openMenu(menu!)">
               <i-lucide name="ellipsis" [size]="22"></i-lucide>
@@ -63,6 +68,8 @@ export class DetailHeaderComponent {
   @Input() primaryDone = false;
   @Input() primaryBusy = false;
   @Input() menu?: MenuItem[];
+  /** Show the notifications bell (on by default; a project board hides it). */
+  @Input() showBell = true;
   /** Background colour for the header (a project's light colour band). */
   @Input() band?: string | null;
   @Output() readonly primary = new EventEmitter<void>();

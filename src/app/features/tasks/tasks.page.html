@@ -14,21 +14,12 @@
       <p>{{ error() }}</p>
     </div>
   } @else {
-    <div class="manila-section-head">
-      Overdue
-      @if (overdue().length) { <span class="count-badge">{{ overdue().length }}</span> }
-    </div>
-    @if (overdue().length) {
-      <div class="manila-card manila-card--scroll">
-        <ion-list>
-          @for (task of overdue(); track task.id) {
-            <app-task-row [task]="task" [showProject]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
-          }
-        </ion-list>
-      </div>
-    } @else {
-      <p class="manila-note">Nothing overdue. Nice work.</p>
-    }
+    <app-due-today-overdue-list
+      [tasks]="dueNow()"
+      [busy]="busy()"
+      (toggle)="toggle($event)"
+      (open)="openTask($event)"
+    ></app-due-today-overdue-list>
 
     <div class="manila-section-head">
       Projects

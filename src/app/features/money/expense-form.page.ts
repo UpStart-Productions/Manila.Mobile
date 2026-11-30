@@ -8,12 +8,12 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MoneyService } from '../../core/money.service';
 import { ProjectsService } from '../../core/projects.service';
-import { CapturedReceipt, ReceiptCameraService } from '../../core/receipt-camera.service';
+import { CapturedReceipt, ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
 import { ExpenseCategory, Project } from '../../core/models';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
-/** New expense, usually started from "Snap a receipt" (?camera=1 opens the camera first). */
+/** New expense; optional product or receipt photo via Capacitor Camera (?camera=1 opens the picker on load). */
 @Component({
   selector: 'app-expense-form',
   imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonToggle, IonSpinner, IonButton, PickerFieldComponent],
@@ -23,11 +23,11 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
       <button type="button" class="manila-card receipt" (click)="capture()">
         @if (receipt(); as r) {
-          <img [src]="r.previewUrl" alt="Receipt photo" />
-          <span class="manila-chip retake"><i-lucide name="camera" [size]="16"></i-lucide>Retake</span>
+          <img [src]="r.previewUrl" alt="Expense photo" />
+          <span class="manila-chip retake"><i-lucide name="camera" [size]="16"></i-lucide>Change photo</span>
         } @else {
           <i-lucide name="camera" [size]="26"></i-lucide>
-          <span class="t-body-strong">Add a receipt photo</span>
+          <span class="t-body-strong">Add product or receipt photo</span>
         }
       </button>
 
@@ -127,8 +127,14 @@ export class ExpenseFormPage implements OnInit {
   }
 
   async capture(): Promise<void> {
-    const shot = await this.camera.capture(this.receipt() ? 'prompt' : 'camera');
-    if (shot) this.receipt.set(shot);
+    try {
+      const shot = await this.camera.capture('prompt');
+      if (shot) this.receipt.set(shot);
+    } catch (err) {
+      const message =
+        err instanceof ReceiptCaptureError ? err.message : 'The photo did not load. Try again.';
+      await this.toast(message);
+    }
   }
 
   async save(): Promise<void> {

@@ -66,7 +66,7 @@
   margin: 0 var(--space-4) var(--space-3);
   background: var(--manila-card);
   border: 1px solid var(--manila-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   overflow: hidden;
 
   &.manila-card--pad {
@@ -326,8 +326,8 @@ ion-item .manila-tile {
   height: 1.5rem;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--manila-warn-bg);
-  color: var(--manila-warn-fg);
+  background: var(--manila-badge-bg);
+  color: var(--manila-badge-fg);
   font: var(--t-caption);
 }
 
@@ -366,6 +366,7 @@ ion-item .manila-tile {
   background: #ffffff;
   color: var(--manila-navy);
   font: var(--t-body-strong);
+  text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 
   &:disabled {
@@ -396,6 +397,10 @@ ion-item .manila-tile {
     border-color: transparent;
     background: none;
     color: var(--ion-color-primary);
+
+    &.t-danger {
+      color: var(--manila-coral-dark);
+    }
   }
 
   &.manila-btn--pill {
@@ -422,6 +427,7 @@ ion-item .manila-tile {
   border-radius: 50%;
   background: transparent;
   color: var(--manila-navy-text);
+  text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 
   &:active,
@@ -494,7 +500,7 @@ ion-item .manila-tile {
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--manila-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   background: #ffffff;
   font: var(--t-secondary);
   color: var(--manila-text-muted);
@@ -771,6 +777,20 @@ ion-modal.auto-height-sheet {
   }
 }
 
+/* Complete control on the first line of text (due today/overdue, subtasks, etc.). */
+app-task-row ion-item {
+  --min-height: auto;
+  align-items: flex-start;
+
+  &::part(native) {
+    align-items: flex-start;
+  }
+
+  .manila-check[slot='start'] {
+    margin-top: var(--space-2);
+  }
+}
+
 // ── Headers ────────────────────────────────────────────────────────────────
 
 /* Content row inside an <ion-toolbar>: title on the left, actions on the right. */
@@ -790,25 +810,52 @@ ion-modal.auto-height-sheet {
   }
 }
 
+/* Every header icon (search, bell, avatars, •••) sits in this one row, so the gap between any two
+   is the same. Icon buttons are all --size-icon-btn wide; nothing adds its own margin. */
 .manila-toolbar-actions {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
+
+  > * {
+    margin: 0;
+  }
+
+  /* Icons sit edge to edge in equal-width buttons, so every icon is exactly one button width from
+     the next: the spacing can't drift. Wider items (avatars, the action pill) get a little air. */
+  > .manila-icon-btn,
+  > .manila-header-tools > .manila-icon-btn {
+    width: var(--size-icon-btn);
+  }
+
+  > app-avatar-stack,
+  > .manila-header-pill {
+    margin-inline: var(--space-1);
+  }
+}
+
+.manila-header-tools {
+  display: contents;
+}
+
+/* Same right edge as the main header (its row has this padding), so the bell's badge isn't cut off. */
+app-detail-header .manila-toolbar-actions {
+  padding-right: var(--space-2);
 }
 
 /* Unread count on an icon button (the bell). */
 .manila-badge {
   position: absolute;
   top: 0.125rem;
-  left: 1.375rem;
+  left: calc(1.375rem - 3px);
   min-width: 1rem;
   height: 1rem;
   padding: 0 var(--space-1);
   border: 2px solid var(--ion-toolbar-background);
   border-radius: var(--radius-pill);
-  background: var(--manila-warn-bg);
-  color: var(--manila-warn-fg);
+  background: var(--manila-badge-bg);
+  color: var(--manila-badge-fg);
   font-size: var(--t-badge-size);
   font-weight: var(--weight-semibold);
   line-height: 1rem;
@@ -848,12 +895,6 @@ ion-modal.auto-height-sheet {
 }
 
 /* Inline title: back + title share the start row (chevron tight to title). */
-app-detail-header .manila-detail-start:has(.manila-detail-title-btn) {
-  flex: 1;
-  min-width: 0;
-  max-width: 100%;
-}
-
 app-detail-header .manila-detail-start {
   flex: 0 0 auto;
 }
@@ -868,7 +909,8 @@ app-detail-header ion-back-button {
 }
 
 .manila-detail-title-btn {
-  flex: 1;
+  display: block;
+  width: 100%;
   min-width: 0;
   margin: 0;
   padding: var(--space-2) 0 var(--space-2) var(--space-1);
@@ -1011,7 +1053,8 @@ ion-header.manila-surface ion-toolbar {
   background: var(--manila-ocean-50);
 }
 
-/* A button that looks like a search box and opens the search screen. */
+/* The app's search box look: on a button that opens search, or (.manila-search-box) around a
+   real input on the search screen. */
 .manila-search-trigger {
   display: flex;
   align-items: center;
@@ -1026,6 +1069,34 @@ ion-header.manila-surface ion-toolbar {
   color: var(--manila-text-faint);
   font: var(--t-body);
   text-align: left;
+
+  &.manila-search-box {
+    margin-top: var(--space-3);
+    padding-right: var(--space-1);
+
+    > i-lucide {
+      transform: translateY(calc(var(--space-1) / 2));
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--manila-navy);
+      font: inherit;
+      -webkit-appearance: none;
+    }
+
+    input::placeholder {
+      color: var(--manila-text-faint);
+    }
+
+    input::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
 }
 
 .manila-tile.manila-tile--lg {
@@ -1241,8 +1312,8 @@ ion-modal.manila-bottom-sheet {
   }
 
   .manila-check {
-    align-self: center;
-    margin-left: var(--space-1);
+    align-self: flex-start;
+    margin: var(--space-2) 0 0 var(--space-1);
   }
 
   .manila-table-row__main {
@@ -1509,4 +1580,63 @@ ion-app {
    var(--ion-safe-area-bottom, 0px), for bottom padding so this applies. */
 html.keyboard-open {
   --ion-safe-area-bottom: 0px;
+}
+
+/* A screen's own search field, tucked away until the header's search button opens it (project
+   board). Kept in the page (height 0) rather than added on tap, so the tap can focus it at once. */
+.manila-inline-search {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  max-height: 0;
+  overflow: hidden;
+  background: var(--ion-background-color);
+  transition: max-height 0.2s ease;
+
+  &.is-open {
+    max-height: 4rem;
+  }
+}
+
+/* While a screen's search is open, its pinned section heads sit just under the search field. */
+.manila-inline-search.is-open ~ .manila-group-head.is-sticky {
+  top: 3.25rem;
+}
+
+/* A row that scrolls sideways (quick adds, info tiles) with no visible scroll bar. */
+.manila-hscroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--space-4);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    flex: 0 0 auto;
+  }
+}
+
+/* Animated Mani (shared/mani-animated.component.ts). Size it with width/height on the element. */
+.manila-mani-animated {
+  position: relative;
+  display: inline-block;
+  width: 7.5rem;
+  height: 7.5rem;
+
+  .manila-mani-animated__static,
+  .manila-mani-animated__player {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
 }

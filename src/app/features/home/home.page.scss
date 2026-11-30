@@ -1,25 +1,21 @@
-// Only the Quick add grid is unique to Home. Everything else is shared (src/theme/components.scss).
+// Quick add buttons and the info tile size are unique to Home. Everything else is
+// shared (src/theme/components.scss), including the sideways scroller (.manila-hscroll).
 
 .hello {
   padding-top: var(--space-5);
   padding-bottom: var(--space-2);
 }
 
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
-  margin: 0 var(--space-4);
-}
-
 .quick {
+  flex: 0 0 auto;
+  min-width: 4.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-1);
+  padding: var(--space-3) var(--space-2);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   background: var(--manila-ocean-50);
   color: var(--manila-ocean-dark);
   font-weight: var(--weight-semibold);
@@ -36,3 +32,10 @@
     height: var(--size-icon-in-quick);
   }
 }
+
+/* Info tiles keep one size so the row scrolls evenly. */
+.tiles .manila-stat {
+  flex: 0 0 auto;
+  width: 8.5rem;
+}
+

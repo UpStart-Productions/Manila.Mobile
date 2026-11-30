@@ -54,11 +54,11 @@
     }
   } @else {
     <div class="manila-page-pad">
-      <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="snap()">
-        <i-lucide name="camera" [size]="20"></i-lucide>Snap a receipt
+      <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="newExpense()">
+        <i-lucide name="receipt" [size]="20"></i-lucide>New expense
       </button>
     </div>
-    <p class="manila-note">Take a photo, add the amount, done.</p>
+    <p class="manila-note">Add the amount; attach a product or receipt photo if you want.</p>
     @if (expensesError()) {
       <div class="manila-state"><p>{{ expensesError() }}</p></div>
     } @else if (loaded() && !expenses().length) {

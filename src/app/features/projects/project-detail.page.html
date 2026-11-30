@@ -1,4 +1,4 @@
-<app-detail-header [backHref]="backHref()" [menu]="menu()" [band]="band()" [title]="project()?.name" [largeTitle]="true">
+<app-detail-header [backHref]="backHref()" [menu]="menu()" [band]="band()" [title]="project()?.name" [largeTitle]="true" [showBell]="false">
   @if (members().length) {
     <app-avatar-stack headerEnd role="button" aria-label="Members" [people]="members()" (click)="showMembers()"></app-avatar-stack>
   }
@@ -36,6 +36,18 @@
     } @else if (tasksError()) {
       <div class="manila-state"><p>{{ tasksError() }}</p></div>
     } @else {
+      <!-- Search within this project's tasks (the header's search button opens it). -->
+      <div #boardSearch class="manila-inline-search" [class.is-open]="searching()">
+        <ion-searchbar
+          placeholder="Search tasks in this project"
+          [debounce]="0"
+          [value]="query()"
+          showCancelButton="always"
+          (ionInput)="query.set($any($event).detail.value ?? '')"
+          (ionCancel)="stopSearch()"
+        ></ion-searchbar>
+      </div>
+
       @for (group of groups(); track group.id) {
         <div class="manila-group-head is-sticky">
           <button type="button" class="manila-group-head__toggle" [class.is-collapsed]="collapsed().has(group.id)" (click)="toggleGroup(group.id)" [attr.aria-expanded]="!collapsed().has(group.id)">
@@ -47,13 +59,18 @@
             <button type="button" class="manila-icon-btn" (click)="sectionMenu(group)" [attr.aria-label]="'Options for ' + group.name"><i-lucide name="ellipsis" [size]="20"></i-lucide></button>
           }
         </div>
-        @if (!collapsed().has(group.id)) {
+        @if (!collapsed().has(group.id) || query()) {
           @for (task of group.tasks; track task.id) {
             <app-task-row variant="table" [task]="task" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
           }
         }
       } @empty {
-        <p class="manila-note">No tasks match this view.</p>
+        <p class="manila-note">{{ query() ? 'No tasks here match "' + query() + '".' : 'No tasks match this view.' }}</p>
+      }
+      @if (query().trim()) {
+        <button type="button" class="manila-row t-accent" (click)="searchEverywhere()">
+          <i-lucide name="search" [size]="18"></i-lucide><span class="t-ellipsis">Search everywhere for "{{ query().trim() }}"</span>
+        </button>
       }
     }
   } @else if (error()) {

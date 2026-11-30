@@ -78,8 +78,6 @@ import { QuickAddOptions, QuickAddTaskService } from './quick-add-task.service';
       }
 
       <div class="tools">
-        <button type="button" class="manila-icon-btn" aria-label="Assignee" (click)="pickAssignee()"><i-lucide name="user-round" [size]="22"></i-lucide></button>
-        <button type="button" class="manila-icon-btn" aria-label="Due date" (click)="pickDate()"><i-lucide name="calendar-days" [size]="22"></i-lucide></button>
         @if (added() > 0) {
           <span class="t-secondary t-success added">{{ added() }} added</span>
         }
@@ -123,7 +121,7 @@ import { QuickAddOptions, QuickAddTaskService } from './quick-add-task.service';
       .facts .manila-row {
         border: 0;
       }
-      /* Icon tools on the left, Create on the right, sitting on the keyboard. */
+      /* Create on the right, sitting on the keyboard. */
       .tools {
         display: flex;
         align-items: center;
@@ -262,8 +260,6 @@ export class QuickAddTaskComponent implements OnInit {
         options: this.people().map((p) => ({ id: p.id, label: p.name, sub: p.email, person: true, avatarUrl: p.avatarUrl, tag: p.isGuest ? 'Guest' : null })),
         selectedId: this.assignee()?.id ?? null,
         none: { label: 'No assignee' },
-        search: true,
-        searchPlaceholder: 'Name or email',
       }),
     );
     if (id !== undefined) this.assignee.set(this.people().find((p) => p.id === id) ?? null);

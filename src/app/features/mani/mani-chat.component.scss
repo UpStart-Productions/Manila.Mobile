@@ -1,6 +1,24 @@
 // Chat bubbles, the typing dots and Mani's composer are unique to this screen.
 // Buttons, cards and text styles are shared (src/theme/components.scss, typography.scss).
 
+/* Full ion-page column (required when nested in search modal — otherwise thread hugs the top). */
+:host.mani-chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+ion-header,
+ion-footer {
+  flex-shrink: 0;
+}
+
+.mani-chat-scroll {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 0;
+}
+
 .mani-title {
   display: inline-flex;
   align-items: center;
@@ -10,10 +28,6 @@
 .mani-welcome {
   padding-bottom: var(--space-2);
 
-  .mani-hero {
-    width: 7.5rem;
-    height: 7.5rem;
-  }
 
   p {
     max-width: 18rem;
@@ -40,6 +54,13 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.mani-welcome {
+  box-sizing: border-box;
+  min-height: 100%;
+  justify-content: center;
 }
 
 .msg {
@@ -137,20 +158,45 @@
   }
 }
 
-.composer {
+/* Composer row: standard bordered field + send (layout only; box look is .manila-input-box). */
+.mani-composer-bar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--ion-safe-area-bottom, 0px));
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + var(--ion-safe-area-bottom, 0px));
 }
 
-.composer-input {
+.mani-composer-input {
   flex: 1;
-  --padding-start: var(--space-4);
-  --padding-end: var(--space-4);
-  --background: var(--manila-page);
-  min-height: var(--size-icon-btn);
-  max-height: 8rem;
-  border: 1px solid var(--manila-input-border);
-  border-radius: var(--radius-xl);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control);
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: var(--size-control);
+    max-height: 8rem;
+    box-sizing: border-box;
+    /* Single-line cap height: line-height matches the box so placeholder/text sit centered. */
+    padding: 0 var(--space-3);
+    padding-top: var(--space-1);
+    line-height: calc(var(--size-control) - var(--space-1));
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--manila-navy);
+    font: var(--t-body);
+    overflow-y: auto;
+  }
+
+  textarea::placeholder {
+    color: var(--manila-text-faint);
+  }
+}
+
+.mani-composer-send {
+  flex-shrink: 0;
 }

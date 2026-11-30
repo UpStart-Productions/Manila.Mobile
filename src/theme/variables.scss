@@ -32,9 +32,13 @@
   --manila-person-6-bg: #f7b3d8;
   --manila-person-6-fg: #6b1745;
 
-  // Yellow tag ("Guest").
+  // Yellow tag ("Guest") — not count / notification badges.
   --manila-warn-bg: #f5c400;
   --manila-warn-fg: #3d3000;
+
+  /** Count pills and unread dots: section counts, bell badge, list tallies. */
+  --manila-badge-bg: var(--manila-coral);
+  --manila-badge-fg: var(--manila-on-dark);
 
   // Light grey for column headers and search boxes (Asana style).
   --manila-surface-header: #f1f1f0;
@@ -68,6 +72,8 @@
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-pill: 999px;
+  /** Cards, quick-add tiles, home stat boxes, and similar panels. */
+  --radius-panel: var(--radius-sm);
 
   /** Elevation **/
   --shadow-card: 0 0.25rem 1rem rgba(12, 36, 56, 0.08);

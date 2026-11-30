@@ -99,6 +99,20 @@ export function parseDueOn(dueOn: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Open tasks due today or overdue, plus any ids still shown as just completed. Oldest due first. */
+export function dueTodayAndOverdueTasks(
+  tasks: Task[],
+  stillVisibleCompletedIds?: Set<string>,
+): Task[] {
+  return tasks
+    .filter(
+      (t) =>
+        ['overdue', 'today'].includes(dueBucket(t)) &&
+        (!t.isCompleted || stillVisibleCompletedIds?.has(t.id)),
+    )
+    .sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''));
+}
+
 export function dueBucket(task: Pick<Task, 'dueOn'>, now = new Date()): DueBucket {
   if (!task.dueOn) return 'none';
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

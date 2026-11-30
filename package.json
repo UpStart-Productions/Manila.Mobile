@@ -71,6 +71,7 @@
     "@ionic/angular": "^8.0.0",
     "aws-amplify": "^6.16.2",
     "ionicons": "^7.0.0",
+    "lottie-web": "^5.13.0",
     "lucide-angular": "^0.563.0",
     "ngx-quill": "^28.0.2",
     "quill": "^2.0.3",

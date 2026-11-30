@@ -1,0 +1,12 @@
+---
+description: iOS keyboard + Ionic modals — no double flash
+globs: src/app/core/overlays.service.ts,src/app/features/search/**,src/app/shared/keyboard.ts
+alwaysApply: true
+---
+
+# Modal keyboard (iOS)
+
+- **`keyboardStandIn()`** — Only with full-screen modals opened **synchronously** from the tap on the **same screen** (task description editor: static component, no lazy `import()` before `present()`).
+- **Never** `keyboardStandIn` on app-wide search (`openSearch`) or any modal created after `await import(...)`. iOS shows the keyboard on the stand-in, drops it when the modal presents, then shows it again on the real field.
+- **Search** — Full-screen modal, `keyboardSyncedEnter`, focus the field in `ionViewDidEnter` only. Same-tap keyboard + sheet without flicker → `.manila-inline-sheet` pattern (`shared/quick-add`), not `ModalController`.
+- Read `quick-add-task.component.ts` header comment before changing search open/focus timing.

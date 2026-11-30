@@ -1,7 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 
-/** An off-screen input focused synchronously in a tap, so iOS opens the keyboard right away. */
+/**
+ * An off-screen input focused synchronously in a tap, so iOS opens the keyboard right away.
+ * Only for full-screen editors opened synchronously from the same screen (e.g. task description).
+ * Never with lazy-loaded ion-modals (search) or card overlays — the keyboard rises, drops, then rises again.
+ */
 export function keyboardStandIn(): HTMLInputElement {
   const input = document.createElement('input');
   input.setAttribute('aria-hidden', 'true');

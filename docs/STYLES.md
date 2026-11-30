@@ -6,7 +6,7 @@ The rule: **style once, in the theme, and reuse it.** Screens compose shared cla
 
 | File | Owns |
 | --- | --- |
-| `src/theme/variables.scss` | Colours (`--manila-*`, Ionic `--ion-color-*`), spacing `--space-*`, radii `--radius-*`, shadows `--shadow-*`, sizes `--size-*` |
+| `src/theme/variables.scss` | Colours (`--manila-*`, Ionic `--ion-color-*`), spacing `--space-*`, radii `--radius-*` (panels: `--radius-panel` → `--radius-sm`), shadows `--shadow-*`, sizes `--size-*`. Count/notification badge colours: `--manila-badge-bg` / `--manila-badge-fg`. |
 | `src/theme/typography.scss` | Every font size and weight. See [TYPOGRAPHY.md](TYPOGRAPHY.md) |
 | `src/theme/components.scss` | Shared building blocks (below) |
 | `src/theme/utilities.scss` | Text modifiers (`.t-muted`, `.t-numeric`, …), loaded last so they win |
@@ -23,11 +23,12 @@ Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `de
 - **Rows:** `.manila-row` with `__text`, `__title`, `__sub`, `__value`, and `--total`
 - **Leads:** `.manila-tile` (`--muted`, `--lg`), `.manila-avatar` (`--sm`, `--lg`, `--empty`, `--alert`), `.manila-item-icon`, `.manila-mani-icon`
 - **Chips and counts:** `.manila-chip-row`, `.manila-chip` (`--outline`, `--selected`, `--muted`, `--alert`), `.count-badge`, `.manila-dot` (`--live`), `.manila-badge`
-- **Buttons:** prefer `ion-button`. Custom shapes: `.manila-btn` (`--primary`, `--danger`, `--soft`, `--text`, `--pill`, `--block`), `.manila-icon-btn` (`--outline`, `--primary`, `--danger`), `.manila-fab`, `.manila-header-pill`, `.manila-search-trigger`
+- **Buttons:** prefer `ion-button`. Custom shapes: `.manila-btn` (`--primary`, `--danger`, `--soft`, `--text`, `--pill`, `--block`), `.manila-icon-btn` (`--outline`, `--primary`, `--danger`), `.manila-fab`, `.manila-header-pill`, `.manila-search-trigger`. `<a>` with these classes (or `.manila-row`, `.manila-chip`, `.manila-stat`) never underlined—same look as `<button>`.
 - **Numbers:** `.manila-stats` + `.manila-stat` (`__value`, `--soft`, `--dark`, `.is-selected`), `.manila-facts` (+ `__value`), `.manila-bar` (+ `__fill`, `--thin`), `.manila-legend`
 - **Forms:** `.manila-form` + `.manila-field` (`__label`, `--row`), `.manila-label` + `.manila-input-box`, `.manila-title-input`, `.manila-error`
 - **States:** `.manila-state` + `.manila-state-icon`, `<app-skeleton-list>`, `.manila-skel-title` / `.manila-skel-line`
-- **Sheets:** open every bottom sheet with `bottomSheet()` (`shared/sheets/bottom-sheet.ts`), which adds `ion-modal.manila-bottom-sheet`: rounded top, fast close, list scrolling protected. The Add task sheet is the always-mounted `.manila-inline-sheet` (`shared/quick-add`); its white continues down behind the keyboard so no bottom corners or gaps show. Also `.manila-sheet`, `.manila-sheet-actions`
+- **Sheets:** open every bottom sheet with `bottomSheet()` (`shared/sheets/bottom-sheet.ts`), which adds `ion-modal.manila-bottom-sheet`: rounded top, fast close, list scrolling protected. Search, Mani and notifications are full-screen modals (no `presentingElement`). The Add task sheet is the always-mounted `.manila-inline-sheet` (`shared/quick-add`); focus happens in the same tap as the sheet. Keyboard-up full-screen editors use `keyboardSyncedEnter` (search, task description). Also `.manila-sheet`, `.manila-sheet-actions`
+- **Modal/sheet dismiss:** close on the header **end** is always the Lucide **x** in `ion-button` (`aria-label="Close"`), not “Done”. Editors may keep Cancel/Save on start/end when those are real actions (e.g. description editor).
 - **Tasks and text:** `.manila-meta`, `.manila-check`, `.mention`
 
 ## Rules (enforced by `npm run lint:styles`)

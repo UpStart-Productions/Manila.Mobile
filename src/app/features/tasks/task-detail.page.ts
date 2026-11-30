@@ -177,8 +177,6 @@ export class TaskDetailPage implements ViewWillEnter {
       options: people.map((p) => ({ id: p.id, label: p.id === me?.id ? `${p.name} (me)` : p.name, sub: p.email, person: true, avatarUrl: p.avatarUrl, tag: p.isGuest ? 'Guest' : null })),
       selectedId: t.assignee?.id ?? null,
       none: { label: 'No assignee' },
-      search: true,
-      searchPlaceholder: 'Name or email',
     });
     if (id === undefined || id === (t.assignee?.id ?? null)) return;
     const person = people.find((p) => p.id === id) ?? null;

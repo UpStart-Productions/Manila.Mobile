@@ -75,5 +75,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of receipts and products for expenses.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose receipt or product photos to attach to expenses.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save expense photos to your library when you choose to.</string>
 </dict>
 </plist>

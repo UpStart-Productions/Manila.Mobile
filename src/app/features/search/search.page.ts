@@ -1,42 +1,42 @@
-import { AfterViewInit, Component, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap, of, catchError, tap } from 'rxjs';
 import {
   IonHeader,
+  IonTitle,
   IonToolbar,
   IonContent,
-  IonSearchbar,
   IonButtons,
   IonButton,
   ModalController,
   ToastController,
+  ViewDidEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { SearchService } from '../../core/search.service';
 import { SearchResultGroup, SearchResultItem } from '../../core/models';
 import { RECORD_ICONS, routeForRecord } from '../../core/record-links';
-import { OverlaysService } from '../../core/overlays.service';
 import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { TimeEntriesService } from '../../core/time-entries.service';
 import { firstValueFrom } from 'rxjs';
+import { ManiChatComponent } from '../mani/mani-chat.component';
 
 /** App-wide search: recents before typing, grouped live results, quick actions and "Ask Mani". */
 @Component({
   selector: 'app-search',
   templateUrl: 'search.page.html',
   styleUrls: ['search.page.scss'],
-  imports: [FormsModule, LucideAngularModule, IonHeader, IonToolbar, IonContent, IonSearchbar, IonButtons, IonButton],
+  imports: [FormsModule, LucideAngularModule, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonButton, ManiChatComponent],
 })
-export class SearchPage implements AfterViewInit, OnDestroy {
+export class SearchPage implements ViewDidEnter, OnDestroy {
   @Input() initialQuery = '';
-  @ViewChild(IonSearchbar) private searchbar?: IonSearchbar;
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
 
   private readonly searchService = inject(SearchService);
   private readonly modal = inject(ModalController);
   private readonly peopleSheets = inject(PeopleSheetService);
   private readonly router = inject(Router);
-  private readonly overlays = inject(OverlaysService);
   private readonly timeEntries = inject(TimeEntriesService);
   private readonly toasts = inject(ToastController);
 
@@ -47,6 +47,8 @@ export class SearchPage implements AfterViewInit, OnDestroy {
   readonly failed = signal(false);
   readonly recents = signal<string[]>(this.searchService.recentQueries());
   readonly opened = signal<SearchResultItem[]>(this.searchService.recentlyOpened());
+  readonly pane = signal<'search' | 'mani'>('search');
+  readonly maniPrompt = signal<string | undefined>(undefined);
 
   private readonly input$ = new Subject<string>();
   private readonly sub: Subscription;
@@ -78,9 +80,15 @@ export class SearchPage implements AfterViewInit, OnDestroy {
       });
   }
 
-  ngAfterViewInit(): void {
+  ionViewDidEnter(): void {
+    if (this.pane() !== 'search') return;
     if (this.initialQuery) this.onInput(this.initialQuery);
-    setTimeout(() => void this.searchbar?.setFocus(), 350);
+    // One focus pass when the modal is on screen — no stand-in before present (overlays.service.ts).
+    requestAnimationFrame(() => this.focusSearchField());
+  }
+
+  private focusSearchField(): void {
+    this.searchInput?.nativeElement?.focus({ preventScroll: true });
   }
 
   ngOnDestroy(): void {
@@ -130,11 +138,18 @@ export class SearchPage implements AfterViewInit, OnDestroy {
     }
   }
 
-  async askMani(): Promise<void> {
+  /** Same modal: swap search UI for Mani (no dismiss + second modal). */
+  askMani(): void {
     const q = this.query().trim();
-    this.searchService.rememberQuery(q);
-    await this.modal.dismiss();
-    await this.overlays.openMani('Search', { send: q });
+    if (q) this.searchService.rememberQuery(q);
+    this.maniPrompt.set(q || undefined);
+    this.pane.set('mani');
+  }
+
+  showSearch(): void {
+    this.pane.set('search');
+    this.maniPrompt.set(undefined);
+    requestAnimationFrame(() => this.focusSearchField());
   }
 
   clearRecents(): void {

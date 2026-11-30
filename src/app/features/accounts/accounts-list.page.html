@@ -1,15 +1,6 @@
 <app-detail-header backHref="/tabs/more" title="Accounts"></app-detail-header>
 
 <ion-content class="manila-list-content">
-  <div>
-      <ion-searchbar
-        
-        placeholder="Search accounts"
-        [debounce]="150"
-        (ionInput)="query.set($any($event).detail.value ?? '')"
-      ></ion-searchbar>
-    </div>
-
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -47,11 +38,6 @@
             </ion-item>
           }
         </ion-list>
-      </div>
-    } @empty {
-      <div class="manila-state">
-        <h2>No matches</h2>
-        <p>Nothing matches "{{ query() }}".</p>
       </div>
     }
   }

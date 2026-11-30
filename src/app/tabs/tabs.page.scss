@@ -1,11 +1,16 @@
-// Floating pill tab bar: a soft ocean disc slides under the selected tab. This layout is unique to
+// Floating pill tab bar: a sky-pale disc slides under the selected tab. This layout is unique to
 // the tab bar, so it lives here; colours, radii and shadows still come from the theme.
 :host {
-  --floating-tab-bar-pill-height: 3.5rem;
+  --floating-tab-bar-pill-height: calc(3.5rem - 2px);
   --floating-tab-bar-bottom-gap: 0.75rem;
   --floating-tab-bar-inline-inset: 0.5rem;
   --tab-bar-highlight-width: 2.75rem;
   --tab-bar-highlight-height: 2.75rem;
+  /** Equal gap from pill edge to the sky disc on left, top, and bottom. */
+  --tab-bar-disc-inset: calc((var(--floating-tab-bar-pill-height) - var(--tab-bar-highlight-height)) / 2);
+  --tab-bar-icon-gap: var(--space-2);
+  /** Icons + sliding disc: nudge as a set (highlight tracks .tab-bar-tab-content). */
+  --tab-bar-optical-y: -1px;
 
   ion-tabs {
     --ion-tab-bar-background: transparent;
@@ -52,7 +57,7 @@
   width: var(--tab-bar-highlight-width);
   height: var(--tab-bar-highlight-height);
   border-radius: 50%;
-  background: var(--manila-ocean-100);
+  background: var(--manila-sky-pale);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -68,12 +73,12 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   contain: none;
   overflow: visible;
   min-height: var(--floating-tab-bar-pill-height);
-  gap: var(--space-1);
-  padding: 0 var(--space-1) 0 0.375rem;
+  gap: var(--tab-bar-icon-gap);
+  padding: 0 var(--tab-bar-disc-inset) 0 var(--tab-bar-disc-inset);
   border: none;
   --background: transparent;
   background: transparent;
@@ -83,8 +88,12 @@
 .custom-tab-bar-inner ion-tab-button {
   position: relative;
   z-index: 1;
-  flex: 1;
+  flex: 0 0 auto;
+  width: var(--tab-bar-highlight-width);
   min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   --padding-top: 0;
   --padding-bottom: 0;
   --padding-start: 0;
@@ -99,6 +108,7 @@
     justify-content: center;
     width: var(--tab-bar-highlight-width);
     height: var(--tab-bar-highlight-height);
+    transform: translateY(var(--tab-bar-optical-y));
   }
 
   // Lucide renders an inline <svg>; without this the baseline gap pushes the icon off-center.
@@ -107,6 +117,7 @@
     align-items: center;
     justify-content: center;
     line-height: 0;
+    transform: translate(1px, 1px);
     color: var(--manila-navy);
 
     ::ng-deep svg {
@@ -122,7 +133,7 @@
   flex: 0 0 auto;
   width: calc(var(--floating-tab-bar-pill-height) + 0.25rem);
   height: calc(var(--floating-tab-bar-pill-height) + 0.25rem);
-  margin: -0.125rem -0.125rem -0.125rem 0;
+  margin: -0.125rem -0.125rem -0.125rem auto;
   display: flex;
   align-items: center;
   justify-content: center;

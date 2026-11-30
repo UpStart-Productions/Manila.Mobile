@@ -14,23 +14,24 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { Task, TmProjectSummary } from '../../core/models';
-import { TasksService, dueBucket } from '../../core/tasks.service';
+import { TasksService, dueTodayAndOverdueTasks } from '../../core/tasks.service';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { MenuItem } from '../../core/overlays.service';
 import { Router, RouterLink } from '@angular/router';
-import { TaskRowComponent } from '../../shared/task-row.component';
+import { DueTodayOverdueListComponent } from '../../shared/due-today-overdue-list.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { apiErrorMessage } from '../../shared/initials';
 import { ProjectIconComponent } from '../../shared/project-icon.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
-/** The Tasks tab: my overdue tasks on top, then the projects that have open tasks. */
+/** The Tasks tab: due today and overdue on top, then projects with open tasks. */
 @Component({
   selector: 'app-tasks',
   templateUrl: 'tasks.page.html',
-  imports: [ProjectIconComponent, 
+  imports: [
+    ProjectIconComponent,
     LucideAngularModule,
-    TaskRowComponent,
+    DueTodayOverdueListComponent,
     MainHeaderComponent,
     IonContent,
     IonLabel,
@@ -57,12 +58,7 @@ export class TasksPage implements ViewWillEnter {
     { label: 'All projects', icon: 'folder-open', handler: () => void this.router.navigate(['/tabs/projects']) },
   ];
 
-  /** My overdue tasks, oldest first. */
-  readonly overdue = computed(() =>
-    this.tasks()
-      .filter((t) => (!t.isCompleted || this.justCompleted.has(t.id)) && dueBucket(t) === 'overdue')
-      .sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? '')),
-  );
+  readonly dueNow = computed(() => dueTodayAndOverdueTasks(this.tasks(), this.justCompleted));
 
   /** Active projects that have open tasks, by name. */
   readonly projects = computed(() =>

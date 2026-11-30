@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
+  IonSearchbar,
   IonHeader,
   IonToolbar,
   IonTitle,
@@ -30,6 +31,7 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { AvatarStackComponent } from '../../shared/avatar-stack.component';
 import { PickerService } from '../../shared/sheets/picker.service';
 import { loadBoardPrefs, saveBoardPrefs } from '../../core/board-prefs';
+import { SearchContextService } from '../../core/search-context.service';
 
 /** Reached from Projects (/projects/:id) or from an account (/accounts/:accountId/projects/:id). */
 @Component({
@@ -44,6 +46,7 @@ import { loadBoardPrefs, saveBoardPrefs } from '../../core/board-prefs';
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
+    IonSearchbar,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -108,9 +111,28 @@ export class ProjectDetailPage {
   });
 
   /** Open tasks by section (Asana's list), unsectioned first, then Completed when shown. */
+  // Search within this project (the header's search button, via SearchContextService).
+  readonly searching = signal(false);
+  readonly query = signal('');
+  @ViewChild('boardSearch') private boardSearch?: ElementRef<HTMLElement>;
+  @ViewChild(IonContent) private content?: IonContent;
+  private readonly searchContext = inject(SearchContextService);
+  private releaseSearch?: () => void;
+
   readonly groups = computed(() => {
-    const open = this.visible().filter((t) => !t.isCompleted);
     const sections = this.tm()?.sections ?? [];
+    const q = this.query().trim().toLowerCase();
+    if (q) {
+      // Searching: every matching task, open or done, under its section; empty sections hidden.
+      const hits = this.visible().filter((t) => t.name.toLowerCase().includes(q));
+      const open = hits.filter((t) => !t.isCompleted);
+      return [
+        { id: '', name: sections.length ? '(no section)' : 'Tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
+        ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
+        { id: this.doneId, name: 'Completed', tasks: hits.filter((t) => t.isCompleted) },
+      ].filter((g) => g.tasks.length);
+    }
+    const open = this.visible().filter((t) => !t.isCompleted);
     const groups = [
       { id: '', name: sections.length ? '(no section)' : 'Tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
       ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
@@ -160,6 +182,39 @@ export class ProjectDetailPage {
     );
   }
 
+  ionViewWillEnter(): void {
+    this.releaseSearch = this.searchContext.use({ start: () => this.startSearch() });
+  }
+
+  ionViewWillLeave(): void {
+    this.releaseSearch?.();
+  }
+
+  /** Runs inside the search button's tap: open the field and focus it so the keyboard comes up. */
+  startSearch(): void {
+    const box = this.boardSearch?.nativeElement;
+    if (!box) {
+      void this.overlays.openSearch();
+      return;
+    }
+    box.classList.add('is-open');
+    box.querySelector('input')?.focus({ preventScroll: true });
+    this.searching.set(true);
+    void this.content?.scrollToTop(200);
+  }
+
+  stopSearch(): void {
+    this.query.set('');
+    this.searching.set(false);
+    (this.boardSearch?.nativeElement.querySelector('input') as HTMLInputElement | null)?.blur();
+  }
+
+  searchEverywhere(): void {
+    const q = this.query().trim();
+    this.stopSearch();
+    void this.overlays.openSearch(q);
+  }
+
   toggleGroup(id: string): void {
     this.collapsed.update((set) => {
       const next = new Set(set);
@@ -181,8 +236,6 @@ export class ProjectDetailPage {
     void this.picker.pick({
       title: 'Members',
       options: this.members().map((m) => ({ id: m.id, label: m.name, sub: m.email, person: true, avatarUrl: m.avatarUrl, tag: m.isGuest ? 'Guest' : null })),
-      search: this.members().length > 7,
-      searchPlaceholder: 'Name or email',
     });
   }
 

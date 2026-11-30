@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { ModalController } from '@ionic/angular/standalone';
-import { bottomSheet } from '../shared/sheets/bottom-sheet';
+import { blurOnClose, bottomSheet, keyboardSyncedEnter } from '../shared/sheets/bottom-sheet';
 import { QuickAddTaskService } from '../shared/quick-add/quick-add-task.service';
+import { SearchPage } from '../features/search/search.page';
 import type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.component';
 
 export type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.component';
@@ -23,18 +24,21 @@ export class OverlaysService {
     }, 1500);
   }
 
+  /** Full-screen search modal. No keyboardStandIn — that raises iOS keyboard before the modal and flickers (see quick-add). */
   async openSearch(initialQuery = ''): Promise<void> {
-    const { SearchPage } = await import('../features/search/search.page');
-    const modal = await this.modals.create({ component: SearchPage, componentProps: { initialQuery } });
+    const modal = await this.modals.create({
+      component: SearchPage,
+      componentProps: { initialQuery },
+      keyboardClose: false,
+      enterAnimation: keyboardSyncedEnter,
+    });
+    blurOnClose(modal);
     await modal.present();
   }
 
   async openNotifications(): Promise<void> {
     const { NotificationsSheet } = await import('../features/notifications/notifications.sheet');
-    const modal = await this.modals.create({
-      component: NotificationsSheet,
-      presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
-    });
+    const modal = await this.modals.create({ component: NotificationsSheet });
     await modal.present();
   }
 
@@ -44,7 +48,6 @@ export class OverlaysService {
     const modal = await this.modals.create({
       component: ManiChatComponent,
       componentProps: { pageTitle, initialPrompt: opts.send, draft: opts.draft ?? '' },
-      presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
     });
     await modal.present();
   }
