@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -11,17 +11,23 @@ import {
   IonList,
   ActionSheetController,
   AlertController,
+  ModalController,
   NavController,
   ToastController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { DescriptionEditorSheet } from './description-editor.sheet';
+import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
+import { SubtaskAddSheet } from './subtask-add.sheet';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { MenuItem } from '../../core/overlays.service';
-import { TasksService, dueBucket, dueLabel, htmlToText, textToHtml } from '../../core/tasks.service';
+import { TasksService, dueBucket, dueLabel } from '../../core/tasks.service';
 import { AuthService } from '../../core/auth.service';
 import { Person, Task, TaskDetail } from '../../core/models';
 import { WEB_APP_URL } from '../../core/record-links';
@@ -39,6 +45,7 @@ import { apiErrorMessage, initials } from '../../shared/initials';
     LucideAngularModule,
     DetailHeaderComponent,
     TaskRowComponent,
+    CommentComposerComponent,
     IonContent,
     IonFooter,
     IonTextarea,
@@ -56,6 +63,7 @@ export class TaskDetailPage implements ViewWillEnter {
   private readonly alerts = inject(AlertController);
   private readonly nav = inject(NavController);
   private readonly toasts = inject(ToastController);
+  private readonly modals = inject(ModalController);
 
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;
@@ -69,10 +77,7 @@ export class TaskDetailPage implements ViewWillEnter {
   readonly dateOpen = signal(false);
 
   name = '';
-  description = '';
-  editingDescription = false;
-  newSubtask = '';
-  comment = '';
+  @ViewChild('composer') private composer?: CommentComposerComponent;
   dueDraft = '';
 
   readonly canEdit = computed(() => this.task()?.permissions.canEdit ?? false);
@@ -132,18 +137,24 @@ export class TaskDetailPage implements ViewWillEnter {
     await this.patch({ name });
   }
 
-  startDescription(): void {
-    if (!this.canEdit()) return;
-    this.editingDescription = true;
-  }
-
-  async saveDescription(): Promise<void> {
-    this.editingDescription = false;
+  /** Full-screen rich editor (Asana style), saved as the same HTML the web editor stores. */
+  async editDescription(): Promise<void> {
     const t = this.task();
-    if (!t) return;
-    const text = this.description.trim();
-    if (text === htmlToText(t.description)) return;
-    await this.patch({ description: text ? textToHtml(text) : null });
+    if (!t || !this.canEdit()) return;
+    const standIn = keyboardStandIn();
+    const modal = await this.modals.create({
+      component: DescriptionEditorSheet,
+      componentProps: { html: t.description ?? '', projectId: t.projectId },
+      keyboardClose: false,
+    });
+    await modal.present();
+    setTimeout(() => standIn.remove(), 600);
+    const { data, role } = await modal.onDidDismiss<string>();
+    dropFocus();
+    if (role !== 'save') return;
+    const html = isEmptyHtml(data) ? null : data!;
+    if (html === (t.description ?? null)) return;
+    await this.patch({ description: html });
   }
 
   async pickAssignee(): Promise<void> {
@@ -186,18 +197,28 @@ export class TaskDetailPage implements ViewWillEnter {
 
   // ── Subtasks ──────────────────────────────────────────────────────────
 
-  async addSubtask(): Promise<void> {
+  /** Bottom sheet for adding subtasks (Asana style); each one shows up here as it's created. */
+  async addSubtasks(): Promise<void> {
     const t = this.task();
-    const name = this.newSubtask.trim();
-    if (!t || !name) return;
-    this.newSubtask = '';
-    try {
-      const created = await firstValueFrom(this.tasksService.create({ projectId: t.projectId, parentTaskId: t.id, name }));
-      this.subtasks.update((list) => [...list, created]);
-    } catch (err) {
-      this.newSubtask = name;
-      await this.toast(apiErrorMessage(err, 'the subtask').replace('load', 'add'));
-    }
+    if (!t) return;
+    // iOS only raises the keyboard for a focus inside the tap itself. Focus a stand-in input now so
+    // the keyboard comes up with the sheet instead of a beat later (pushing the sheet up), then the
+    // sheet moves focus to its own name field.
+    const standIn = keyboardStandIn();
+    const modal = await this.modals.create({
+      component: SubtaskAddSheet,
+      keyboardClose: false,
+      componentProps: {
+        parent: { id: t.id, projectId: t.projectId },
+        onCreated: (sub: Task) => this.subtasks.update((list) => [...list, sub]),
+      },
+      breakpoints: [0, 1],
+      initialBreakpoint: 1,
+      cssClass: 'auto-height-sheet',
+    });
+    await modal.present();
+    setTimeout(() => standIn.remove(), 600);
+    void modal.onDidDismiss().then(() => dropFocus());
   }
 
   async toggleSubtask(sub: Task): Promise<void> {
@@ -210,14 +231,14 @@ export class TaskDetailPage implements ViewWillEnter {
 
   // ── Comments ──────────────────────────────────────────────────────────
 
-  async sendComment(): Promise<void> {
+  /** Posts the composer's HTML; @mentioned people are notified by the server, same as on the web. */
+  async sendComment(html: string): Promise<void> {
     const t = this.task();
-    const text = this.comment.trim();
-    if (!t || !text || this.sendingComment()) return;
+    if (!t || !html || this.sendingComment()) return;
     this.sendingComment.set(true);
     try {
-      const c = await firstValueFrom(this.tasksService.addComment(t.id, textToHtml(text)));
-      this.comment = '';
+      const c = await firstValueFrom(this.tasksService.addComment(t.id, html));
+      this.composer?.clear();
       this.task.set({ ...t, comments: [...t.comments, c] });
     } catch {
       await this.toast('Your comment did not post. Try again.');
@@ -296,7 +317,6 @@ export class TaskDetailPage implements ViewWillEnter {
       this.task.set(t);
       this.subtasks.set(t.subtasks);
       this.name = t.name;
-      this.description = htmlToText(t.description);
       this.error.set(null);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'this task'));
@@ -307,4 +327,30 @@ export class TaskDetailPage implements ViewWillEnter {
     const t = await this.toasts.create({ message, duration: 2200, position: 'top' });
     await t.present();
   }
+}
+
+function isEmptyHtml(html: string | null | undefined): boolean {
+  return !html || !html.replace(/<(p|br)\s*\/?>|<\/p>/gi, '').replace(/&nbsp;/g, '').trim();
+}
+
+/**
+ * After a sheet closes, Ionic hands focus back to the page, which lands in the comment box and
+ * brings the keyboard back. Drop focus instead so the keyboard stays down.
+ */
+function dropFocus(): void {
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  setTimeout(() => (document.activeElement as HTMLElement | null)?.blur?.(), 50);
+  if (Capacitor.isNativePlatform()) void Keyboard.hide().catch(() => undefined);
+}
+
+/** An off-screen input focused synchronously in a tap, so iOS opens the keyboard right away. */
+function keyboardStandIn(): HTMLInputElement {
+  const input = document.createElement('input');
+  input.setAttribute('aria-hidden', 'true');
+  input.tabIndex = -1;
+  // lint-styles-ignore: iOS zooms into inputs under 16px, which would jump the page.
+  input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.appendChild(input);
+  input.focus();
+  return input;
 }

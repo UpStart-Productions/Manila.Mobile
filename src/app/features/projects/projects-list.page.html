@@ -1,9 +1,9 @@
 <app-detail-header backHref="/tabs/more" title="Projects"></app-detail-header>
 
 <ion-content class="manila-list-content">
-  <div class="page-search">
+  <div>
       <ion-searchbar
-        class="manila-search"
+        
         placeholder="Search projects or accounts"
         [debounce]="150"
         (ionInput)="query.set($any($event).detail.value ?? '')"
@@ -15,17 +15,7 @@
   </ion-refresher>
 
   @if (loading()) {
-    <div class="manila-card" aria-busy="true">
-      @for (row of [1, 2, 3, 4, 5]; track row) {
-        <div class="manila-skeleton-row">
-          <ion-skeleton-text [animated]="true" style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem"></ion-skeleton-text>
-          <div style="flex: 1">
-            <ion-skeleton-text [animated]="true" style="width: 55%"></ion-skeleton-text>
-            <ion-skeleton-text [animated]="true" style="width: 30%"></ion-skeleton-text>
-          </div>
-        </div>
-      }
-    </div>
+    <app-skeleton-list [rows]="5"></app-skeleton-list>
   } @else if (error()) {
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
@@ -40,21 +30,20 @@
     </div>
   } @else {
     @for (group of groups(); track group.label) {
-      <div class="manila-section-label">{{ group.label }}</div>
+      <div class="manila-section-head">{{ group.label }}</div>
       <div class="manila-card">
         <ion-list lines="full">
           @for (project of group.items; track project.id) {
-            <ion-item button [detail]="false" [routerLink]="['/projects', project.id]">
+            <ion-item button detail [routerLink]="['/projects', project.id]">
               <span class="manila-tile" slot="start" [style]="tileStyle(project.color)">
                 <i-lucide name="folder-open" [size]="18"></i-lucide>
               </span>
               <ion-label>
-                <p class="manila-row-title">{{ project.name }}</p>
-                <p class="manila-row-sub">
+                <p class="manila-row__title">{{ project.name }}</p>
+                <p class="manila-row__sub">
                   {{ project.isActive ? (project.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}@if (project.inTaskManager) { · Tasks}
                 </p>
               </ion-label>
-              <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
             </ion-item>
           }
         </ion-list>
@@ -67,9 +56,9 @@
     }
 
     @if (archivedCount() && !query()) {
-      <button type="button" class="archived-toggle" (click)="showArchived.set(!showArchived())">
+      <ion-button fill="clear" expand="block" (click)="showArchived.set(!showArchived())">
         {{ showArchived() ? 'Hide' : 'Show' }} {{ archivedCount() }} archived
-      </button>
+      </ion-button>
     }
   }
 </ion-content>

@@ -95,6 +95,7 @@ function copyVersionedReleaseBundle() {
 }
 
 run(`node scripts/bump-version.js ${bumpArg}`);
+run('node scripts/lint-styles.mjs');
 run('npx ng build --configuration production');
 run('npx cap sync android');
 stripLiveReloadServerFromAndroidConfig();

@@ -140,6 +140,7 @@ function formatBytes(bytes) {
 
 const version = resolveVersion();
 console.log('Production build…');
+run('node scripts/lint-styles.mjs');
 run('npx ng build --configuration production');
 assertWwwReady();
 

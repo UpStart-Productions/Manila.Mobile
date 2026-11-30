@@ -1,4 +1,4 @@
-<ion-header class="mani-header">
+<ion-header class="manila-surface">
   <ion-toolbar>
     <ion-buttons slot="start">
       @if (messages().length) {
@@ -6,7 +6,7 @@
       }
     </ion-buttons>
     <ion-title>
-      <span class="mani-title"><img src="assets/brand/mani.svg" alt="" />Mani</span>
+      <span class="mani-title"><img src="assets/brand/mani.svg" alt="" class="manila-mani-icon manila-mani-icon--sm" />Mani</span>
     </ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="close()" [strong]="true">Done</ion-button>
@@ -14,15 +14,15 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="mani-content">
+<ion-content>
   @if (!messages().length) {
-    <div class="mani-welcome">
+    <div class="manila-state mani-welcome">
       <img src="assets/brand/mani.svg" alt="" class="mani-hero" />
       <h2>Hi{{ firstName() ? ' ' + firstName() : '' }}, I'm Mani.</h2>
       <p>Ask me about your accounts, projects and tasks, or how to do something in Manila.</p>
       <div class="starters">
         @for (s of starters; track s) {
-          <button type="button" class="starter" (click)="send(s)">{{ s }}</button>
+          <button type="button" class="manila-btn manila-btn--block starter" (click)="send(s)">{{ s }}</button>
         }
       </div>
     </div>
@@ -35,31 +35,31 @@
           <div class="bubble">{{ m.text }}</div>
         } @else {
           @if (m.lookups?.length) {
-            <div class="lookups"><i-lucide name="info" [size]="13"></i-lucide>Looked at {{ m.lookups!.join(', ') }}</div>
+            <div class="lookups t-caption t-faint"><i-lucide name="info" [size]="13"></i-lucide>Looked at {{ m.lookups!.join(', ') }}</div>
           }
-          <div class="bubble answer" [innerHTML]="html(m.text)"></div>
+          <div class="bubble t-rich" [innerHTML]="html(m.text)"></div>
           @for (a of m.actions ?? []; track $index; let ai = $index) {
-            <div class="action">
-              <p class="action-title">{{ a.title }}</p>
-              <p class="action-confirm">{{ a.confirm }}</p>
+            <div class="manila-card manila-card--soft manila-card--pad manila-card--flush action">
+              <p class="t-body-strong">{{ a.title }}</p>
+              <p class="t-secondary">{{ a.confirm }}</p>
               @switch (a.status) {
                 @case ('pending') {
-                  <div class="action-buttons">
-                    <button type="button" class="btn-primary" (click)="confirm(mi, ai)">Confirm</button>
-                    <button type="button" class="btn-plain" (click)="dismiss(mi, ai)">Not now</button>
+                  <div class="manila-sheet-actions">
+                    <button type="button" class="manila-btn manila-btn--primary" (click)="confirm(mi, ai)">Confirm</button>
+                    <button type="button" class="manila-btn" (click)="dismiss(mi, ai)">Not now</button>
                   </div>
                 }
                 @case ('running') {
-                  <p class="action-status"><ion-spinner name="dots"></ion-spinner></p>
+                  <p class="t-secondary t-muted"><ion-spinner name="dots"></ion-spinner></p>
                 }
                 @case ('done') {
-                  <p class="action-status ok">Done.</p>
+                  <p class="t-body-strong t-success">Done.</p>
                 }
                 @case ('failed') {
-                  <p class="action-status bad">{{ a.result || 'That did not work.' }}</p>
+                  <p class="t-secondary t-danger">{{ a.result || 'That did not work.' }}</p>
                 }
                 @case ('dismissed') {
-                  <p class="action-status">Skipped.</p>
+                  <p class="t-secondary t-muted">Skipped.</p>
                 }
               }
             </div>
@@ -76,7 +76,7 @@
   </div>
 </ion-content>
 
-<ion-footer class="mani-footer">
+<ion-footer>
   <div class="composer" #composer>
     <ion-textarea
       class="composer-input"
@@ -87,7 +87,7 @@
       (keydown)="onKeydown($event)"
       enterkeyhint="send"
     ></ion-textarea>
-    <button type="button" class="send" [disabled]="!draft.trim() || thinking()" (click)="send()" aria-label="Send">
+    <button type="button" class="manila-icon-btn manila-icon-btn--primary" [disabled]="!draft.trim() || thinking()" (click)="send()" aria-label="Send">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" /></svg>
     </button>
   </div>

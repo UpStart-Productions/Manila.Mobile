@@ -55,26 +55,25 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="sheet">
-      <p class="day">{{ dayLabel }}</p>
+    <ion-content>
+      <div class="manila-section-head">{{ dayLabel }}</div>
       @if (!isRunning) {
-        <div class="hours-card">
-          <ion-input #hoursInput class="hours" inputmode="decimal" placeholder="0:00" [(ngModel)]="hours" (ionBlur)="normalizeHours()"></ion-input>
-          <span class="hours-hint">Hours, like 1:30 or 1.5</span>
-          <div class="presets">
+        <div class="manila-card manila-card--pad hours-card">
+          <ion-input #hoursInput class="hours t-numeric" inputmode="decimal" placeholder="0:00" [(ngModel)]="hours" (ionBlur)="normalizeHours()"></ion-input>
+          <span class="t-caption t-faint">Hours, like 1:30 or 1.5</span>
+          <div class="manila-chip-row">
             @for (p of presets; track p) {
-              <button type="button" class="preset" (click)="addMinutes(p)">+{{ p < 60 ? p + 'm' : p / 60 + 'h' }}</button>
+              <button type="button" class="manila-chip" (click)="addMinutes(p)">+{{ p < 60 ? p + 'm' : p / 60 + 'h' }}</button>
             }
           </div>
         </div>
       } @else {
-        <p class="running-note">This timer is running. Stop it on the Time screen to set its hours.</p>
+        <p class="manila-note">This timer is running. Stop it on the Time screen to set its hours.</p>
       }
 
-
-      <div class="manila-card form">
-        <div class="field">
-          <span>Project</span>
+      <div class="manila-card manila-form">
+        <div class="manila-field">
+          <span class="manila-field__label">Project</span>
           <ion-select interface="action-sheet" placeholder="Choose a project" [(ngModel)]="projectId" (ionChange)="onProject()">
             @for (p of projects(); track p.id) {
               <ion-select-option [value]="p.id">{{ p.name }}{{ p.client ? ' · ' + p.client.name : '' }}</ion-select-option>
@@ -82,8 +81,8 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
           </ion-select>
         </div>
         @if (projectTasks().length) {
-          <div class="field">
-            <span>Task</span>
+          <div class="manila-field">
+            <span class="manila-field__label">Task</span>
             <ion-select interface="action-sheet" placeholder="None" [(ngModel)]="projectTaskId" (ionChange)="onTask()">
               <ion-select-option value="">None</ion-select-option>
               @for (t of projectTasks(); track t.id) {
@@ -92,123 +91,43 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
             </ion-select>
           </div>
         }
-        <div class="field">
-          <span>Notes</span>
+        <div class="manila-field">
+          <span class="manila-field__label">Notes</span>
           <ion-textarea [autoGrow]="true" [rows]="2" placeholder="What did you work on?" [(ngModel)]="notes" autocapitalize="sentences"></ion-textarea>
         </div>
-        <div class="field row">
-          <span>Billable</span>
+        <div class="manila-field manila-field--row">
+          <span class="manila-field__label">Billable</span>
           <ion-toggle [(ngModel)]="billable" (ionChange)="billableTouched = true"></ion-toggle>
         </div>
       </div>
 
       @if (!entry && isToday && !hours.trim()) {
-        <p class="timer-note">Leave hours empty to start a timer instead.</p>
+        <p class="manila-note">Leave hours empty to start a timer instead.</p>
       }
       @if (error()) {
-        <p class="error">{{ error() }}</p>
+        <p class="manila-error">{{ error() }}</p>
       }
       @if (entry) {
-        <button type="button" class="delete" (click)="confirmDelete()">Delete entry</button>
+        <ion-button fill="clear" color="danger" expand="block" (click)="confirmDelete()">Delete entry</ion-button>
       }
     </ion-content>
   `,
   styles: [
     `
-      .sheet {
-        --background: var(--manila-page);
-      }
-      .day {
-        margin: 1rem 1.25rem 0.5rem;
-        font-weight: 600;
-        color: var(--manila-navy);
-      }
-      .form {
-        padding: 0.25rem 1rem;
-      }
-      .field {
-        padding: 0.625rem 0;
-        border-bottom: 1px solid var(--manila-border);
-      }
-      .field:last-child {
-        border-bottom: 0;
-      }
-      .field > span {
-        display: block;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--manila-text-muted);
-      }
-      .field.row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .field.row > span {
-        font-size: 1rem;
-        font-weight: 500;
-        color: var(--manila-navy-text);
-      }
+      /* The big hours box, centred like Harvest. */
       .hours-card {
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin: 0 1rem 0.75rem;
-        padding: 1rem;
-        border: 1px solid var(--manila-border);
-        border-radius: 1rem;
-        background: #ffffff;
       }
       .hours {
+        --t-input-size: var(--t-figure-size);
         --padding-start: 0;
         --padding-end: 0;
         max-width: 10rem;
         text-align: center;
-        font-size: 2.5rem;
-        font-weight: 700;
+        font: var(--t-figure);
         color: var(--manila-navy);
-        font-variant-numeric: tabular-nums;
-      }
-      .hours-hint {
-        font-size: 0.8125rem;
-        color: var(--manila-text-faint);
-      }
-      .presets {
-        display: flex;
-        gap: 0.375rem;
-        margin-top: 0.75rem;
-      }
-      .preset {
-        padding: 0.375rem 0.75rem;
-        border: 0;
-        border-radius: 999px;
-        background: var(--manila-ocean-50);
-        color: var(--manila-ocean-dark);
-        font: inherit;
-        font-size: 0.875rem;
-        font-weight: 600;
-      }
-      .timer-note,
-      .running-note {
-        margin: 0.75rem 1.25rem 0;
-        font-size: 0.875rem;
-        color: var(--manila-text-muted);
-        text-align: center;
-      }
-      .error {
-        margin: 0.75rem 1.25rem 0;
-        color: var(--manila-coral-dark);
-        text-align: center;
-      }
-      .delete {
-        display: block;
-        margin: 1.5rem auto;
-        padding: 0.625rem 1rem;
-        border: 0;
-        background: none;
-        color: var(--manila-coral-dark);
-        font: inherit;
-        font-weight: 600;
       }
     `,
   ],

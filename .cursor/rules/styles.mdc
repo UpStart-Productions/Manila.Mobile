@@ -1,0 +1,19 @@
+---
+description: Manila mobile styling rules. Shared theme classes and tokens only; no hard-coded fonts, colours or inline styles.
+globs: src/**/*.scss,src/**/*.ts,src/**/*.html
+alwaysApply: true
+---
+
+# Manila mobile styles
+
+Read `docs/STYLES.md` and `docs/TYPOGRAPHY.md` before writing any style.
+
+- Use Ionic components out of the box. Restyle Ionic only when Manila looks different on purpose, once, in `src/theme/`.
+- Use the shared classes in `src/theme/components.scss` (`.manila-card`, `.manila-row`, `.manila-btn`, `.manila-chip`, `.manila-field`, …) and the text classes in `src/theme/typography.scss` (`.t-title`, `.t-heading`, `.t-body`, `.t-body-strong`, `.t-secondary`, `.t-caption`, `.t-figure`) with modifiers from `utilities.scss` (`.t-muted`, `.t-danger`, `.t-numeric`, …).
+- Never copy a style into a second component. If two screens need it, it goes in `components.scss`.
+- Never write a raw font size or weight. Use a `.t-*` class or `font: var(--t-*)`.
+- Never write a hex colour outside `src/theme/`. Use `var(--manila-*)` / `var(--ion-color-*)`.
+- Spacing, radii, shadows and sizes come from tokens: `var(--space-*)`, `var(--radius-*)`, `var(--shadow-*)`, `var(--size-*)`.
+- No `style="…"` attributes and no `!important` outside the theme.
+- A component's own styles hold only layout unique to that screen, using tokens, with a comment saying why.
+- `npm run lint:styles` enforces this and runs before every build.

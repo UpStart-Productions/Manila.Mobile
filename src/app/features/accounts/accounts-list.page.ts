@@ -9,7 +9,6 @@ import {
   IonList,
   IonItem,
   IonLabel,
-  IonSkeletonText,
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
@@ -17,11 +16,11 @@ import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { AccountsService } from '../../core/accounts.service';
 import { Account } from '../../core/models';
 import { apiErrorMessage, initials } from '../../shared/initials';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 @Component({
   selector: 'app-accounts-list',
   templateUrl: 'accounts-list.page.html',
-  styles: [':host .row-chevron { color: var(--manila-text-faint); }'],
   imports: [
     RouterLink,
     LucideAngularModule,
@@ -33,12 +32,11 @@ import { apiErrorMessage, initials } from '../../shared/initials';
     IonList,
     IonItem,
     IonLabel,
-    IonSkeletonText,
+    SkeletonListComponent,
   ],
 })
 export class AccountsListPage {
   readonly initials = initials;
-  readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
   readonly accounts = signal<Account[]>([]);
   readonly loading = signal(true);

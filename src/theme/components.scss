@@ -1,0 +1,960 @@
+// Shared building blocks for every Manila screen. Screens compose these classes; component
+// styles hold only layout that is truly unique to that screen. See docs/STYLES.md.
+// Sizes come from typography.scss (font) and variables.scss (space, radius, shadow, sizes).
+
+// ── Page layout ────────────────────────────────────────────────────────────
+
+/* Tab screens: room for the floating tab bar so the last row is never hidden behind it. */
+.manila-list-content {
+  --padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Side padding that lines text up with section heads and hero titles. */
+.manila-page-pad {
+  padding: 0 var(--space-5);
+}
+
+/* Section heading over a card or list: "Description", "Overdue 2", with an optional action. */
+.manila-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) var(--space-5) var(--space-2);
+  font: var(--t-heading);
+  color: var(--manila-navy);
+
+  .manila-section-action {
+    margin-left: auto;
+  }
+}
+
+.manila-hero {
+  padding: var(--space-2) var(--space-5) var(--space-4);
+
+  h1 {
+    margin: 0;
+    font: var(--t-title);
+    letter-spacing: -0.01em;
+    color: var(--manila-navy);
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+}
+
+.manila-note {
+  margin: 0 var(--space-5) var(--space-3);
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+}
+
+// ── Cards ──────────────────────────────────────────────────────────────────
+
+.manila-card {
+  margin: 0 var(--space-4) var(--space-3);
+  background: var(--manila-card);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+
+  &.manila-card--pad {
+    padding: var(--space-4);
+  }
+
+  &.manila-card--flush {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* Ionic lists inside a card: let the card provide the surface; no divider under the last row. */
+  ion-list {
+    padding: 0;
+    background: transparent;
+  }
+
+  ion-item {
+    --background: transparent;
+    --border-color: var(--manila-border);
+  }
+
+  ion-list > ion-item:last-of-type,
+  app-task-row:last-child ion-item {
+    --border-width: 0;
+    --inner-border-width: 0;
+  }
+}
+
+// ── Rows (inside a card) ───────────────────────────────────────────────────
+
+/* A tappable or static row: lead (tile/avatar/icon), text (title + sub), trailing (value/action). */
+.manila-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--manila-border);
+  background: transparent;
+  font: var(--t-body);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:is(button, a):active {
+    background: var(--manila-ocean-50);
+  }
+}
+
+.manila-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.manila-row__title {
+  font: var(--t-body-strong);
+  color: var(--manila-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manila-row__sub {
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manila-row__value {
+  flex: 0 0 auto;
+  font: var(--t-body-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--manila-navy);
+}
+
+/* Title/sub inside an Ionic ion-label (the extra scope beats Ionic's own <p> colour). */
+ion-item ion-label {
+  .manila-row__title,
+  .manila-row__sub {
+    margin: 0;
+    display: block;
+  }
+}
+
+// ── Leads: tiles and avatars ───────────────────────────────────────────────
+
+.manila-tile {
+  flex: 0 0 auto;
+  width: var(--size-tile);
+  height: var(--size-tile);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+  font: var(--t-caption);
+  font-weight: var(--weight-semibold);
+
+  &.manila-tile--muted {
+    background: var(--manila-surface-muted);
+    color: var(--manila-text-muted);
+  }
+}
+
+ion-item .manila-tile {
+  margin-inline-end: var(--space-3);
+}
+
+.manila-avatar {
+  flex: 0 0 auto;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--manila-navy);
+  color: #ffffff;
+  font: var(--t-caption);
+  font-weight: var(--weight-semibold);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &.manila-avatar--sm {
+    width: var(--size-avatar-sm);
+    height: var(--size-avatar-sm);
+  }
+
+  &.manila-avatar--lg {
+    width: var(--size-avatar-lg);
+    height: var(--size-avatar-lg);
+  }
+
+  /* Empty slot (unassigned, no date): dashed ring. */
+  &.manila-avatar--empty {
+    background: transparent;
+    border: 1.5px dashed var(--manila-text-faint);
+    color: var(--manila-text-faint);
+  }
+
+  &.manila-avatar--alert {
+    border-style: solid;
+    border-color: var(--manila-coral-dark);
+    color: var(--manila-coral-dark);
+  }
+}
+
+// ── Chips and badges ───────────────────────────────────────────────────────
+
+.manila-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.manila-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+  font: var(--t-secondary);
+  text-decoration: none;
+
+  &.manila-chip--outline {
+    border-color: var(--manila-border);
+    background: #ffffff;
+    color: var(--manila-navy-text);
+  }
+
+  &.manila-chip--selected {
+    border-color: var(--ion-color-primary);
+    background: var(--ion-color-primary);
+    color: #ffffff;
+  }
+
+  &.manila-chip--muted {
+    background: var(--manila-surface-muted);
+    color: var(--manila-text-muted);
+  }
+
+  &.manila-chip--alert {
+    background: var(--manila-coral-50);
+    color: var(--manila-coral-dark);
+  }
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+  font: var(--t-caption);
+
+  &.is-alert {
+    background: var(--manila-coral-50);
+    color: var(--manila-coral-dark);
+  }
+}
+
+.manila-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+
+  &.manila-dot--live {
+    background: var(--manila-coral);
+    animation: manila-pulse 1.6s infinite;
+  }
+}
+
+@keyframes manila-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+// ── Buttons ────────────────────────────────────────────────────────────────
+// Prefer <ion-button> for standard actions. These cover the custom shapes Manila uses.
+
+.manila-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--manila-input-border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--manila-navy);
+  font: var(--t-body-strong);
+  -webkit-tap-highlight-color: transparent;
+
+  &:disabled {
+    opacity: 0.55;
+  }
+
+  &.manila-btn--primary {
+    border-color: transparent;
+    background: var(--ion-color-primary);
+    color: #ffffff;
+  }
+
+  &.manila-btn--danger {
+    border-color: transparent;
+    background: var(--manila-coral);
+    color: #ffffff;
+  }
+
+  &.manila-btn--soft {
+    border-color: transparent;
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+  }
+
+  &.manila-btn--text {
+    min-height: 0;
+    padding: var(--space-2);
+    border-color: transparent;
+    background: none;
+    color: var(--ion-color-primary);
+  }
+
+  &.manila-btn--pill {
+    border-radius: var(--radius-pill);
+  }
+
+  &.manila-btn--block {
+    display: flex;
+    width: 100%;
+  }
+}
+
+/* Round icon-only button (header actions, row actions, composer tools). */
+.manila-icon-btn {
+  flex: 0 0 auto;
+  position: relative;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--manila-navy-text);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active,
+  &.is-on {
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+  }
+
+  &.manila-icon-btn--outline {
+    border: 1px solid var(--manila-border);
+    background: #ffffff;
+    color: var(--ion-color-primary);
+  }
+
+  &.manila-icon-btn--primary {
+    background: var(--ion-color-primary);
+    color: #ffffff;
+  }
+
+  &.manila-icon-btn--danger {
+    background: var(--manila-coral);
+    color: #ffffff;
+  }
+
+  &:disabled {
+    background: var(--manila-disabled);
+    color: #ffffff;
+  }
+}
+
+/* Floating "+" above the tab bar (Asana style). */
+.manila-fab {
+  position: fixed;
+  right: var(--space-5);
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--manila-coral);
+  color: #ffffff;
+  box-shadow: var(--shadow-float);
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &.no-tabs {
+    bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  }
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+
+.manila-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.manila-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+  text-align: left;
+  text-decoration: none;
+
+  .manila-stat__value {
+    font: var(--t-figure);
+    font-variant-numeric: tabular-nums;
+    color: var(--manila-navy);
+  }
+
+  &.manila-stat--soft {
+    border-color: transparent;
+    background: var(--manila-ocean-50);
+  }
+
+  &.manila-stat--dark {
+    border-color: transparent;
+    background: var(--manila-navy);
+    color: rgba(255, 255, 255, 0.75);
+
+    .manila-stat__value {
+      color: #ffffff;
+    }
+  }
+
+  &.is-selected {
+    border-color: var(--ion-color-primary);
+    background: var(--manila-ocean-50);
+  }
+}
+
+// ── Forms ──────────────────────────────────────────────────────────────────
+
+/* A card of stacked fields: label over control, divider between. */
+.manila-form {
+  padding: var(--space-1) var(--space-4);
+}
+
+.manila-field {
+  display: block;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--manila-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  > .manila-field__label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+
+  /* Label left, control right (toggles). */
+  &.manila-field--row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    > .manila-field__label {
+      margin: 0;
+      font: var(--t-body);
+      color: var(--manila-navy-text);
+    }
+  }
+}
+
+/* Bordered input box (login and stand-alone forms). */
+.manila-input-box {
+  border: 1px solid var(--manila-input-border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--ion-color-primary);
+    box-shadow: 0 0 0 3px var(--manila-ocean-100);
+  }
+
+  ion-input,
+  ion-textarea {
+    --padding-start: var(--space-3);
+    --padding-end: var(--space-2);
+    min-height: var(--size-control);
+  }
+}
+
+.manila-error {
+  margin: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--manila-coral-50);
+  color: var(--manila-coral-dark);
+  font: var(--t-secondary);
+}
+
+// ── Empty, loading and error states ────────────────────────────────────────
+
+.manila-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-8);
+  text-align: center;
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+
+  h2 {
+    margin: var(--space-2) 0 0;
+    font: var(--t-heading);
+    color: var(--manila-navy);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.manila-state-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background: var(--manila-ocean-50);
+  color: var(--ion-color-primary);
+}
+
+.manila-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--manila-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+// ── Sheets ─────────────────────────────────────────────────────────────────
+
+/* Bottom sheets sized to their content. */
+ion-modal.auto-height-sheet {
+  --height: auto;
+
+  .ion-page {
+    position: relative;
+    display: block;
+    contain: content;
+  }
+}
+
+.manila-sheet {
+  padding: var(--space-5) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: #ffffff;
+
+  ion-datetime {
+    margin: 0 auto;
+  }
+}
+
+/* Buttons along the bottom of a sheet, right aligned. */
+.manila-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+// ── @mentions (shared/rich-text/mention.service.ts) ────────────────────────
+
+.mention {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* The @ list: a full-width card just above the composer or keyboard toolbar (Asana style). */
+.mention-suggest-container.rte-mentions {
+  position: fixed !important;
+  top: auto !important;
+  left: var(--space-3) !important;
+  right: var(--space-3) !important;
+  width: auto !important;
+  bottom: var(--rte-mention-bottom, 5rem) !important;
+  max-height: min(var(--rte-mention-max, 18rem), 22rem);
+  overflow-y: auto;
+  z-index: 100000;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-xl);
+  background: #ffffff;
+  box-shadow: var(--shadow-float);
+}
+
+.mention-suggest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mention-suggest-list-item {
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+
+  &.selected {
+    background: var(--manila-ocean-50);
+  }
+
+  .manila-row {
+    border-bottom: 0;
+  }
+}
+
+// ── Inline metadata and task check ─────────────────────────────────────────
+
+/* A wrapping line of small facts with icons: "📅 Today · ● Website refresh · 💬 3". */
+.manila-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .is-alert {
+    color: var(--manila-coral-dark);
+  }
+
+  .is-accent {
+    color: var(--manila-ocean-dark);
+  }
+}
+
+/* Tap-to-complete circle on task rows. */
+.manila-check {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--manila-text-faint);
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-checked {
+    color: var(--ion-color-success);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+// ── Headers ────────────────────────────────────────────────────────────────
+
+/* Content row inside an <ion-toolbar>: title on the left, actions on the right. */
+.manila-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-4);
+
+  h1 {
+    margin: 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.manila-toolbar-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Unread count on an icon button (the bell). */
+.manila-badge {
+  position: absolute;
+  top: 0.125rem;
+  left: 1.375rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--ion-toolbar-background);
+  border-radius: var(--radius-pill);
+  background: var(--manila-coral);
+  color: #ffffff;
+  font-size: var(--t-badge-size);
+  font-weight: var(--weight-semibold);
+  line-height: 1rem;
+  text-align: center;
+  box-sizing: content-box;
+}
+
+/* Action pill in a detail header ("Mark complete", "Save"), Asana style. */
+.manila-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 2.25rem;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--manila-input-border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: var(--manila-navy);
+  font: var(--t-secondary);
+  font-weight: var(--weight-medium);
+
+  &.is-done {
+    border-color: transparent;
+    background: var(--manila-success-50);
+    color: var(--ion-color-success);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.manila-detail-title {
+  margin: 0;
+  padding-left: var(--space-1);
+}
+
+/* Icon at the start of an <ion-item> (contact rows, settings rows). */
+.manila-item-icon {
+  margin-inline-end: var(--space-3);
+  color: var(--ion-color-primary);
+}
+
+/* Wrapper for an <ion-segment> under a header. */
+.manila-segment {
+  padding: var(--space-1) var(--space-4) var(--space-2);
+
+  ion-segment {
+    width: 100%;
+  }
+}
+
+/* Skeleton lines for a loading hero (title + subtitle). */
+.manila-skel-title {
+  width: 70%;
+  height: 1.75rem;
+}
+.manila-skel-line {
+  width: 40%;
+}
+
+/* White page instead of the off-white background (editors, full-height sheets). */
+ion-content.manila-surface {
+  --background: var(--manila-card);
+}
+ion-header.manila-surface ion-toolbar {
+  --background: var(--manila-card);
+}
+
+/* A title-sized text box at the top of a form or sheet ("Task name"). */
+.manila-title-input {
+  --t-input-size: var(--t-heading-size);
+  --padding-start: 0;
+  --padding-end: 0;
+  font: var(--t-heading);
+  color: var(--manila-navy);
+}
+
+/* Dark card for something live (a running timer). Rows inside read white. */
+.manila-card.manila-card--dark {
+  border-color: transparent;
+  background: var(--manila-navy);
+  color: #ffffff;
+
+  .manila-row:active {
+    background: transparent;
+  }
+}
+
+// ── Bars ───────────────────────────────────────────────────────────────────
+
+/* Horizontal split bar (billable vs non-billable, paid vs due). Fills set their own width. */
+.manila-bar {
+  display: flex;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--manila-surface-muted);
+  overflow: hidden;
+
+  &.manila-bar--thin {
+    height: 0.375rem;
+  }
+}
+
+.manila-bar__fill {
+  background: var(--ion-color-primary);
+
+  &.manila-bar__fill--muted {
+    background: var(--manila-text-faint);
+  }
+}
+
+/* Colour key under a bar. */
+.manila-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--t-caption);
+  color: var(--manila-text-muted);
+
+  .manila-legend__key {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+  }
+}
+
+/* Label-over-value pairs in a two-column grid (Issued / Due / Paid / Balance). */
+.manila-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+
+  .manila-facts__value {
+    font: var(--t-body-strong);
+    color: var(--manila-navy);
+  }
+}
+
+/* Tinted summary row at the end of a card (invoice total). */
+.manila-row.manila-row--total {
+  background: var(--manila-ocean-50);
+}
+
+/* A button that looks like a search box and opens the search screen. */
+.manila-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: calc(100% - 2 * var(--space-4));
+  min-height: var(--size-control);
+  margin: var(--space-1) var(--space-4) 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-md);
+  background: var(--manila-card);
+  color: var(--manila-text-faint);
+  font: var(--t-body);
+  text-align: left;
+}
+
+.manila-tile.manila-tile--lg {
+  width: 3rem;
+  height: 3rem;
+}
+
+.manila-card.manila-card--soft {
+  border-color: transparent;
+  background: var(--manila-ocean-50);
+}
+
+/* Mani's logo next to an "Ask Mani" action. */
+.manila-mani-icon {
+  flex: 0 0 auto;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+
+  &.manila-mani-icon--sm {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* Label above a stand-alone input box (login, settings). */
+.manila-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font: var(--t-secondary);
+  font-weight: var(--weight-medium);
+  color: var(--manila-navy-text);
+}

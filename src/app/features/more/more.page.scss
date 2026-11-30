@@ -1,63 +1,10 @@
-.profile {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem;
-}
-
-.avatar {
-  flex: 0 0 auto;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 50%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  color: #ffffff;
-  background: var(--manila-navy);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.who {
-  min-width: 0;
-}
-
-.row-icon {
-  color: var(--manila-ocean);
-  margin-inline-end: 0.875rem;
-}
-
-.row-chevron {
-  color: var(--manila-text-faint);
-}
-
-.sign-out {
-  --color: var(--manila-coral-dark);
-  color: var(--manila-coral-dark);
-
-  i-lucide {
-    margin-inline-end: 0.875rem;
-  }
-}
-
-.version {
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--manila-text-faint);
-}
+// Only the Tools grid is unique to More. Everything else is shared (src/theme/components.scss).
 
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.625rem;
-  margin: 0 1rem 1rem;
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-4);
 }
 
 .tile {
@@ -65,42 +12,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 0.25rem 0.875rem;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-1) var(--space-3);
   border: 1px solid var(--manila-border);
-  border-radius: 1rem;
-  background: #ffffff;
-  font: inherit;
+  border-radius: var(--radius-lg);
+  background: var(--manila-card);
+  color: var(--manila-navy);
+  font-weight: var(--weight-medium);
 
   &:active {
     background: var(--manila-ocean-50);
   }
 }
 
-.tile-icon {
-  width: 3rem;
-  height: 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.875rem;
-  background: var(--manila-ocean-50);
-  color: var(--manila-ocean-dark);
-}
-
-.tile-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--manila-navy);
-}
-
+/* Small arrow on tools that open on the web. */
 .tile-web {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  color: var(--manila-text-faint);
-}
-
-.links {
-  margin-top: 0.5rem;
+  top: var(--space-2);
+  right: var(--space-2);
 }

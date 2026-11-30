@@ -28,38 +28,41 @@ interface InvoiceDetail extends Invoice {
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
         <div class="manila-hero">
-          <p class="eyebrow">{{ i.displayNumber }}</p>
-          <h1>{{ money(i.total) }}</h1>
+          <span class="t-secondary t-muted">{{ i.displayNumber }}</span>
+          <h1 class="t-numeric">{{ money(i.total) }}</h1>
           <div class="manila-chip-row">
-            <span class="manila-chip" [class.overdue]="overdue()">{{ statusLabel() }}</span>
+            <span class="manila-chip" [class.manila-chip--alert]="overdue()">{{ statusLabel() }}</span>
             @if (i.client) {
               <a class="manila-chip" [routerLink]="['/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
             }
           </div>
         </div>
-        <div class="manila-card facts">
-          <div><span>Issued</span><strong>{{ date(i.issueDate) }}</strong></div>
-          <div><span>Due</span><strong>{{ i.dueDate ? date(i.dueDate) : 'On receipt' }}</strong></div>
+        <div class="manila-card manila-card--pad manila-facts">
+          <div>Issued<span class="manila-facts__value">{{ date(i.issueDate) }}</span></div>
+          <div>Due<span class="manila-facts__value">{{ i.dueDate ? date(i.dueDate) : 'On receipt' }}</span></div>
           @if (toNumber(i.amountPaid) > 0) {
-            <div><span>Paid</span><strong>{{ money(i.amountPaid) }}</strong></div>
-            <div><span>Balance</span><strong>{{ money(toNumber(i.total) - toNumber(i.amountPaid)) }}</strong></div>
+            <div>Paid<span class="manila-facts__value">{{ money(i.amountPaid) }}</span></div>
+            <div>Balance<span class="manila-facts__value">{{ money(toNumber(i.total) - toNumber(i.amountPaid)) }}</span></div>
           }
         </div>
         @if (i.lineItems?.length) {
-          <div class="manila-section-label">Items</div>
+          <div class="manila-section-head">Items</div>
           <div class="manila-card">
             @for (l of i.lineItems; track l.id) {
-              <div class="line">
-                <span class="line-text">{{ l.description }}<small>{{ toNumber(l.quantity) }} × {{ money(l.unitPrice) }}</small></span>
-                <strong>{{ money(l.amount) }}</strong>
+              <div class="manila-row">
+                <span class="manila-row__text">
+                  <span class="t-body">{{ l.description }}</span>
+                  <span class="manila-row__sub">{{ toNumber(l.quantity) }} × {{ money(l.unitPrice) }}</span>
+                </span>
+                <span class="manila-row__value">{{ money(l.amount) }}</span>
               </div>
             }
-            <div class="line total"><span>Total</span><strong>{{ money(i.total) }}</strong></div>
+            <div class="manila-row manila-row--total"><span class="manila-row__text manila-row__title">Total</span><span class="manila-row__value">{{ money(i.total) }}</span></div>
           </div>
         }
         @if (i.notes) {
-          <div class="manila-section-label">Notes</div>
-          <div class="manila-card notes">{{ i.notes }}</div>
+          <div class="manila-section-head">Notes</div>
+          <div class="manila-card manila-card--pad t-body t-pre">{{ i.notes }}</div>
         }
       } @else if (error()) {
         <div class="manila-state"><p>{{ error() }}</p></div>
@@ -68,61 +71,6 @@ interface InvoiceDetail extends Invoice {
       }
     </ion-content>
   `,
-  styles: [
-    `
-      .eyebrow {
-        margin: 0 !important;
-        font-weight: 600;
-        color: var(--manila-text-muted);
-      }
-      .overdue {
-        background: var(--manila-coral-50) !important;
-        color: var(--manila-coral-dark) !important;
-      }
-      .facts {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
-        padding: 1rem;
-      }
-      .facts div {
-        display: flex;
-        flex-direction: column;
-      }
-      .facts span {
-        font-size: 0.8125rem;
-        color: var(--manila-text-muted);
-      }
-      .facts strong {
-        color: var(--manila-navy);
-      }
-      .line {
-        display: flex;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--manila-border);
-      }
-      .line:last-child {
-        border-bottom: 0;
-      }
-      .line-text {
-        display: flex;
-        flex-direction: column;
-        color: var(--manila-navy-text);
-      }
-      .line-text small {
-        color: var(--manila-text-muted);
-      }
-      .total {
-        background: var(--manila-ocean-50);
-      }
-      .notes {
-        padding: 1rem;
-        white-space: pre-wrap;
-      }
-    `,
-  ],
 })
 export class InvoiceDetailPage {
   private readonly api = inject(ApiService);

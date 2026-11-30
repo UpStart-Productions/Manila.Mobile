@@ -20,12 +20,12 @@ import { AccountsService } from '../../core/accounts.service';
 import { ProjectsService } from '../../core/projects.service';
 import { Account, Project } from '../../core/models';
 import { apiErrorMessage, tileStyle } from '../../shared/initials';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 @Component({
   selector: 'app-account-detail',
   templateUrl: 'account-detail.page.html',
-  styleUrls: ['account-detail.page.scss'],
-  imports: [
+  imports: [SkeletonListComponent, 
     RouterLink,
     LucideAngularModule,
     DetailHeaderComponent,

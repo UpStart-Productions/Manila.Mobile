@@ -14,10 +14,10 @@
             <i-lucide name="building-2" [size]="14"></i-lucide>{{ p.client.name }}
           </a>
         }
-        <span class="manila-chip muted">{{ p.isActive ? (p.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}</span>
+        <span class="manila-chip manila-chip--muted">{{ p.isActive ? (p.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}</span>
       </div>
       @if (p.description) {
-        <p class="description">{{ p.description }}</p>
+        <p class="t-body t-pre">{{ p.description }}</p>
       }
     </div>
 
@@ -28,19 +28,15 @@
         <p>Turn on Tasks for it in Manila on the web to track work here.</p>
       </div>
     } @else if (tasksLoading()) {
-      <div class="manila-card" aria-busy="true">
-        @for (row of [1, 2, 3]; track row) {
-          <div class="manila-skeleton-row"><ion-skeleton-text [animated]="true" style="width: 65%"></ion-skeleton-text></div>
-        }
-      </div>
+      <app-skeleton-list [rows]="3" lead="circle" [twoLines]="false"></app-skeleton-list>
     } @else if (tasksError()) {
       <div class="manila-state"><p>{{ tasksError() }}</p></div>
     } @else {
       @for (group of sectionGroups(); track group.id) {
-        <div class="manila-section-label section-head">
-          <span>{{ group.name }} <span class="count-badge">{{ group.tasks.length }}</span></span>
+        <div class="manila-section-head">
+          {{ group.name }} <span class="count-badge">{{ group.tasks.length }}</span>
           @if (canEdit()) {
-            <button type="button" class="add-in" (click)="addTask(group.id)" [attr.aria-label]="'Add a task to ' + group.name"><i-lucide name="plus" [size]="16"></i-lucide></button>
+            <button type="button" class="manila-icon-btn manila-section-action" (click)="addTask(group.id)" [attr.aria-label]="'Add a task to ' + group.name"><i-lucide name="plus" [size]="20"></i-lucide></button>
           }
         </div>
         @if (group.tasks.length) {
@@ -52,17 +48,17 @@
             </ion-list>
           </div>
         } @else {
-          <p class="inline-note">Nothing here.</p>
+          <p class="manila-note">Nothing here.</p>
         }
       } @empty {
-        <p class="inline-note">No open tasks. Nice work.</p>
+        <p class="manila-note">No open tasks. Nice work.</p>
       }
 
       @if (doneTasks().length) {
-        <button type="button" class="manila-section-label done-toggle" (click)="showDone.set(!showDone())">
+        <div class="manila-section-head">
           Completed <span class="count-badge">{{ doneTasks().length }}</span>
-          <span class="toggle-text">{{ showDone() ? 'Hide' : 'Show' }}</span>
-        </button>
+          <ion-button fill="clear" size="small" class="manila-section-action" (click)="showDone.set(!showDone())">{{ showDone() ? 'Hide' : 'Show' }}</ion-button>
+        </div>
         @if (showDone()) {
           <div class="manila-card">
             <ion-list>
@@ -82,8 +78,8 @@
     </div>
   } @else {
     <div class="manila-hero">
-      <ion-skeleton-text [animated]="true" style="width: 70%; height: 1.75rem"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" style="width: 40%"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" class="manila-skel-title"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" class="manila-skel-line"></ion-skeleton-text>
     </div>
   }
   @if (project()?.inTaskManager && canEdit()) {

@@ -7,6 +7,7 @@ import {
   IonRefresherContent,
   IonList,
   IonSkeletonText,
+  IonButton,
   RefresherCustomEvent,
   ToastController,
 } from '@ionic/angular/standalone';
@@ -21,13 +22,13 @@ import { Project, Task, TmProject } from '../../core/models';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { apiErrorMessage } from '../../shared/initials';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 /** Reached from Projects (/projects/:id) or from an account (/accounts/:accountId/projects/:id). */
 @Component({
   selector: 'app-project-detail',
   templateUrl: 'project-detail.page.html',
-  styleUrls: ['project-detail.page.scss'],
-  imports: [
+  imports: [SkeletonListComponent, 
     RouterLink,
     LucideAngularModule,
     TaskRowComponent,
@@ -37,6 +38,7 @@ import { apiErrorMessage } from '../../shared/initials';
     IonRefresherContent,
     IonList,
     IonSkeletonText,
+    IonButton,
   ],
 })
 export class ProjectDetailPage {

@@ -3,64 +3,64 @@
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  <button type="button" class="home-search" (click)="overlays.openSearch()">
+  <button type="button" class="manila-search-trigger" (click)="overlays.openSearch()">
     <i-lucide name="search" [size]="20"></i-lucide>
     <span>Search or ask Mani</span>
   </button>
 
-  <div class="hello">
-    <h2>{{ greeting() }}</h2>
+  <div class="manila-hero hello">
+    <h1>{{ greeting() }}</h1>
     <p>{{ dateLine }}</p>
   </div>
 
   @if (timer.running(); as r) {
-    <div class="timer-card">
-      <div class="timer-info">
-        <span class="timer-label"><span class="live-dot"></span>Timer running</span>
-        <span class="timer-project">{{ r.project?.name || r.client?.name || 'No project' }}</span>
-        @if (r.description) {
-          <span class="timer-desc">{{ r.description }}</span>
-        }
-      </div>
-      <div class="timer-right">
-        <span class="timer-clock">{{ elapsed() }}</span>
-        <button type="button" class="stop" (click)="stopTimer()" aria-label="Stop timer"><i-lucide name="square" [size]="16"></i-lucide></button>
+    <div class="manila-card manila-card--dark">
+      <div class="manila-row">
+        <span class="manila-row__text">
+          <span class="t-caption"><span class="manila-dot manila-dot--live"></span> Timer running</span>
+          <span class="t-body-strong t-ellipsis">{{ r.project?.name || r.client?.name || 'No project' }}</span>
+          @if (r.description) {
+            <span class="t-secondary t-ellipsis">{{ r.description }}</span>
+          }
+        </span>
+        <span class="t-heading t-numeric">{{ elapsed() }}</span>
+        <button type="button" class="manila-icon-btn manila-icon-btn--danger" (click)="stopTimer()" aria-label="Stop timer"><i-lucide name="square" [size]="16"></i-lucide></button>
       </div>
     </div>
   }
 
-  <div class="stats">
-    <a class="stat" routerLink="/tabs/tasks">
-      <span class="stat-num" [class.alert]="overdueCount() > 0">{{ tasksLoaded() ? overdueCount() : '–' }}</span>
-      <span class="stat-label">Overdue</span>
+  <div class="manila-stats">
+    <a class="manila-stat" routerLink="/tabs/tasks">
+      <span class="manila-stat__value" [class.t-danger]="overdueCount() > 0">{{ tasksLoaded() ? overdueCount() : '–' }}</span>
+      Overdue
     </a>
-    <a class="stat" routerLink="/tabs/tasks">
-      <span class="stat-num">{{ tasksLoaded() ? weekCount() : '–' }}</span>
-      <span class="stat-label">Due this week</span>
+    <a class="manila-stat" routerLink="/tabs/tasks">
+      <span class="manila-stat__value">{{ tasksLoaded() ? weekCount() : '–' }}</span>
+      Due this week
     </a>
-    <a class="stat" routerLink="/tools/inbox">
-      <span class="stat-num" [class.alert]="(inboxCount() ?? 0) > 0">{{ inboxCount() ?? '–' }}</span>
-      <span class="stat-label">To file</span>
+    <a class="manila-stat" routerLink="/tools/inbox">
+      <span class="manila-stat__value" [class.t-danger]="(inboxCount() ?? 0) > 0">{{ inboxCount() ?? '–' }}</span>
+      To file
     </a>
   </div>
 
-  <div class="manila-section-label">Quick add</div>
+  <div class="manila-section-head">Quick add</div>
   <div class="quick-grid">
     @if (!timer.isRunning()) {
-      <button type="button" class="quick" (click)="startTimer()"><i-lucide name="play" [size]="20"></i-lucide>Start timer</button>
+      <button type="button" class="quick t-caption" (click)="startTimer()"><i-lucide name="play" [size]="20"></i-lucide>Start timer</button>
     } @else {
-      <button type="button" class="quick" (click)="stopTimer()"><i-lucide name="square" [size]="20"></i-lucide>Stop timer</button>
+      <button type="button" class="quick t-caption" (click)="stopTimer()"><i-lucide name="square" [size]="20"></i-lucide>Stop timer</button>
     }
-    <button type="button" class="quick" (click)="snapReceipt()"><i-lucide name="camera" [size]="20"></i-lucide>Snap receipt</button>
-    <button type="button" class="quick" (click)="addTask()"><i-lucide name="square-pen" [size]="20"></i-lucide>New task</button>
-    <button type="button" class="quick" (click)="overlays.openMani('Home')"><i-lucide name="sparkles" [size]="20"></i-lucide>Ask Mani</button>
+    <button type="button" class="quick t-caption" (click)="snapReceipt()"><i-lucide name="camera" [size]="20"></i-lucide>Snap receipt</button>
+    <button type="button" class="quick t-caption" (click)="addTask()"><i-lucide name="square-pen" [size]="20"></i-lucide>New task</button>
+    <button type="button" class="quick t-caption" (click)="overlays.openMani('Home')"><i-lucide name="sparkles" [size]="20"></i-lucide>Ask Mani</button>
   </div>
 
-  <div class="manila-section-label">
+  <div class="manila-section-head">
     Due today and overdue @if (tasksLoaded()) {<span class="count-badge" [class.is-alert]="overdueCount() > 0">{{ dueNow().length }}</span>}
   </div>
   @if (tasksLoaded() && !dueNow().length) {
-    <p class="all-clear">Nothing due today. Nice.</p>
+    <p class="manila-note">Nothing due today. Nice.</p>
   } @else if (dueNow().length) {
     <div class="manila-card">
       <ion-list>

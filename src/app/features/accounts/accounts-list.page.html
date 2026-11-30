@@ -1,9 +1,9 @@
 <app-detail-header backHref="/tabs/more" title="Accounts"></app-detail-header>
 
 <ion-content class="manila-list-content">
-  <div class="page-search">
+  <div>
       <ion-searchbar
-        class="manila-search"
+        
         placeholder="Search accounts"
         [debounce]="150"
         (ionInput)="query.set($any($event).detail.value ?? '')"
@@ -15,17 +15,7 @@
   </ion-refresher>
 
   @if (loading()) {
-    <div class="manila-card" aria-busy="true">
-      @for (row of skeletonRows; track row) {
-        <div class="manila-skeleton-row">
-          <ion-skeleton-text [animated]="true" style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem"></ion-skeleton-text>
-          <div style="flex: 1">
-            <ion-skeleton-text [animated]="true" style="width: 60%"></ion-skeleton-text>
-            <ion-skeleton-text [animated]="true" style="width: 35%"></ion-skeleton-text>
-          </div>
-        </div>
-      }
-    </div>
+    <app-skeleton-list [rows]="6"></app-skeleton-list>
   } @else if (error()) {
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
@@ -40,21 +30,20 @@
     </div>
   } @else {
     @for (group of groups(); track group.label) {
-      <div class="manila-section-label">
+      <div class="manila-section-head">
         {{ group.label }} <span class="count-badge">{{ group.items.length }}</span>
       </div>
       <div class="manila-card">
         <ion-list lines="full">
           @for (account of group.items; track account.id) {
-            <ion-item button [detail]="false" [routerLink]="['/accounts', account.id]">
+            <ion-item button detail [routerLink]="['/accounts', account.id]">
               <span class="manila-tile" slot="start">{{ initials(account.name) }}</span>
               <ion-label>
-                <p class="manila-row-title">{{ account.name }}</p>
+                <p class="manila-row__title">{{ account.name }}</p>
                 @if (subtitle(account); as sub) {
-                  <p class="manila-row-sub">{{ sub }}</p>
+                  <p class="manila-row__sub">{{ sub }}</p>
                 }
               </ion-label>
-              <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
             </ion-item>
           }
         </ion-list>

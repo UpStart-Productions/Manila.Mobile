@@ -28,7 +28,7 @@ interface Row {
   template: `
     <app-detail-header backHref="/tabs/time" title="Time reports" [menu]="menu"></app-detail-header>
     <ion-content class="manila-list-content">
-      <div class="seg">
+      <div class="manila-segment">
         <ion-segment [value]="range()" (ionChange)="setRange($any($event).detail.value)" [scrollable]="true">
           <ion-segment-button value="week"><ion-label>This week</ion-label></ion-segment-button>
           <ion-segment-button value="lastweek"><ion-label>Last week</ion-label></ion-segment-button>
@@ -36,33 +36,35 @@ interface Row {
           <ion-segment-button value="lastmonth"><ion-label>Last month</ion-label></ion-segment-button>
         </ion-segment>
       </div>
-      <p class="range-label">{{ rangeLabel() }}</p>
+      <p class="manila-note">{{ rangeLabel() }}</p>
 
       @if (error()) {
         <div class="manila-state"><p>{{ error() }}</p></div>
       } @else {
-        <div class="totals">
-          <div class="big">
-            <span class="num">{{ loading() ? '–' : fmt(total()) }}</span>
-            <span class="lbl">Total hours</span>
+        <div class="manila-stats">
+          <div class="manila-stat manila-stat--dark">
+            <span class="manila-stat__value">{{ loading() ? '–' : fmt(total()) }}</span>
+            Total hours
           </div>
-          <div>
-            <span class="num">{{ loading() ? '–' : fmt(billable()) }}</span>
-            <span class="lbl">Billable</span>
+          <div class="manila-stat">
+            <span class="manila-stat__value">{{ loading() ? '–' : fmt(billable()) }}</span>
+            Billable
           </div>
-          <div>
-            <span class="num">{{ loading() ? '–' : fmt(total() - billable()) }}</span>
-            <span class="lbl">Non-billable</span>
+          <div class="manila-stat">
+            <span class="manila-stat__value">{{ loading() ? '–' : fmt(total() - billable()) }}</span>
+            Non-billable
           </div>
         </div>
         @if (total() > 0) {
-          <div class="split" [attr.aria-label]="billablePct() + '% billable'">
-            <span class="split-b" [style.width.%]="billablePct()"></span>
+          <div class="manila-page-pad split">
+            <div class="manila-bar" [attr.aria-label]="billablePct() + '% billable'">
+              <span class="manila-bar__fill" [style.width.%]="billablePct()"></span>
+            </div>
+            <p class="t-caption t-muted">{{ billablePct() }}% billable · {{ fmt(dailyAverage()) }} per day worked</p>
           </div>
-          <p class="split-note">{{ billablePct() }}% billable · {{ fmt(dailyAverage()) }} per day worked</p>
         }
 
-        <div class="seg small">
+        <div class="manila-segment">
           <ion-segment [value]="groupBy()" (ionChange)="groupBy.set($any($event).detail.value)">
             <ion-segment-button value="account"><ion-label>Accounts</ion-label></ion-segment-button>
             <ion-segment-button value="project"><ion-label>Projects</ion-label></ion-segment-button>
@@ -75,154 +77,46 @@ interface Row {
         } @else {
           <div class="manila-card">
             @for (r of rows(); track r.key) {
-              <div class="row">
-                <div class="row-top">
-                  <span class="row-text">
-                    <span class="row-label">{{ r.label }}</span>
-                    @if (r.sub) { <span class="row-sub">{{ r.sub }}</span> }
+              <div class="manila-row report-row">
+                <div class="manila-row">
+                  <span class="manila-row__text">
+                    <span class="manila-row__title">{{ r.label }}</span>
+                    @if (r.sub) { <span class="manila-row__sub">{{ r.sub }}</span> }
                   </span>
-                  <span class="row-hours">{{ fmt(r.minutes) }}</span>
+                  <span class="manila-row__value">{{ fmt(r.minutes) }}</span>
                 </div>
-                <div class="bar"><span class="bar-b" [style.width.%]="pct(r.billable)"></span><span class="bar-n" [style.width.%]="pct(r.minutes - r.billable)"></span></div>
+                <div class="manila-bar manila-bar--thin">
+                  <span class="manila-bar__fill" [style.width.%]="pct(r.billable)"></span>
+                  <span class="manila-bar__fill manila-bar__fill--muted" [style.width.%]="pct(r.minutes - r.billable)"></span>
+                </div>
               </div>
             }
           </div>
-          <p class="legend"><span class="key b"></span>Billable <span class="key n"></span>Non-billable</p>
+          <div class="manila-page-pad manila-legend">
+            <span class="manila-legend__key manila-bar__fill"></span>Billable
+            <span class="manila-legend__key manila-bar__fill manila-bar__fill--muted"></span>Non-billable
+          </div>
         }
       }
     </ion-content>
   `,
   styles: [
     `
-      .seg {
-        padding: 0.25rem 1rem 0;
+      /* Each report row stacks the label line over its bar. */
+      .report-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
       }
-      .seg.small {
-        padding-top: 1.25rem;
-        padding-bottom: 0.5rem;
+      .report-row > .manila-row {
+        padding: 0;
+        border: 0;
       }
-      .range-label {
-        margin: 0.5rem 1.25rem 0;
-        font-size: 0.875rem;
-        color: var(--manila-text-muted);
+      .split p {
+        margin: var(--space-1) 0 0;
       }
-      .totals {
-        display: grid;
+      .manila-stats {
         grid-template-columns: 1.3fr 1fr 1fr;
-        gap: 0.5rem;
-        margin: 0.75rem 1rem 0;
-      }
-      .totals div {
-        display: flex;
-        flex-direction: column;
-        padding: 0.75rem;
-        border-radius: 1rem;
-        background: #ffffff;
-        border: 1px solid var(--manila-border);
-      }
-      .totals .big {
-        background: var(--manila-navy);
-        border-color: transparent;
-        color: #ffffff;
-      }
-      .num {
-        font-size: 1.375rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        color: var(--manila-navy);
-      }
-      .big .num,
-      .big .lbl {
-        color: #ffffff;
-      }
-      .lbl {
-        font-size: 0.75rem;
-        color: var(--manila-text-muted);
-      }
-      .split {
-        display: flex;
-        height: 0.5rem;
-        margin: 0.875rem 1rem 0;
-        border-radius: 999px;
-        background: #dfe7ee;
-        overflow: hidden;
-      }
-      .split-b {
-        background: var(--manila-ocean);
-      }
-      .split-note {
-        margin: 0.375rem 1.25rem 0;
-        font-size: 0.8125rem;
-        color: var(--manila-text-muted);
-      }
-      .row {
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--manila-border);
-      }
-      .row:last-child {
-        border-bottom: 0;
-      }
-      .row-top {
-        display: flex;
-        justify-content: space-between;
-        gap: 0.75rem;
-      }
-      .row-text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
-      .row-label {
-        font-weight: 600;
-        color: var(--manila-navy);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .row-sub {
-        font-size: 0.8125rem;
-        color: var(--manila-text-muted);
-      }
-      .row-hours {
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        color: var(--manila-navy);
-      }
-      .bar {
-        display: flex;
-        height: 0.375rem;
-        margin-top: 0.5rem;
-        border-radius: 999px;
-        background: #eef2f5;
-        overflow: hidden;
-      }
-      .bar-b {
-        background: var(--manila-ocean);
-      }
-      .bar-n {
-        background: #b9c7d3;
-      }
-      .legend {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        margin: 0 1.25rem;
-        font-size: 0.75rem;
-        color: var(--manila-text-muted);
-      }
-      .key {
-        display: inline-block;
-        width: 0.625rem;
-        height: 0.625rem;
-        border-radius: 0.125rem;
-        margin-left: 0.5rem;
-      }
-      .key.b {
-        background: var(--manila-ocean);
-        margin-left: 0;
-      }
-      .key.n {
-        background: #b9c7d3;
       }
     `,
   ],

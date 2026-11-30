@@ -27,7 +27,6 @@ type View = 'invoices' | 'expenses';
 @Component({
   selector: 'app-money',
   templateUrl: 'money.page.html',
-  styleUrls: ['money.page.scss'],
   imports: [RouterLink, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel],
 })
 export class MoneyPage implements ViewWillEnter {

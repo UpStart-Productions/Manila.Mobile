@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { App } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { AuthService } from './core/auth.service';
@@ -20,6 +21,11 @@ export class AppComponent implements OnInit {
     // Whenever someone is signed in (launch or fresh login), make sure the phone is set up for push.
     effect(() => {
       if (this.authService.state() === 'authenticated') void this.push.start();
+    });
+    // Only if the server doesn't have this phone yet (an earlier try failed, e.g. offline):
+    // try again when the app comes back to the front instead of waiting for a relaunch.
+    void App.addListener('resume', async () => {
+      if (this.authService.state() === 'authenticated' && !(await this.push.isRegistered())) void this.push.start();
     });
   }
 

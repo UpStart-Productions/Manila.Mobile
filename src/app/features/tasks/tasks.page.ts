@@ -8,7 +8,6 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonList,
-  IonSkeletonText,
   RefresherCustomEvent,
   ToastController,
   ViewWillEnter,
@@ -22,6 +21,7 @@ import { Router } from '@angular/router';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { apiErrorMessage } from '../../shared/initials';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
   { key: 'overdue', label: 'Overdue' },
@@ -34,16 +34,6 @@ const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
 @Component({
   selector: 'app-tasks',
   templateUrl: 'tasks.page.html',
-  styles: [
-    `
-      .segment-toolbar {
-        padding: 0.25rem 1rem 0.5rem;
-      }
-      ion-segment {
-        width: 100%;
-      }
-    `,
-  ],
   imports: [
     LucideAngularModule,
     TaskRowComponent,
@@ -55,7 +45,7 @@ const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
     IonRefresher,
     IonRefresherContent,
     IonList,
-    IonSkeletonText,
+    SkeletonListComponent,
   ],
 })
 export class TasksPage implements ViewWillEnter {

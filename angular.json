@@ -35,9 +35,19 @@
                 "output": "assets"
               }
             ],
-            "styles": ["node_modules/@fontsource-variable/inter/index.css", "src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
+              "node_modules/quill/dist/quill.core.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
             "scripts": [],
-            "browser": "src/main.ts"
+            "browser": "src/main.ts",
+            "allowedCommonJsDependencies": [
+              "eventemitter3",
+              "lodash-es",
+              "quill-delta"
+            ]
           },
           "configurations": {
             "production": {
@@ -109,7 +119,12 @@
                 "output": "assets"
               }
             ],
-            "styles": ["node_modules/@fontsource-variable/inter/index.css", "src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
+              "node_modules/quill/dist/quill.core.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
             "scripts": []
           },
           "configurations": {
@@ -122,14 +137,19 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         }
       }
     }
   },
   "cli": {
-    "schematicCollections": ["@ionic/angular-toolkit"]
+    "schematicCollections": [
+      "@ionic/angular-toolkit"
+    ]
   },
   "schematics": {
     "@ionic/angular-toolkit:component": {

@@ -3,18 +3,18 @@
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  <div class="summary">
-    <button type="button" class="sum" [class.active]="view() === 'invoices'" (click)="view.set('invoices')">
-      <span class="sum-num">{{ loaded() ? money(owed()) : '–' }}</span>
-      <span class="sum-label">Owed to you@if (overdue().length) { · <span class="alert">{{ overdue().length }} overdue</span>}</span>
+  <div class="manila-stats">
+    <button type="button" class="manila-stat" [class.is-selected]="view() === 'invoices'" (click)="view.set('invoices')">
+      <span class="manila-stat__value">{{ loaded() ? money(owed()) : '–' }}</span>
+      <span>Owed to you@if (overdue().length) { · <span class="t-danger">{{ overdue().length }} overdue</span>}</span>
     </button>
-    <button type="button" class="sum" [class.active]="view() === 'expenses'" (click)="view.set('expenses')">
-      <span class="sum-num">{{ loaded() ? money(monthSpent()) : '–' }}</span>
-      <span class="sum-label">You spent this month</span>
+    <button type="button" class="manila-stat" [class.is-selected]="view() === 'expenses'" (click)="view.set('expenses')">
+      <span class="manila-stat__value">{{ loaded() ? money(monthSpent()) : '–' }}</span>
+      <span>You spent this month</span>
     </button>
   </div>
 
-  <div class="seg">
+  <div class="manila-segment">
     <ion-segment [value]="view()" (ionChange)="view.set($any($event).detail.value)">
       <ion-segment-button value="invoices"><ion-label>Invoices</ion-label></ion-segment-button>
       <ion-segment-button value="expenses"><ion-label>Expenses</ion-label></ion-segment-button>
@@ -37,15 +37,15 @@
         { label: 'Recently paid', items: paid() },
       ]; track group.label) {
         @if (group.items.length) {
-          <div class="manila-section-label">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
+          <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
           <div class="manila-card">
             @for (i of group.items; track i.id) {
-              <a class="row" [routerLink]="['/invoices', i.id]">
-                <span class="row-text">
-                  <span class="row-title">{{ i.client?.name || 'No account' }}</span>
-                  <span class="row-sub" [class.alert]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
+              <a class="manila-row" [routerLink]="['/invoices', i.id]">
+                <span class="manila-row__text">
+                  <span class="manila-row__title">{{ i.client?.name || 'No account' }}</span>
+                  <span class="manila-row__sub" [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
                 </span>
-                <span class="row-amount">{{ money(i.total) }}</span>
+                <span class="manila-row__value">{{ money(i.total) }}</span>
               </a>
             }
           </div>
@@ -53,26 +53,28 @@
       }
     }
   } @else {
-    <button type="button" class="snap" (click)="snap()">
-      <i-lucide name="camera" [size]="22"></i-lucide>
-      <span><strong>Snap a receipt</strong><small>Take a photo, add the amount, done.</small></span>
-    </button>
+    <div class="manila-page-pad">
+      <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="snap()">
+        <i-lucide name="camera" [size]="20"></i-lucide>Snap a receipt
+      </button>
+    </div>
+    <p class="manila-note">Take a photo, add the amount, done.</p>
     @if (expensesError()) {
       <div class="manila-state"><p>{{ expensesError() }}</p></div>
     } @else if (loaded() && !expenses().length) {
-      <p class="empty">No expenses this month.</p>
+      <p class="manila-note">No expenses this month.</p>
     }
     @for (day of expenseDays(); track day.label) {
-      <div class="manila-section-label">{{ day.label }}</div>
+      <div class="manila-section-head">{{ day.label }}</div>
       <div class="manila-card">
         @for (e of day.items; track e.id) {
-          <div class="row">
-            <span class="row-icon" [class.has-receipt]="e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
-            <span class="row-text">
-              <span class="row-title">{{ e.description }}</span>
-              <span class="row-sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
+          <div class="manila-row">
+            <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
+            <span class="manila-row__text">
+              <span class="manila-row__title">{{ e.description }}</span>
+              <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
             </span>
-            <span class="row-amount">{{ money(e.amount) }}</span>
+            <span class="manila-row__value">{{ money(e.amount) }}</span>
           </div>
         }
       </div>

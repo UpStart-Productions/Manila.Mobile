@@ -55,9 +55,17 @@ import {
   SquarePen,
   Check,
   ChevronLeft,
+  Keyboard,
+  List,
+  ListOrdered,
+  Link,
+  AtSign,
+  ArrowUp,
+  Type,
 } from 'lucide-angular';
 
 import { routes } from './app/app.routes';
+
 import { AppComponent } from './app/app.component';
 import { authInterceptor } from './app/core/auth.interceptor';
 
@@ -119,6 +127,13 @@ bootstrapApplication(AppComponent, {
         SquarePen,
         Check,
         ChevronLeft,
+        Keyboard,
+        List,
+        ListOrdered,
+        Link,
+        AtSign,
+        ArrowUp,
+        Type,
       }),
     ),
   ],

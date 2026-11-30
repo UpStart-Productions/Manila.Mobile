@@ -57,21 +57,23 @@ function isoDay(offsetDays: number): string {
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="add-content">
-      <ion-textarea
-        #nameInput
-        class="name"
-        placeholder="Task name"
-        [autoGrow]="true"
-        [rows]="1"
-        [(ngModel)]="name"
-        enterkeyhint="done"
-        (keydown.enter)="$event.preventDefault(); save()"
-      ></ion-textarea>
+    <ion-content>
+      <div class="manila-hero">
+        <ion-textarea
+          #nameInput
+          class="manila-title-input"
+          placeholder="Task name"
+          [autoGrow]="true"
+          [rows]="1"
+          [(ngModel)]="name"
+          enterkeyhint="done"
+          (keydown.enter)="$event.preventDefault(); save()"
+        ></ion-textarea>
+      </div>
 
-      <div class="manila-card form">
-        <div class="field">
-          <span>Project</span>
+      <div class="manila-card manila-form">
+        <div class="manila-field">
+          <span class="manila-field__label">Project</span>
           <ion-select interface="action-sheet" placeholder="Choose a project" [(ngModel)]="projectId" (ionChange)="onProject()">
             @for (p of projects(); track p.id) {
               <ion-select-option [value]="p.id">{{ p.name }}{{ p.client ? ' · ' + p.client.name : '' }}</ion-select-option>
@@ -79,8 +81,8 @@ function isoDay(offsetDays: number): string {
           </ion-select>
         </div>
         @if (sections().length) {
-          <div class="field">
-            <span>Section</span>
+          <div class="manila-field">
+            <span class="manila-field__label">Section</span>
             <ion-select interface="action-sheet" placeholder="None" [(ngModel)]="sectionId">
               <ion-select-option value="">None</ion-select-option>
               @for (s of sections(); track s.id) {
@@ -89,88 +91,24 @@ function isoDay(offsetDays: number): string {
             </ion-select>
           </div>
         }
-        <div class="field">
-          <span>Due</span>
-          <div class="chips">
+        <div class="manila-field">
+          <span class="manila-field__label">Due</span>
+          <div class="manila-chip-row">
             @for (c of dueChips; track c.key) {
-              <button type="button" class="chip" [class.on]="due === c.key" (click)="due = c.key">{{ c.label }}</button>
+              <button type="button" class="manila-chip manila-chip--outline" [class.manila-chip--selected]="due === c.key" (click)="due = c.key">{{ c.label }}</button>
             }
           </div>
           @if (due === 'pick') {
             <ion-datetime presentation="date" [firstDayOfWeek]="1" [value]="picked" (ionChange)="picked = $any($event).detail.value"></ion-datetime>
           }
         </div>
-        <div class="field row"><span>Assign to me</span><ion-toggle [(ngModel)]="assignToMe"></ion-toggle></div>
+        <div class="manila-field manila-field--row"><span class="manila-field__label">Assign to me</span><ion-toggle [(ngModel)]="assignToMe"></ion-toggle></div>
       </div>
       @if (error()) {
-        <p class="error">{{ error() }}</p>
+        <p class="manila-error">{{ error() }}</p>
       }
     </ion-content>
   `,
-  styles: [
-    `
-      .add-content {
-        --background: var(--manila-page);
-      }
-      .name {
-        margin: 0.75rem 0;
-        padding: 0 1.25rem;
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: var(--manila-navy);
-      }
-      .form {
-        padding: 0.25rem 1rem;
-      }
-      .field {
-        padding: 0.625rem 0;
-        border-bottom: 1px solid var(--manila-border);
-      }
-      .field:last-child {
-        border-bottom: 0;
-      }
-      .field > span {
-        display: block;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--manila-text-muted);
-      }
-      .field.row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .field.row > span {
-        font-size: 1rem;
-        font-weight: 500;
-        color: var(--manila-navy-text);
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.375rem;
-        margin-top: 0.5rem;
-      }
-      .chip {
-        padding: 0.375rem 0.75rem;
-        border: 1px solid var(--manila-border);
-        border-radius: 999px;
-        background: #ffffff;
-        color: var(--manila-navy-text);
-        font: inherit;
-        font-size: 0.875rem;
-      }
-      .chip.on {
-        border-color: var(--manila-ocean);
-        background: var(--manila-ocean);
-        color: #ffffff;
-      }
-      .error {
-        margin: 0.5rem 1.25rem;
-        color: var(--manila-coral-dark);
-      }
-    `,
-  ],
 })
 export class TaskAddSheet implements OnInit, AfterViewInit {
   @Input() projectId = '';

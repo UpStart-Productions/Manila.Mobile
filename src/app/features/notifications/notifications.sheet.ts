@@ -34,7 +34,7 @@ import { AppNotification } from '../../core/models';
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="sheet-content">
+    <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
       @if (loading()) {
         <div class="manila-state"><p>Loading…</p></div>
@@ -49,14 +49,14 @@ import { AppNotification } from '../../core/models';
       } @else {
         <div class="manila-card list">
           @for (n of items(); track n.id) {
-            <button type="button" class="note" [class.unread]="!n.readAt" (click)="read(n)">
-              <span class="dot" aria-hidden="true"></span>
-              <span class="text">
-                <span class="title">{{ n.title }}</span>
+            <button type="button" class="manila-row note" (click)="read(n)">
+              <span class="manila-dot" [class.is-read]="n.readAt" aria-hidden="true"></span>
+              <span class="manila-row__text">
+                <span [class]="n.readAt ? 't-body' : 't-body-strong'">{{ n.title }}</span>
                 @if (n.body) {
-                  <span class="body">{{ n.body }}</span>
+                  <span class="t-secondary t-muted">{{ n.body }}</span>
                 }
-                <span class="when">{{ when(n.createdAt) }}</span>
+                <span class="t-caption t-faint">{{ when(n.createdAt) }}</span>
               </span>
             </button>
           }
@@ -66,58 +66,19 @@ import { AppNotification } from '../../core/models';
   `,
   styles: [
     `
-      .sheet-content {
-        --background: var(--manila-page);
-      }
       .list {
-        margin-top: 0.75rem;
+        margin-top: var(--space-3);
       }
+      /* Dot lines up with the title; read notes keep the space without the dot. */
       .note {
-        display: flex;
-        gap: 0.75rem;
-        width: 100%;
-        padding: 0.875rem 1rem;
-        border: 0;
-        border-bottom: 1px solid var(--manila-border);
-        background: transparent;
-        font: inherit;
-        text-align: left;
-        color: inherit;
+        align-items: flex-start;
       }
-      .note:last-child {
-        border-bottom: 0;
-      }
-      .dot {
-        flex: 0 0 auto;
-        width: 0.5rem;
-        height: 0.5rem;
-        margin-top: 0.4rem;
-        border-radius: 50%;
-        background: transparent;
-      }
-      .unread .dot {
+      .manila-dot {
+        margin-top: var(--space-2);
         background: var(--manila-coral);
       }
-      .text {
-        display: flex;
-        flex-direction: column;
-        gap: 0.125rem;
-        min-width: 0;
-      }
-      .title {
-        color: var(--manila-navy);
-        font-weight: 500;
-      }
-      .unread .title {
-        font-weight: 700;
-      }
-      .body {
-        font-size: 0.875rem;
-        color: var(--manila-text-muted);
-      }
-      .when {
-        font-size: 0.75rem;
-        color: var(--manila-text-faint);
+      .manila-dot.is-read {
+        visibility: hidden;
       }
     `,
   ],

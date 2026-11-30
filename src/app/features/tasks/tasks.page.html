@@ -1,7 +1,7 @@
 <app-main-header title="My tasks" [menu]="menu"></app-main-header>
 
 <ion-content class="manila-list-content">
-  <div class="segment-toolbar">
+  <div class="manila-segment">
       <ion-segment [value]="view()" (ionChange)="view.set($any($event).detail.value)">
         <ion-segment-button value="open">
           <ion-label>Open @if (!loading()) {({{ openCount() }})}</ion-label>
@@ -17,17 +17,7 @@
   </ion-refresher>
 
   @if (loading()) {
-    <div class="manila-card" aria-busy="true">
-      @for (row of [1, 2, 3, 4, 5]; track row) {
-        <div class="manila-skeleton-row">
-          <ion-skeleton-text [animated]="true" style="width: 1.5rem; height: 1.5rem; border-radius: 50%"></ion-skeleton-text>
-          <div style="flex: 1">
-            <ion-skeleton-text [animated]="true" style="width: 70%"></ion-skeleton-text>
-            <ion-skeleton-text [animated]="true" style="width: 30%"></ion-skeleton-text>
-          </div>
-        </div>
-      }
-    </div>
+    <app-skeleton-list [rows]="5" lead="circle"></app-skeleton-list>
   } @else if (error()) {
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
@@ -36,7 +26,7 @@
     </div>
   } @else {
     @for (group of groups(); track group.key) {
-      <div class="manila-section-label">
+      <div class="manila-section-head">
         {{ group.label }}
         <span class="count-badge" [class.is-alert]="group.key === 'overdue'">{{ group.items.length }}</span>
       </div>

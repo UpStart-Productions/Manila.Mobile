@@ -8,122 +8,123 @@
   (primary)="toggleComplete()"
 ></app-detail-header>
 
-<ion-content class="task-content">
+<ion-content>
   @if (task(); as t) {
-    <div class="crumbs">
-      <a class="manila-chip" [routerLink]="['/projects', t.projectId]">
-        <span class="dot" [style.background]="t.project?.color || 'var(--manila-ocean)'"></span>{{ t.project?.name }}
-      </a>
-      @if (t.section) {
-        <span class="section">{{ t.section.name }}</span>
+    <div class="manila-hero">
+      <div class="manila-chip-row">
+        <a class="manila-chip" [routerLink]="['/projects', t.projectId]">
+          <span class="manila-dot" [style.background]="t.project?.color || null"></span>{{ t.project?.name }}
+        </a>
+        @if (t.section) {
+          <span class="t-secondary t-muted">{{ t.section.name }}</span>
+        }
+      </div>
+      @if (t.parent) {
+        <div class="manila-chip-row">
+          <a class="manila-chip manila-chip--outline" [routerLink]="['/tasks', t.parent.id]"><i-lucide name="list-tree" [size]="14"></i-lucide>Subtask of {{ t.parent.name }}</a>
+        </div>
       }
-    </div>
-    @if (t.parent) {
-      <a class="parent" [routerLink]="['/tasks', t.parent.id]"><i-lucide name="list-tree" [size]="14"></i-lucide>Subtask of {{ t.parent.name }}</a>
-    }
 
-    <ion-textarea
-      class="title"
-      [class.done]="t.isCompleted"
-      [autoGrow]="true"
-      [rows]="1"
-      [readonly]="!canEdit()"
-      [(ngModel)]="name"
-      (ionBlur)="saveName()"
-      enterkeyhint="done"
-      (keydown.enter)="$any($event.target).blur(); $event.preventDefault()"
-    ></ion-textarea>
+      <ion-textarea
+        class="title"
+        [class.t-faint]="t.isCompleted"
+        [autoGrow]="true"
+        [rows]="1"
+        [readonly]="!canEdit()"
+        [(ngModel)]="name"
+        (ionBlur)="saveName()"
+        enterkeyhint="done"
+        (keydown.enter)="$any($event.target).blur(); $event.preventDefault()"
+      ></ion-textarea>
+    </div>
 
     <div class="facts">
-      <button type="button" class="fact" (click)="pickAssignee()" [disabled]="!canEdit()">
+      <button type="button" class="manila-row fact" (click)="pickAssignee()" [disabled]="!canEdit()">
         @if (t.assignee; as a) {
-          <span class="avatar">
+          <span class="manila-avatar">
             @if (a.avatarUrl) { <img [src]="resolveAssetUrl(a.avatarUrl)" alt="" /> } @else { {{ initials(a.name) }} }
           </span>
-          <span class="fact-text"><small>Assigned to</small>{{ a.name }}</span>
+          <span class="manila-row__text"><span class="t-caption t-muted">Assigned to</span><span class="manila-row__title">{{ a.name }}</span></span>
         } @else {
-          <span class="avatar empty"><i-lucide name="user-round" [size]="18"></i-lucide></span>
-          <span class="fact-text"><small>Assigned to</small><em>No one</em></span>
+          <span class="manila-avatar manila-avatar--empty"><i-lucide name="user-round" [size]="18"></i-lucide></span>
+          <span class="manila-row__text"><span class="t-caption t-muted">Assigned to</span><span class="manila-row__title t-faint">No one</span></span>
         }
       </button>
-      <button type="button" class="fact" (click)="openDate()" [disabled]="!canEdit()">
-        <span class="avatar cal" [class.overdue]="dueOverdue()"><i-lucide name="calendar-days" [size]="18"></i-lucide></span>
-        <span class="fact-text"><small>Due date</small>
-          @if (dueText()) { <span [class.overdue-text]="dueOverdue()">{{ dueText() }}</span> } @else { <em>No date</em> }
+      <button type="button" class="manila-row fact" (click)="openDate()" [disabled]="!canEdit()">
+        <span class="manila-avatar manila-avatar--empty" [class.manila-avatar--alert]="dueOverdue()"><i-lucide name="calendar-days" [size]="18"></i-lucide></span>
+        <span class="manila-row__text"><span class="t-caption t-muted">Due date</span>
+          @if (dueText()) {
+            <span class="manila-row__title" [class.t-danger]="dueOverdue()">{{ dueText() }}</span>
+          } @else {
+            <span class="manila-row__title t-faint">No date</span>
+          }
         </span>
       </button>
     </div>
 
-    <div class="block">
-      <div class="block-label">Description</div>
-      @if (editingDescription) {
-        <ion-textarea class="desc-input" [autoGrow]="true" [autofocus]="true" placeholder="What is this task about?" [(ngModel)]="description" (ionBlur)="saveDescription()"></ion-textarea>
-      } @else if (t.description) {
-        <div class="desc rich" (click)="startDescription()" [innerHTML]="t.description"></div>
+    <div class="manila-section-head">Description</div>
+    <div class="manila-page-pad">
+      @if (t.description) {
+        <div class="t-body t-rich" (click)="editDescription()" [innerHTML]="t.description"></div>
       } @else {
-        <button type="button" class="placeholder" (click)="startDescription()" [disabled]="!canEdit()">Add a description…</button>
+        <button type="button" class="manila-btn manila-btn--text" (click)="editDescription()" [disabled]="!canEdit()">Add a description…</button>
       }
     </div>
 
-    <div class="block">
-      <div class="block-label">Subtasks @if (subtasks().length) { <span class="count-badge">{{ subtasks().length }}</span> }</div>
-      @if (subtasks().length) {
-        <div class="manila-card flush">
-          <ion-list>
-            @for (s of subtasks(); track s.id) {
-              <app-task-row [task]="s" [showAssignee]="true" [busy]="busy().has(s.id)" (toggle)="toggleSubtask($event)" (open)="openTask($event)"></app-task-row>
-            }
-          </ion-list>
-        </div>
-      }
-      @if (canEdit()) {
-        <form class="add-sub" (ngSubmit)="addSubtask()">
-          <i-lucide name="plus" [size]="18"></i-lucide>
-          <input type="text" name="newSubtask" placeholder="Add a subtask" [(ngModel)]="newSubtask" enterkeyhint="done" />
-        </form>
-      }
-    </div>
-
-    @if (t.attachments.length) {
-      <div class="block">
-        <div class="block-label">Attachments</div>
-        <div class="manila-card flush">
-          @for (a of t.attachments; track a.id) {
-            <button type="button" class="attach" (click)="openAttachment(a.url)">
-              <i-lucide name="paperclip" [size]="16"></i-lucide><span>{{ a.fileName }}</span>
-            </button>
+    <div class="manila-section-head">Subtasks @if (subtasks().length) { <span class="count-badge">{{ subtasks().length }}</span> }</div>
+    @if (subtasks().length) {
+      <div class="manila-card">
+        <ion-list>
+          @for (s of subtasks(); track s.id) {
+            <app-task-row [task]="s" [showAssignee]="true" [busy]="busy().has(s.id)" (toggle)="toggleSubtask($event)" (open)="openTask($event)"></app-task-row>
           }
-        </div>
+        </ion-list>
+      </div>
+    }
+    @if (canEdit()) {
+      <div class="manila-page-pad">
+        <button type="button" class="manila-btn manila-btn--block" (click)="addSubtasks()"><i-lucide name="plus" [size]="18"></i-lucide>Add subtasks</button>
       </div>
     }
 
-    <div class="block">
-      <div class="block-label">Comments @if (comments().length) { <span class="count-badge">{{ comments().length }}</span> }</div>
+    @if (t.attachments.length) {
+      <div class="manila-section-head">Attachments</div>
+      <div class="manila-card">
+        @for (a of t.attachments; track a.id) {
+          <button type="button" class="manila-row t-accent" (click)="openAttachment(a.url)">
+            <i-lucide name="paperclip" [size]="16"></i-lucide><span class="t-ellipsis">{{ a.fileName }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="manila-section-head">Comments @if (comments().length) { <span class="count-badge">{{ comments().length }}</span> }</div>
+    <div class="manila-page-pad">
       @for (c of comments(); track c.id) {
         <div class="comment">
-          <span class="avatar small">
+          <span class="manila-avatar manila-avatar--sm">
             @if (c.author?.avatarUrl) { <img [src]="resolveAssetUrl(c.author!.avatarUrl)" alt="" /> } @else { {{ initials(c.author?.name || c.authorLabel) }} }
           </span>
-          <div class="comment-body">
-            <div class="comment-head"><strong>{{ c.author?.name || c.authorLabel || 'Someone' }}</strong><span>{{ when(c.createdAt) }}</span></div>
-            <div class="rich" [innerHTML]="c.body"></div>
+          <div class="manila-row__text">
+            <div><span class="t-body-strong">{{ c.author?.name || c.authorLabel || 'Someone' }}</span> <span class="t-caption t-faint">{{ when(c.createdAt) }}</span></div>
+            <div class="t-body t-rich" [innerHTML]="c.body"></div>
           </div>
         </div>
       } @empty {
-        <p class="muted">No comments yet.</p>
+        <p class="t-secondary t-faint">No comments yet.</p>
       }
       @if (t.createdBy) {
-        <p class="created">Created by {{ t.createdBy.name }}@if (t.createdAt) { · {{ when(t.createdAt) }}}</p>
+        <p class="t-secondary t-faint">Created by {{ t.createdBy.name }}@if (t.createdAt) { · {{ when(t.createdAt) }}}</p>
       }
     </div>
 
     <ion-modal [isOpen]="dateOpen()" (didDismiss)="dateOpen.set(false)" [initialBreakpoint]="0.62" [breakpoints]="[0, 0.62]">
       <ng-template>
-        <div class="date-sheet">
+        <div class="manila-sheet">
           <ion-datetime presentation="date" [value]="dueDraft" (ionChange)="dueDraft = $any($event).detail.value" [firstDayOfWeek]="1"></ion-datetime>
-          <div class="date-actions">
-            @if (t.dueOn) { <button type="button" class="btn-plain" (click)="setDue(null)">Remove date</button> }
-            <button type="button" class="btn-primary" (click)="setDue(dueDraft)">Set date</button>
+          <div class="manila-sheet-actions">
+            @if (t.dueOn) { <button type="button" class="manila-btn" (click)="setDue(null)">Remove date</button> }
+            <button type="button" class="manila-btn manila-btn--primary" (click)="setDue(dueDraft)">Set date</button>
           </div>
         </div>
       </ng-template>
@@ -136,12 +137,7 @@
 </ion-content>
 
 @if (task() && canComment()) {
-  <ion-footer class="composer-footer">
-    <form class="composer" (ngSubmit)="sendComment()">
-      <ion-textarea class="composer-input" placeholder="Add a comment" [autoGrow]="true" [rows]="1" name="comment" [(ngModel)]="comment"></ion-textarea>
-      <button type="submit" class="send" [disabled]="!comment.trim() || sendingComment()" aria-label="Post comment">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" /></svg>
-      </button>
-    </form>
+  <ion-footer>
+    <app-comment-composer #composer [mentions]="{ projectId: task()!.projectId }" [busy]="sendingComment()" (send)="sendComment($event)"></app-comment-composer>
   </ion-footer>
 }

@@ -3,14 +3,16 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { PushNotifications, type PushNotificationSchema } from '@capacitor/push-notifications';
-import { ToastController } from '@ionic/angular/standalone';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { ApiService } from './api.service';
 import { NotificationsService } from './notifications.service';
 import { OverlaysService } from './overlays.service';
 import { AppVersionService } from './app-version.service';
 
 const TOKEN_KEY = 'manila.push.token';
+const SENT_AT_KEY = 'manila.push.sentAt';
+/** Re-confirm a known token with the server about once a week, in case the server lost it. */
+const RESEND_AFTER_MS = 7 * 24 * 3600 * 1000;
 
 /**
  * Push notifications on the phone. After login: ask permission (once; iOS remembers the answer),
@@ -22,7 +24,6 @@ export class PushService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
-  private readonly toasts = inject(ToastController);
   private readonly notifications = inject(NotificationsService);
   private readonly overlays = inject(OverlaysService);
   private readonly version = inject(AppVersionService);
@@ -48,6 +49,16 @@ export class PushService {
     }
   }
 
+  /** True once this phone's token is on the server (recently). */
+  async isRegistered(): Promise<boolean> {
+    if (!this.supported) return true;
+    const [{ value: token }, { value: sentAt }] = await Promise.all([
+      Preferences.get({ key: TOKEN_KEY }),
+      Preferences.get({ key: SENT_AT_KEY }),
+    ]);
+    return !!token && !!sentAt && Date.now() - Number(sentAt) < RESEND_AFTER_MS;
+  }
+
   /** Call before logging out so this phone stops getting the person's pushes. */
   async stop(): Promise<void> {
     if (!this.supported) return;
@@ -55,6 +66,7 @@ export class PushService {
     if (token) {
       await firstValueFrom(this.api.post('/push/devices/remove', { token })).catch(() => undefined);
       await Preferences.remove({ key: TOKEN_KEY });
+      await Preferences.remove({ key: SENT_AT_KEY });
     }
     await PushNotifications.removeAllDeliveredNotifications().catch(() => undefined);
   }
@@ -69,12 +81,10 @@ export class PushService {
 
     void PushNotifications.addListener('registrationError', (err) => console.warn('Push registration failed', err));
 
-    // Arrived while the app is open: show it in-app and bump the bell.
-    void PushNotifications.addListener('pushNotificationReceived', (n) => {
-      this.zone.run(() => {
-        void this.notifications.refreshUnread();
-        void this.showToast(n);
-      });
+    // Arrived while the app is open: iOS/Android already show their own banner
+    // (presentationOptions in capacitor.config.ts), so just bump the bell count.
+    void PushNotifications.addListener('pushNotificationReceived', () => {
+      this.zone.run(() => void this.notifications.refreshUnread());
     });
 
     void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
@@ -83,6 +93,9 @@ export class PushService {
   }
 
   private async sendToken(token: string): Promise<void> {
+    // iOS hands back the same token on every launch; only tell the server when it's new or stale.
+    const { value: saved } = await Preferences.get({ key: TOKEN_KEY });
+    if (saved === token && (await this.isRegistered())) return;
     try {
       await firstValueFrom(
         this.api.post('/push/devices', {
@@ -92,39 +105,34 @@ export class PushService {
         }),
       );
       await Preferences.set({ key: TOKEN_KEY, value: token });
+      await Preferences.set({ key: SENT_AT_KEY, value: String(Date.now()) });
     } catch (err) {
       console.warn('Push token not saved', err);
     }
   }
 
-  private async showToast(n: PushNotificationSchema): Promise<void> {
-    const t = await this.toasts.create({
-      header: n.title,
-      message: n.body,
-      duration: 4000,
-      position: 'top',
-      buttons: [{ text: 'Open', handler: () => void this.open(n.data as Record<string, string> | undefined) }],
-    });
-    await t.present();
-  }
-
-  /** Same targets the web bell links to, mapped to the app's screens. */
+  /** Same targets the web bell links to, mapped to the app's screens; anything web-only opens the bell. */
   private async open(data: Record<string, string> | undefined): Promise<void> {
     void this.notifications.refreshUnread();
-    const d = data ?? {};
-    const route = d['route'] ?? '';
-    const taskFromRoute = /tasks\/projects\/[^/]+\/tasks\/([^/?]+)/.exec(route)?.[1];
-    const taskId = d['taskId'] || taskFromRoute;
-    if (taskId) {
-      await this.router.navigate(['/tasks', taskId]);
-    } else if (d['invoiceId']) {
-      await this.router.navigate(['/invoices', d['invoiceId']]);
-    } else if (d['projectId']) {
-      await this.router.navigate(['/projects', d['projectId']]);
-    } else if (d['clientId']) {
-      await this.router.navigate(['/accounts', d['clientId']]);
-    } else {
-      await this.overlays.openNotifications();
-    }
+    const target = pushTarget(data ?? {});
+    if (target) await this.router.navigate(target);
+    else await this.overlays.openNotifications();
   }
+}
+
+/** App route for a push's data, or null when that record only has a screen on the web. */
+export function pushTarget(d: Record<string, string>): string[] | null {
+  const route = d['route'] ?? '';
+  const type = d['entityType'];
+  const id = d['entityId'];
+  const taskId = d['taskId'] || (type === 'task' ? id : undefined) || /tasks\/projects\/[^/]+\/tasks\/([^/?]+)/.exec(route)?.[1];
+  if (taskId) return ['/tasks', taskId];
+  const invoiceId = d['invoiceId'] || (type === 'invoice' ? id : undefined) || /^invoices\/([^/?]+)/.exec(route)?.[1];
+  if (invoiceId) return ['/invoices', invoiceId];
+  const clientId = d['clientId'] || (type === 'client' ? id : undefined) || /^(?:clients|accounts)\/([^/?]+)/.exec(route)?.[1];
+  if (clientId) return ['/accounts', clientId];
+  const projectId =
+    (type === 'project' ? id : undefined) || /(?:^|\/)projects\/([^/?]+)/.exec(route)?.[1] || d['projectId'];
+  if (projectId) return ['/projects', projectId];
+  return null;
 }

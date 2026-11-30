@@ -1,0 +1,161 @@
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, forwardRef, inject } from '@angular/core';
+import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { QuillEditorComponent } from 'ngx-quill';
+import 'quill-mention/autoregister';
+import { RichTextToolbarService } from './rich-text-toolbar.service';
+import { MentionScope, MentionService } from './mention.service';
+
+/**
+ * Quill editor with no built-in toolbar: formatting comes from the floating keyboard toolbar
+ * (app-rich-text-toolbar). Value is HTML, the same format the Manila web editor stores.
+ *
+ */
+@Component({
+  selector: 'app-rich-text-editor',
+  imports: [FormsModule, QuillEditorComponent],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => RichTextEditorComponent), multi: true }],
+  template: `
+    <quill-editor
+      class="rte t-rich"
+      [(ngModel)]="content"
+      [modules]="modules"
+      [placeholder]="placeholder"
+      [readOnly]="disabled"
+      (onEditorCreated)="created($event)"
+      (ngModelChange)="changed($event)"
+    ></quill-editor>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+      /* Quill's own frame off; text uses the app's rich-text style (theme/typography.scss .t-rich). */
+      :host ::ng-deep .ql-container {
+        font: inherit;
+        border: 0;
+      }
+      :host ::ng-deep .ql-editor {
+        padding: 0 0 6rem;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :host ::ng-deep .ql-editor,
+      :host ::ng-deep .ql-editor:focus {
+        outline: none;
+      }
+      :host ::ng-deep .ql-editor.ql-blank::before {
+        left: 0;
+        right: 0;
+        font-style: normal;
+        color: var(--manila-text-faint);
+      }
+    `,
+  ],
+})
+export class RichTextEditorComponent implements ControlValueAccessor, OnInit, OnDestroy {
+  @Input() placeholder = 'Start writing…';
+  /** Focus the editor and put the caret at the end once it exists. */
+  @Input() autofocus = false;
+  /** Turn on @mentions, scoped to a project/account for better suggestions. Null turns them off. */
+  @Input() mentions: MentionScope | null = {};
+  /** Use the floating keyboard toolbar. Off for editors with their own buttons (the comment composer). */
+  @Input() useToolbar = true;
+  /** Element the @ list sits above; defaults to the keyboard toolbar, else the editor. */
+  @Input() mentionAnchor?: HTMLElement | null;
+  /** Shortest height of the writing area (CSS length). */
+  @Input() minHeight = '40vh';
+  @Output() readonly ready = new EventEmitter<any>();
+
+  private readonly toolbar = inject(RichTextToolbarService);
+  private readonly host = inject(ElementRef);
+  private readonly mentionService = inject(MentionService);
+
+  content = '';
+  disabled = false;
+  modules: Record<string, unknown> = { toolbar: false };
+  private editor: any = null;
+  private onChange: (v: string) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
+
+  ngOnInit(): void {
+    if (this.mentions) {
+      this.modules = {
+        toolbar: false,
+        mention: this.mentionService.module(this.mentions, () => this.anchor()),
+      };
+    }
+  }
+
+  /** Opens the @ list as if "@" was typed (the toolbar's and composer's @ buttons). */
+  mention(): void {
+    if (!this.editor) return;
+    this.editor.focus();
+    this.editor.getModule('mention')?.openMenu('@');
+  }
+
+  get quill(): any {
+    return this.editor;
+  }
+
+  private anchor(): HTMLElement | null {
+    if (this.mentionAnchor) return this.mentionAnchor;
+    const bar = document.querySelector('app-rich-text-toolbar .bar.shown') as HTMLElement | null;
+    return bar ?? (this.host.nativeElement as HTMLElement);
+  }
+
+  created(editor: any): void {
+    this.editor = editor;
+    const root = editor.root as HTMLElement;
+    root.style.minHeight = this.minHeight;
+    if (!this.useToolbar) root.style.paddingBottom = '0';
+    if (this.useToolbar) {
+      this.toolbar.register(editor);
+      root.addEventListener('focusin', () => this.toolbar.notifyFocus());
+      root.addEventListener('focusout', () => this.toolbar.notifyBlur());
+    }
+    root.addEventListener('focusout', () => this.onTouched());
+    this.apply(this.content);
+    this.ready.emit(editor);
+    if (this.autofocus) {
+      setTimeout(() => {
+        editor.focus();
+        editor.setSelection(editor.getLength(), 0, 'user');
+      }, 0);
+    }
+  }
+
+  changed(value: string | null): void {
+    this.content = value ?? '';
+    this.onChange(this.content);
+  }
+
+  ngOnDestroy(): void {
+    if (this.editor && this.useToolbar) this.toolbar.unregister(this.editor);
+  }
+
+  writeValue(value: string | null): void {
+    const next = value ?? '';
+    if (next === this.content) return;
+    this.content = next;
+    if (this.editor) this.apply(next);
+  }
+
+  registerOnChange(fn: (v: string) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+  }
+
+  /** Through Quill's clipboard so its model matches the DOM (setting innerHTML desyncs it). */
+  private apply(html: string): void {
+    if (!this.editor?.clipboard) return;
+    if (!html) this.editor.setText('');
+    else this.editor.clipboard.dangerouslyPasteHTML(html);
+  }
+}

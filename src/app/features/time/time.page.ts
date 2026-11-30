@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  IonButton,
   IonContent,
   IonRefresher,
   IonRefresherContent,
@@ -29,13 +30,14 @@ import {
 import { WEB_APP_URL } from '../../core/record-links';
 import { apiErrorMessage } from '../../shared/initials';
 import { TimeEntrySheet } from './time-entry.sheet';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 /** Time, Harvest style: a week strip to move through weeks and days, that day's entries, and + to add time. */
 @Component({
   selector: 'app-time',
   templateUrl: 'time.page.html',
   styleUrls: ['time.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent],
+  imports: [SkeletonListComponent, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonButton],
 })
 export class TimePage implements ViewWillEnter {
   readonly timer = inject(TimerService);

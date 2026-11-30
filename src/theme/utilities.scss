@@ -1,0 +1,55 @@
+// Text modifiers (colour, numbers, truncation). Loaded after components.scss so a modifier always
+// wins over a building block's own colour: <span class="manila-row__title t-faint"> is faint.
+// No font sizes or weights here: those live in typography.scss.
+
+.t-muted {
+  color: var(--manila-text-muted);
+}
+
+.t-faint {
+  color: var(--manila-text-faint);
+}
+
+.t-danger {
+  color: var(--manila-coral-dark);
+}
+
+.t-success {
+  color: var(--ion-color-success);
+}
+
+.t-accent {
+  color: var(--manila-ocean-dark);
+}
+
+.t-inverse {
+  color: #ffffff;
+}
+
+.t-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.t-done {
+  color: var(--manila-text-faint);
+  text-decoration: line-through;
+}
+
+.t-ellipsis {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.t-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+.t-center {
+  text-align: center;
+}

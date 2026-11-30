@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner, NavController, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner, IonButton, NavController, ToastController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MoneyService } from '../../core/money.service';
@@ -13,44 +13,44 @@ import { ExpenseCategory, Project } from '../../core/models';
 /** New expense, usually started from "Snap a receipt" (?camera=1 opens the camera first). */
 @Component({
   selector: 'app-expense-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner],
+  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner, IonButton],
   template: `
     <app-detail-header backHref="/tabs/money" title="New expense" primaryLabel="Save" primaryIcon="check" [primaryBusy]="saving()" (primary)="save()"></app-detail-header>
     <ion-content class="manila-list-content">
 
-      <button type="button" class="receipt" (click)="capture()">
+      <button type="button" class="manila-card receipt" (click)="capture()">
         @if (receipt(); as r) {
           <img [src]="r.previewUrl" alt="Receipt photo" />
-          <span class="retake"><i-lucide name="camera" [size]="16"></i-lucide>Retake</span>
+          <span class="manila-chip retake"><i-lucide name="camera" [size]="16"></i-lucide>Retake</span>
         } @else {
           <i-lucide name="camera" [size]="26"></i-lucide>
-          <span>Add a receipt photo</span>
+          <span class="t-body-strong">Add a receipt photo</span>
         }
       </button>
 
-      <div class="manila-card form">
-        <label class="field">
-          <span>Amount</span>
-          <ion-input type="number" inputmode="decimal" placeholder="0.00" [(ngModel)]="amount" class="amount"></ion-input>
+      <div class="manila-card manila-form">
+        <label class="manila-field">
+          <span class="manila-field__label">Amount</span>
+          <ion-input type="number" inputmode="decimal" placeholder="0.00" [(ngModel)]="amount" class="manila-title-input t-numeric"></ion-input>
         </label>
-        <label class="field">
-          <span>What was it for?</span>
+        <label class="manila-field">
+          <span class="manila-field__label">What was it for?</span>
           <ion-input placeholder="Lunch with Harbor Coffee" [(ngModel)]="description" autocapitalize="sentences"></ion-input>
         </label>
-        <label class="field">
-          <span>Date</span>
+        <label class="manila-field">
+          <span class="manila-field__label">Date</span>
           <ion-input type="date" [(ngModel)]="incurredOn"></ion-input>
         </label>
-        <div class="field">
-          <span>Category</span>
+        <div class="manila-field">
+          <span class="manila-field__label">Category</span>
           <ion-select interface="action-sheet" placeholder="Choose" [(ngModel)]="category">
             @for (c of categories(); track c.id) {
               <ion-select-option [value]="c.name">{{ c.name }}</ion-select-option>
             }
           </ion-select>
         </div>
-        <div class="field">
-          <span>Project (optional)</span>
+        <div class="manila-field">
+          <span class="manila-field__label">Project (optional)</span>
           <ion-select interface="action-sheet" placeholder="None" [(ngModel)]="projectId">
             <ion-select-option value="">None</ion-select-option>
             @for (p of projects(); track p.id) {
@@ -58,37 +58,35 @@ import { ExpenseCategory, Project } from '../../core/models';
             }
           </ion-select>
         </div>
-        <div class="field row"><span>Reimburse me</span><ion-toggle [(ngModel)]="isReimbursable"></ion-toggle></div>
-        <div class="field row"><span>Bill to the client</span><ion-toggle [(ngModel)]="isBillable"></ion-toggle></div>
+        <div class="manila-field manila-field--row"><span class="manila-field__label">Reimburse me</span><ion-toggle [(ngModel)]="isReimbursable"></ion-toggle></div>
+        <div class="manila-field manila-field--row"><span class="manila-field__label">Bill to the client</span><ion-toggle [(ngModel)]="isBillable"></ion-toggle></div>
       </div>
 
       @if (error()) {
-        <p class="error">{{ error() }}</p>
+        <p class="manila-error">{{ error() }}</p>
       }
-      <button type="button" class="save" [disabled]="saving()" (click)="save()">
-        @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { Save expense }
-      </button>
+      <div class="manila-page-pad">
+        <ion-button expand="block" [disabled]="saving()" (click)="save()">
+          @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { Save expense }
+        </ion-button>
+      </div>
     </ion-content>
   `,
   styles: [
     `
+      /* Tap-to-photograph receipt area; shows the photo once taken. */
       .receipt {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        position: relative;
-        width: calc(100% - 2rem);
+        gap: var(--space-2);
+        width: calc(100% - 2 * var(--space-4));
         min-height: 8rem;
-        margin: 0 1rem 0.75rem;
-        border: 1.5px dashed #b8cddd;
-        border-radius: 1rem;
+        border-style: dashed;
         background: var(--manila-ocean-50);
         color: var(--manila-ocean-dark);
-        font: inherit;
-        font-weight: 600;
-        overflow: hidden;
       }
       .receipt img {
         width: 100%;
@@ -97,66 +95,8 @@ import { ExpenseCategory, Project } from '../../core/models';
       }
       .retake {
         position: absolute;
-        right: 0.75rem;
-        bottom: 0.75rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0.375rem 0.75rem;
-        border-radius: 999px;
-        background: rgba(12, 36, 56, 0.75);
-        color: #ffffff;
-        font-size: 0.8125rem;
-      }
-      .form {
-        padding: 0.25rem 1rem;
-      }
-      .field {
-        display: block;
-        padding: 0.625rem 0;
-        border-bottom: 1px solid var(--manila-border);
-      }
-      .field:last-child {
-        border-bottom: 0;
-      }
-      .field > span {
-        display: block;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--manila-text-muted);
-      }
-      .field.row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .field.row > span {
-        font-size: 1rem;
-        font-weight: 500;
-        color: var(--manila-navy-text);
-      }
-      .amount {
-        font-size: 1.5rem;
-        font-weight: 700;
-      }
-      .error {
-        margin: 0.5rem 1.25rem;
-        color: var(--manila-coral-dark);
-      }
-      .save {
-        display: block;
-        width: calc(100% - 2rem);
-        margin: 1rem;
-        min-height: 3rem;
-        border: 0;
-        border-radius: 0.875rem;
-        background: var(--manila-ocean);
-        color: #ffffff;
-        font: inherit;
-        font-weight: 600;
-      }
-      .save:disabled {
-        opacity: 0.6;
+        right: var(--space-3);
+        bottom: var(--space-3);
       }
     `,
   ],

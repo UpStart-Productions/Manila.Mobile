@@ -2,47 +2,46 @@
 
 <ion-content class="manila-list-content">
   @if (user(); as u) {
-    <div class="manila-card profile">
-      <div class="avatar">
+    <div class="manila-card manila-row">
+      <div class="manila-avatar manila-avatar--lg">
         @if (u.avatarUrl) {
           <img [src]="resolveAssetUrl(u.avatarUrl)" alt="" />
         } @else {
           {{ initials(u.name) }}
         }
       </div>
-      <div class="who">
-        <p class="manila-row-title">{{ u.name }}</p>
-        <p class="manila-row-sub">{{ roleLabel() }} · {{ u.email }}</p>
+      <div class="manila-row__text">
+        <span class="manila-row__title">{{ u.name }}</span>
+        <span class="manila-row__sub">{{ roleLabel() }} · {{ u.email }}</span>
       </div>
     </div>
   }
 
-  <div class="manila-section-label">Tools</div>
+  <div class="manila-section-head">Tools</div>
   <div class="grid">
     @for (t of tools(); track t.key) {
       <button type="button" class="tile" (click)="open(t)">
-        <span class="tile-icon"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
-        <span class="tile-label">{{ t.label }}</span>
+        <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
+        <span class="t-secondary t-ellipsis">{{ t.label }}</span>
         @if (!t.route) {
-          <span class="tile-web" aria-label="Opens on the web"><i-lucide name="arrow-up-right" [size]="12"></i-lucide></span>
+          <span class="tile-web t-faint" aria-label="Opens on the web"><i-lucide name="arrow-up-right" [size]="12"></i-lucide></span>
         }
       </button>
     }
   </div>
 
-  <div class="manila-card links">
+  <div class="manila-card">
     <ion-list lines="full">
       <ion-item href="https://hq.yourmanila.app" target="_blank" [detail]="false">
-        <i-lucide name="globe" [size]="18" slot="start" class="row-icon"></i-lucide>
+        <i-lucide name="globe" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
         <ion-label>Open Manila on the web</ion-label>
-        <i-lucide name="chevron-right" [size]="18" slot="end" class="row-chevron"></i-lucide>
       </ion-item>
-      <ion-item button [detail]="false" (click)="signOut()" class="sign-out">
-        <i-lucide name="log-out" [size]="18" slot="start"></i-lucide>
-        <ion-label>Log out</ion-label>
+      <ion-item button [detail]="false" (click)="signOut()">
+        <i-lucide name="log-out" [size]="18" slot="start" class="manila-item-icon t-danger"></i-lucide>
+        <ion-label color="danger">Log out</ion-label>
       </ion-item>
     </ion-list>
   </div>
 
-  <p class="version">Manila {{ appVersion.displayFull }}</p>
+  <p class="manila-note t-center">Manila {{ appVersion.displayFull }}</p>
 </ion-content>

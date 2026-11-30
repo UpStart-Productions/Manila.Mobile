@@ -1,0 +1,49 @@
+# Styles
+
+The rule: **style once, in the theme, and reuse it.** Screens compose shared classes. A component's own styles hold only layout that exists nowhere else, written with tokens.
+
+## Where things live
+
+| File | Owns |
+| --- | --- |
+| `src/theme/variables.scss` | Colours (`--manila-*`, Ionic `--ion-color-*`), spacing `--space-*`, radii `--radius-*`, shadows `--shadow-*`, sizes `--size-*` |
+| `src/theme/typography.scss` | Every font size and weight. See [TYPOGRAPHY.md](TYPOGRAPHY.md) |
+| `src/theme/components.scss` | Shared building blocks (below) |
+| `src/theme/utilities.scss` | Text modifiers (`.t-muted`, `.t-numeric`, …), loaded last so they win |
+| `src/app/shared/` | Shared Angular pieces: headers, task row, skeleton list, rich text, comment composer |
+
+## Ionic first
+
+Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `detail` for the arrow), `ion-segment`, `ion-select`, `ion-toggle`, `ion-datetime`, `ion-searchbar`, `ion-skeleton-text`. Only restyle Ionic when Manila looks different on purpose, and do it once in the theme, never per screen.
+
+## Building blocks (`components.scss`)
+
+- **Layout:** `.manila-list-content` (room for the tab bar), `.manila-page-pad`, `.manila-hero`, `.manila-section-head` (+ `.manila-section-action`), `.manila-note`, `.manila-segment`, `ion-content.manila-surface` (white page)
+- **Cards:** `.manila-card` with `--pad`, `--flush`, `--soft`, `--dark`
+- **Rows:** `.manila-row` with `__text`, `__title`, `__sub`, `__value`, and `--total`
+- **Leads:** `.manila-tile` (`--muted`, `--lg`), `.manila-avatar` (`--sm`, `--lg`, `--empty`, `--alert`), `.manila-item-icon`, `.manila-mani-icon`
+- **Chips and counts:** `.manila-chip-row`, `.manila-chip` (`--outline`, `--selected`, `--muted`, `--alert`), `.count-badge`, `.manila-dot` (`--live`), `.manila-badge`
+- **Buttons:** prefer `ion-button`. Custom shapes: `.manila-btn` (`--primary`, `--danger`, `--soft`, `--text`, `--pill`, `--block`), `.manila-icon-btn` (`--outline`, `--primary`, `--danger`), `.manila-fab`, `.manila-header-pill`, `.manila-search-trigger`
+- **Numbers:** `.manila-stats` + `.manila-stat` (`__value`, `--soft`, `--dark`, `.is-selected`), `.manila-facts` (+ `__value`), `.manila-bar` (+ `__fill`, `--thin`), `.manila-legend`
+- **Forms:** `.manila-form` + `.manila-field` (`__label`, `--row`), `.manila-label` + `.manila-input-box`, `.manila-title-input`, `.manila-error`
+- **States:** `.manila-state` + `.manila-state-icon`, `<app-skeleton-list>`, `.manila-skel-title` / `.manila-skel-line`
+- **Sheets:** `ion-modal.auto-height-sheet`, `.manila-sheet`, `.manila-sheet-actions`
+- **Tasks and text:** `.manila-meta`, `.manila-check`, `.mention`
+
+## Rules (enforced by `npm run lint:styles`)
+
+The check runs before every `npm run build`, `cap:*` script, OTA deploy and store ship. It fails on:
+
+1. A raw `font-size`, `font-weight` or `font` outside `typography.scss`. Use a `.t-*` class or `var(--t-*)`.
+2. A hex colour outside `src/theme/`. Use `var(--manila-*)` or `var(--ion-color-*)`. Need a new colour? Add a token to `variables.scss`.
+3. `!important` outside `src/theme/`.
+4. A `style="…"` attribute in a template. Bindings for data (`[style.width.%]="pct"`, a project's colour) are fine.
+
+If something truly can't follow a rule, put `lint-styles-ignore: <reason>` in a comment on that line or the line above.
+
+## Before you write a style
+
+1. Is there an Ionic component for it? Use it.
+2. Is there a building block? Use it, or add a modifier to it.
+3. Will a second screen need it? Add it to `components.scss` and this list.
+4. Only then write a component style, using tokens only, with a comment saying why it is unique.

@@ -1,18 +1,17 @@
-<ion-content class="login-content" [fullscreen]="true">
+<ion-content [fullscreen]="true">
   <div class="login-wrap">
     <div class="brand">
       <img src="assets/brand/manila-logo.svg" alt="Manila" class="brand-logo" />
-      <p>{{ subtitle() }}</p>
+      <p class="t-secondary t-muted">{{ subtitle() }}</p>
     </div>
 
-    <div class="login-card">
+    <div class="manila-card manila-card--flush manila-card--pad login-card">
       @switch (mode()) {
         @case ('signIn') {
           <form (ngSubmit)="signIn()">
             <label class="field">
-              <span>Email</span>
-              <div class="field-box"><ion-input
-                class="field-input"
+              <span class="manila-label">Email</span>
+              <div class="manila-input-box"><ion-input
                 type="email"
                 inputmode="email"
                 autocomplete="email"
@@ -24,9 +23,8 @@
             </label>
 
             <label class="field">
-              <span>Password</span>
-              <div class="field-box"><ion-input
-                class="field-input"
+              <span class="manila-label">Password</span>
+              <div class="manila-input-box"><ion-input
                 type="password"
                 autocomplete="current-password"
                 placeholder="Your password"
@@ -39,10 +37,10 @@
             </label>
 
             @if (error()) {
-              <p class="form-error" role="alert">{{ error() }}</p>
+              <p class="manila-error" role="alert">{{ error() }}</p>
             }
 
-            <ion-button expand="block" type="submit" class="submit-btn" [disabled]="loading() || !email || !password">
+            <ion-button expand="block" type="submit" [disabled]="loading() || !email || !password">
               @if (loading()) {
                 <ion-spinner name="crescent"></ion-spinner>
               } @else {
@@ -50,12 +48,12 @@
               }
             </ion-button>
 
-            <button type="button" class="link-btn" (click)="startReset()">Forgot your password?</button>
+            <ion-button fill="clear" size="small" expand="block" (click)="startReset()">Forgot your password?</ion-button>
           </form>
 
           @if (googleAvailable) {
             <div class="divider"><span>or</span></div>
-            <button type="button" class="google-btn" [disabled]="loading()" (click)="signInWithGoogle()">
+            <button type="button" class="manila-btn manila-btn--block" [disabled]="loading()" (click)="signInWithGoogle()">
               <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
                 <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
                 <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
@@ -69,23 +67,23 @@
 
         @case ('newPassword') {
           <form (ngSubmit)="setNewPassword()">
-            <p class="form-hint">Your account needs a new password before you continue.</p>
+            <p class="t-secondary t-muted">Your account needs a new password before you continue.</p>
             <label class="field">
-              <span>New password</span>
-              <div class="field-box"><ion-input class="field-input" type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
+              <span class="manila-label">New password</span>
+              <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
                 <ion-input-password-toggle slot="end"></ion-input-password-toggle>
               </ion-input></div>
             </label>
             <label class="field">
-              <span>Confirm new password</span>
-              <div class="field-box"><ion-input class="field-input" type="password" autocomplete="new-password" [(ngModel)]="confirmNewPassword" name="confirmNewPassword" required></ion-input></div>
+              <span class="manila-label">Confirm new password</span>
+              <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="confirmNewPassword" name="confirmNewPassword" required></ion-input></div>
             </label>
 
             @if (error()) {
-              <p class="form-error" role="alert">{{ error() }}</p>
+              <p class="manila-error" role="alert">{{ error() }}</p>
             }
 
-            <ion-button expand="block" type="submit" class="submit-btn" [disabled]="loading() || !newPassword || !confirmNewPassword">
+            <ion-button expand="block" type="submit" [disabled]="loading() || !newPassword || !confirmNewPassword">
               @if (loading()) {
                 <ion-spinner name="crescent"></ion-spinner>
               } @else {
@@ -97,60 +95,60 @@
 
         @case ('resetRequest') {
           <form (ngSubmit)="requestReset()">
-            <p class="form-hint">Enter your email and we'll send you a code to reset your password.</p>
+            <p class="t-secondary t-muted">Enter your email and we'll send you a code to reset your password.</p>
             <label class="field">
-              <span>Email</span>
-              <div class="field-box"><ion-input class="field-input" type="email" inputmode="email" autocomplete="email" [(ngModel)]="email" name="email" required></ion-input></div>
+              <span class="manila-label">Email</span>
+              <div class="manila-input-box"><ion-input type="email" inputmode="email" autocomplete="email" [(ngModel)]="email" name="email" required></ion-input></div>
             </label>
 
             @if (error()) {
-              <p class="form-error" role="alert">{{ error() }}</p>
+              <p class="manila-error" role="alert">{{ error() }}</p>
             }
 
-            <ion-button expand="block" type="submit" class="submit-btn" [disabled]="loading() || !email">
+            <ion-button expand="block" type="submit" [disabled]="loading() || !email">
               @if (loading()) {
                 <ion-spinner name="crescent"></ion-spinner>
               } @else {
                 Send code
               }
             </ion-button>
-            <button type="button" class="link-btn" (click)="backToSignIn()">Back to log in</button>
+            <ion-button fill="clear" size="small" expand="block" (click)="backToSignIn()">Back to log in</ion-button>
           </form>
         }
 
         @case ('resetConfirm') {
           <form (ngSubmit)="confirmReset()">
-            <p class="form-hint">We sent a code to {{ email }}. Enter it with your new password.</p>
+            <p class="t-secondary t-muted">We sent a code to {{ email }}. Enter it with your new password.</p>
             <label class="field">
-              <span>Code</span>
-              <div class="field-box"><ion-input class="field-input" inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="resetCode" name="resetCode" required></ion-input></div>
+              <span class="manila-label">Code</span>
+              <div class="manila-input-box"><ion-input inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="resetCode" name="resetCode" required></ion-input></div>
             </label>
             <label class="field">
-              <span>New password</span>
-              <div class="field-box"><ion-input class="field-input" type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
+              <span class="manila-label">New password</span>
+              <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
                 <ion-input-password-toggle slot="end"></ion-input-password-toggle>
               </ion-input></div>
             </label>
 
             @if (error()) {
-              <p class="form-error" role="alert">{{ error() }}</p>
+              <p class="manila-error" role="alert">{{ error() }}</p>
             }
 
-            <ion-button expand="block" type="submit" class="submit-btn" [disabled]="loading() || !resetCode || !newPassword">
+            <ion-button expand="block" type="submit" [disabled]="loading() || !resetCode || !newPassword">
               @if (loading()) {
                 <ion-spinner name="crescent"></ion-spinner>
               } @else {
                 Reset password
               }
             </ion-button>
-            <button type="button" class="link-btn" (click)="backToSignIn()">Back to log in</button>
+            <ion-button fill="clear" size="small" expand="block" (click)="backToSignIn()">Back to log in</ion-button>
           </form>
         }
       }
     </div>
 
     @if (notice()) {
-      <p class="notice">{{ notice() }}</p>
+      <p class="t-secondary t-success t-center">{{ notice() }}</p>
     }
   </div>
 </ion-content>

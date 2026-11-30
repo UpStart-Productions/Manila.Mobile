@@ -9,7 +9,7 @@ import {
   IonList,
   IonItem,
   IonLabel,
-  IonSkeletonText,
+  IonButton,
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
@@ -17,28 +17,11 @@ import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { ProjectsService } from '../../core/projects.service';
 import { Project } from '../../core/models';
 import { apiErrorMessage, tileStyle } from '../../shared/initials';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 @Component({
   selector: 'app-projects-list',
   templateUrl: 'projects-list.page.html',
-  styles: [
-    `
-      .row-chevron {
-        color: var(--manila-text-faint);
-      }
-      .archived-toggle {
-        display: block;
-        margin: 0.5rem auto 1rem;
-        padding: 0.5rem 1rem;
-        border: 0;
-        background: none;
-        font: inherit;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--manila-ocean);
-      }
-    `,
-  ],
   imports: [
     RouterLink,
     LucideAngularModule,
@@ -50,7 +33,8 @@ import { apiErrorMessage, tileStyle } from '../../shared/initials';
     IonList,
     IonItem,
     IonLabel,
-    IonSkeletonText,
+    SkeletonListComponent,
+    IonButton,
   ],
 })
 export class ProjectsListPage {

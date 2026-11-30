@@ -19,38 +19,22 @@ import { WEB_APP_URL } from '../../core/record-links';
         <div class="manila-state-icon"><i-lucide [name]="tool?.icon ?? 'info'" [size]="26"></i-lucide></div>
         <h2>Coming to the app</h2>
         <p>{{ tool?.blurb }} For now, open it in Manila on the web, or ask Mani.</p>
-        <button type="button" class="btn primary" (click)="openWeb()"><i-lucide name="arrow-up-right" [size]="18"></i-lucide>Open on the web</button>
-        <button type="button" class="btn" (click)="ask()"><img src="assets/brand/mani.svg" alt="" />Ask Mani about {{ tool?.label?.toLowerCase() }}</button>
+        <div class="actions">
+          <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="openWeb()"><i-lucide name="arrow-up-right" [size]="18"></i-lucide>Open on the web</button>
+          <button type="button" class="manila-btn manila-btn--block" (click)="ask()"><img src="assets/brand/mani.svg" alt="" class="manila-mani-icon manila-mani-icon--sm" />Ask Mani about {{ tool?.label?.toLowerCase() }}</button>
+        </div>
       </div>
     </ion-content>
   `,
   styles: [
     `
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
         width: 100%;
         max-width: 18rem;
-        min-height: 3rem;
-        margin-top: 0.75rem;
-        border: 1px solid #cfdde8;
-        border-radius: 0.875rem;
-        background: #ffffff;
-        color: var(--manila-navy);
-        font: inherit;
-        font-weight: 600;
-      }
-      .btn.primary {
-        margin-top: 1.25rem;
-        border: 0;
-        background: var(--manila-ocean);
-        color: #ffffff;
-      }
-      .btn img {
-        width: 1.75rem;
-        height: 1.75rem;
+        margin-top: var(--space-4);
       }
     `,
   ],

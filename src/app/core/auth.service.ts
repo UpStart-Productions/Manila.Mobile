@@ -59,7 +59,8 @@ export class AuthService {
   private async restoreSession(): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const session = await fetchAuthSession();
+        // Never let a stuck refresh hold the app on a blank screen (the router waits on this).
+        const session = await withTimeout(fetchAuthSession(), 8000, 'session check');
         const idToken = session.tokens?.idToken?.toString() ?? null;
         if (!idToken) {
           this.state.set('unauthenticated');
@@ -67,11 +68,12 @@ export class AuthService {
         }
         this.cachedIdToken = idToken;
         // Screens filter by the person's id (time, expenses), so have it before they load.
-        await this.loadCurrentUser();
+        await withTimeout(this.loadCurrentUser(), 10000, 'profile').catch(() => undefined);
         this.state.set('authenticated');
         return;
       } catch (err) {
-        if (isSessionRejected(err) || attempt === 2) break;
+        console.warn('[auth] session restore failed', (err as Error)?.name, (err as Error)?.message);
+        if (isSessionRejected(err) || (err as Error)?.name === 'TimeoutError' || attempt === 2) break;
         await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
       }
     }
@@ -208,4 +210,20 @@ export class AuthService {
 function isSessionRejected(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name ?? '';
   return ['NotAuthorizedException', 'UserNotFoundException', 'UserNotConfirmedException', 'PasswordResetRequiredException'].includes(name);
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error(`${what} timed out`), { name: 'TimeoutError' })), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
 }

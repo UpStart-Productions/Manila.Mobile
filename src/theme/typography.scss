@@ -1,0 +1,196 @@
+// Manila type system: the ONLY place font sizes, weights and line heights are defined.
+// Seven text styles, based on the iPhone's standard text sizes (17pt body).
+//
+// 1rem = the phone's body text size. Ionic sets the root font to iOS Dynamic Type
+// (-apple-system-body), which is 17px at the default setting and grows or shrinks with the
+// person's Text Size setting, so every style below scales with it. (In a desktop browser 1rem is 16px.)
+// Use the classes in templates, or `font: var(--t-…)` in component styles. Never a raw size.
+// See docs/TYPOGRAPHY.md. `npm run lint:styles` fails on raw font sizes or weights anywhere else.
+
+:root {
+  // Weights: three only.
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  // style: weight size/line-height family
+  // Sizes at the default iPhone setting: title 22, heading 18, body 17, secondary 15, caption 13, figure 28.
+  --t-title-size: 1.294rem;
+  --t-heading-size: 1.059rem;
+  --t-body-size: 1rem;
+  --t-secondary-size: 0.882rem;
+  --t-caption-size: 0.765rem;
+  --t-figure-size: 1.647rem;
+  --t-badge-size: 0.6rem; // only the tiny unread count on the bell
+
+  // style: weight size/line-height family
+  --t-title: var(--weight-semibold) var(--t-title-size) / 1.27 var(--ion-font-family);
+  --t-heading: var(--weight-medium) var(--t-heading-size) / 1.33 var(--ion-font-family);
+  --t-body: var(--weight-regular) var(--t-body-size) / 1.41 var(--ion-font-family);
+  --t-body-strong: var(--weight-medium) var(--t-body-size) / 1.41 var(--ion-font-family);
+  --t-secondary: var(--weight-regular) var(--t-secondary-size) / 1.33 var(--ion-font-family);
+  --t-caption: var(--weight-regular) var(--t-caption-size) / 1.23 var(--ion-font-family);
+  --t-figure: var(--weight-semibold) var(--t-figure-size) / 1.21 var(--ion-font-family);
+}
+
+body {
+  font: var(--t-body);
+  color: var(--ion-text-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+// Ionic inputs, selects and textareas: body size (also keeps iOS from zooming on focus).
+// Ionic's own scoped styles beat a plain selector, hence !important. A bigger input (a title or the
+// hours box) sets --t-input-size to another size token instead of fighting this rule.
+ion-input,
+ion-textarea,
+ion-select,
+ion-searchbar {
+  font-size: var(--t-input-size, var(--t-body-size)) !important;
+}
+
+ion-item {
+  --font: var(--t-body);
+}
+
+// ── Text style classes ─────────────────────────────────────────────────────
+
+.t-title {
+  font: var(--t-title);
+  letter-spacing: -0.01em;
+  color: var(--manila-navy);
+}
+
+.t-heading {
+  font: var(--t-heading);
+  color: var(--manila-navy);
+}
+
+.t-body {
+  font: var(--t-body);
+  color: var(--manila-navy-text);
+}
+
+.t-body-strong {
+  font: var(--t-body-strong);
+  color: var(--manila-navy);
+}
+
+.t-secondary {
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+}
+
+.t-caption {
+  font: var(--t-caption);
+  color: var(--manila-text-muted);
+}
+
+.t-figure {
+  font: var(--t-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--manila-navy);
+}
+
+// Headings and paragraphs inside rich text (descriptions, comments, Mani's answers).
+.t-rich {
+  font: var(--t-body);
+  color: var(--manila-navy-text);
+
+  p {
+    margin: 0 0 var(--space-2);
+  }
+
+  p:last-child,
+  ul:last-child,
+  ol:last-child {
+    margin-bottom: 0;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 var(--space-2);
+    padding-left: var(--space-5);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: var(--space-3) 0 var(--space-2);
+  }
+
+  h1 {
+    font: var(--t-title);
+  }
+
+  h2 {
+    font: var(--t-heading);
+  }
+
+  h3 {
+    font: var(--t-body-strong);
+  }
+
+  a {
+    color: var(--ion-color-primary);
+  }
+
+  code {
+    font-size: 0.9em;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--manila-ocean-50);
+  }
+}
+
+.t-pre {
+  white-space: pre-wrap;
+}
+
+.t-wrap {
+  white-space: normal;
+}
+
+// Ionic styles <p> inside <ion-label> itself (smaller, grey). Inside items, the text style
+// classes win (the extra ion-item scope makes them more specific than Ionic's rule).
+ion-item ion-label {
+  .t-title,
+  .t-heading,
+  .t-body,
+  .t-body-strong,
+  .t-secondary,
+  .t-caption {
+    margin: 0;
+  }
+
+  .t-title {
+    font: var(--t-title);
+    color: var(--manila-navy);
+  }
+
+  .t-heading {
+    font: var(--t-heading);
+    color: var(--manila-navy);
+  }
+
+  .t-body {
+    font: var(--t-body);
+    color: var(--manila-navy-text);
+  }
+
+  .t-body-strong {
+    font: var(--t-body-strong);
+    color: var(--manila-navy);
+  }
+
+  .t-secondary {
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+
+  .t-caption {
+    font: var(--t-caption);
+    color: var(--manila-text-muted);
+  }
+}

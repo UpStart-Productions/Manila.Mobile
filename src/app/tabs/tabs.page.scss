@@ -1,5 +1,5 @@
-// Floating pill tab bar, ported from LoveINC.Phone (src/app/tabs) and
-// re-colored for Manila: a soft ocean disc slides under the selected tab.
+// Floating pill tab bar: a soft ocean disc slides under the selected tab. This layout is unique to
+// the tab bar, so it lives here; colours, radii and shadows still come from the theme.
 :host {
   --floating-tab-bar-pill-height: 3.5rem;
   --floating-tab-bar-bottom-gap: 0.75rem;
@@ -30,8 +30,8 @@
 .custom-tab-bar {
   position: relative;
   min-height: var(--floating-tab-bar-pill-height);
-  border-radius: 999px;
-  background: #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--manila-card);
   border: 1px solid var(--manila-border);
   box-shadow:
     0 0.25rem 0.75rem rgba(var(--ion-color-dark-rgb), 0.08),
@@ -65,8 +65,8 @@
   contain: none;
   overflow: visible;
   min-height: var(--floating-tab-bar-pill-height);
-  gap: 0.25rem;
-  padding: 0 0.25rem 0 0.375rem;
+  gap: var(--space-1);
+  padding: 0 var(--space-1) 0 0.375rem;
   border: none;
   --background: transparent;
   background: transparent;
@@ -108,7 +108,7 @@
   }
 }
 
-// Mani, the Manila assistant: a raised round button at the right end of the bar (LoveINC's FAB slot).
+// Mani, the Manila assistant: a raised round button at the right end of the bar.
 .tab-bar-mani-fab {
   position: relative;
   z-index: 1;
@@ -120,9 +120,9 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--manila-card);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #ffffff 0%, var(--manila-ocean-50) 55%, var(--manila-ocean-100) 100%);
+  background: radial-gradient(circle at 50% 35%, var(--manila-card) 0%, var(--manila-ocean-50) 55%, var(--manila-ocean-100) 100%);
   box-shadow:
     0 0.1875rem 0.3125rem -0.0625rem rgba(var(--ion-color-dark-rgb), 0.2),
     0 0.375rem 0.625rem 0 rgba(var(--ion-color-dark-rgb), 0.14);
