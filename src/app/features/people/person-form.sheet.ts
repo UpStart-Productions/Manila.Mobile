@@ -18,6 +18,9 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PeopleService } from '../../core/people.service';
 import { Contact } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
+import { EmailInputComponent } from '../../shared/fields/email-input.component';
+import { PhoneInputComponent } from '../../shared/fields/phone-input.component';
+import { emailProblem, normalizeEmail, phoneForSave, phoneProblem } from '../../core/form-formats';
 
 /** Add or edit a contact (same fields as Manila web). */
 @Component({
@@ -34,6 +37,8 @@ import { apiErrorMessage } from '../../shared/initials';
     IonInput,
     IonTextarea,
     IonSpinner,
+    PhoneInputComponent,
+    EmailInputComponent,
   ],
   template: `
     <ion-header class="manila-surface">
@@ -56,11 +61,11 @@ import { apiErrorMessage } from '../../shared/initials';
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Email</span>
-          <ion-input type="email" inputmode="email" [(ngModel)]="email" autocomplete="email" autocapitalize="off"></ion-input>
+          <app-email-input [(ngModel)]="email" name="email"></app-email-input>
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Phone</span>
-          <ion-input type="tel" inputmode="tel" [(ngModel)]="phone" autocomplete="tel"></ion-input>
+          <app-phone-input [(ngModel)]="phone" name="phone"></app-phone-input>
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Title</span>
@@ -125,18 +130,24 @@ export class PersonFormSheet implements OnInit {
   async save(): Promise<void> {
     const first = this.firstName.trim();
     if (!first || this.saving()) return;
+    const emailErr = emailProblem(this.email);
+    const phoneErr = phoneProblem(this.phone);
+    if (emailErr || phoneErr) {
+      this.error.set(emailErr ?? phoneErr);
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     const payload = {
       firstName: first,
       lastName: this.lastName.trim() || undefined,
-      phone: this.phone.trim() || undefined,
+      phone: phoneForSave(this.phone),
       title: this.title.trim() || undefined,
       linkedInUrl: this.linkedInUrl.trim() || undefined,
       personalUrl: this.personalUrl.trim() || undefined,
       notes: this.notes.trim() || undefined,
     };
-    const email = this.email.trim();
+    const email = normalizeEmail(this.email);
     try {
       let saved: Contact;
       if (this.contactId) {

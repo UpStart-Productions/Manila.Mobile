@@ -12,11 +12,23 @@ import { CapturedReceipt, ReceiptCameraService, ReceiptCaptureError } from '../.
 import { ExpenseCategory, Project } from '../../core/models';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
+import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
 
 /** New expense; optional product or receipt photo via Capacitor Camera (?camera=1 opens the picker on load). */
 @Component({
   selector: 'app-expense-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonToggle, IonSpinner, IonButton, PickerFieldComponent],
+  imports: [
+    FormsModule,
+    LucideAngularModule,
+    DetailHeaderComponent,
+    IonContent,
+    IonInput,
+    IonToggle,
+    IonSpinner,
+    IonButton,
+    PickerFieldComponent,
+    CurrencyInputComponent,
+  ],
   template: `
     <app-detail-header backHref="/tabs/money" title="New expense"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -34,7 +46,7 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
       <div class="manila-card manila-form">
         <label class="manila-field">
           <span class="manila-field__label">Amount</span>
-          <ion-input type="number" inputmode="decimal" placeholder="0.00" [(ngModel)]="amount" class="manila-title-input t-numeric"></ion-input>
+          <app-currency-input [(ngModel)]="amount" name="amount" inputClass="manila-title-input"></app-currency-input>
         </label>
         <label class="manila-field">
           <span class="manila-field__label">What was it for?</span>
@@ -138,8 +150,8 @@ export class ExpenseFormPage implements OnInit {
   }
 
   async save(): Promise<void> {
-    const amount = Number(this.amount);
-    if (!amount || amount <= 0) return this.error.set('Enter the amount.');
+    const amount = this.amount;
+    if (amount == null || amount <= 0) return this.error.set('Enter the amount.');
     if (!this.description.trim()) return this.error.set('Say what it was for.');
     this.error.set(null);
     this.saving.set(true);

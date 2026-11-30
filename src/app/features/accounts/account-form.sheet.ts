@@ -21,6 +21,9 @@ import { US_STATES } from '../../core/us-states';
 import { apiErrorMessage } from '../../shared/initials';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
+import { EmailInputComponent } from '../../shared/fields/email-input.component';
+import { PhoneInputComponent } from '../../shared/fields/phone-input.component';
+import { emailProblem, normalizeEmail, phoneForSave, phoneProblem } from '../../core/form-formats';
 
 /** New account (modal); fields align with POST /clients. */
 @Component({
@@ -38,6 +41,8 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
     IonTextarea,
     IonSpinner,
     PickerFieldComponent,
+    PhoneInputComponent,
+    EmailInputComponent,
   ],
   template: `
     <ion-header class="manila-surface">
@@ -76,11 +81,11 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Phone</span>
-          <ion-input type="tel" inputmode="tel" [(ngModel)]="phone" autocomplete="tel"></ion-input>
+          <app-phone-input [(ngModel)]="phone" name="phone"></app-phone-input>
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Email</span>
-          <ion-input type="email" inputmode="email" [(ngModel)]="email" autocomplete="email" autocapitalize="off"></ion-input>
+          <app-email-input [(ngModel)]="email" name="email"></app-email-input>
         </label>
         <label class="manila-field">
           <span class="manila-field__label">Website</span>
@@ -141,6 +146,12 @@ export class AccountFormSheet {
   async save(): Promise<void> {
     const n = this.name.trim();
     if (!n || this.saving()) return;
+    const emailErr = emailProblem(this.email);
+    const phoneErr = phoneProblem(this.phone);
+    if (emailErr || phoneErr) {
+      this.error.set(emailErr ?? phoneErr);
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     const opt = (v: string) => v.trim() || undefined;
@@ -149,8 +160,8 @@ export class AccountFormSheet {
         this.accounts.create({
           name: n,
           journey: 'NONE',
-          email: opt(this.email),
-          phone: opt(this.phone),
+          email: normalizeEmail(this.email) || undefined,
+          phone: phoneForSave(this.phone),
           address: opt(this.address),
           city: opt(this.city),
           state: opt(this.state),
