@@ -11,7 +11,11 @@ import { leaveDrillIn } from '../core/nav';
  */
 @Component({
   selector: 'app-detail-header',
-  host: { '[class.has-band]': '!!band', '[style.--manila-band]': 'band' },
+  host: {
+    '[class.has-band]': '!!band',
+    '[class.manila-detail-large-title]': 'largeTitle',
+    '[style.--manila-band]': 'band',
+  },
   imports: [IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, LucideAngularModule],
   template: `
     <ion-header>

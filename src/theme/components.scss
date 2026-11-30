@@ -841,11 +841,15 @@ ion-modal.auto-height-sheet {
   padding-left: var(--space-1);
 }
 
-/* Detail header: back + inline title share the start row (chevron tight to title). */
-app-detail-header .manila-detail-start {
+/* Inline title: back + title share the start row (chevron tight to title). */
+app-detail-header .manila-detail-start:has(.manila-detail-title-btn) {
   flex: 1;
   min-width: 0;
   max-width: 100%;
+}
+
+app-detail-header .manila-detail-start {
+  flex: 0 0 auto;
 }
 
 app-detail-header ion-back-button {
@@ -876,6 +880,15 @@ app-detail-header .manila-detail-toolbar ion-buttons[slot='end'] {
 app-detail-header .manila-detail-title-hit {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Large title collapse: sit the shrunken project name beside the back button, not centered. */
+app-detail-header.manila-detail-large-title ion-title.manila-detail-title-hit {
+  /* lint-styles-ignore: Ionic title slot API; not a raw font-size declaration */
+  --padding-start: 0.25rem;
+  --padding-end: var(--space-2);
+  text-align: start;
+  pointer-events: auto;
 }
 
 /* Icon at the start of an <ion-item> (contact rows, settings rows). */
