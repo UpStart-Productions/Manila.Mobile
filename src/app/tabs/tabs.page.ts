@@ -37,6 +37,7 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
 
   readonly tabs: TabDef[] = [
     { id: 'home', label: 'Home', icon: 'house' },
+    { id: 'accounts', label: 'Accounts', icon: 'building-2' },
     { id: 'tasks', label: 'Tasks', icon: 'list-checks' },
     { id: 'time', label: 'Time', icon: 'timer' },
     { id: 'money', label: 'Money', icon: 'wallet' },

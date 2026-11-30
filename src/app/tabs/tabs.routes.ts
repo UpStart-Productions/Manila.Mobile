@@ -21,6 +21,7 @@ export const routes: Routes = [
       { path: 'bookings', loadComponent: () => import('../features/bookings/bookings-list.page').then((m) => m.BookingsListPage) },
       { path: 'people', loadComponent: () => import('../features/people/people-list.page').then((m) => m.PeopleListPage) },
       { path: 'accounts', loadComponent: () => import('../features/accounts/accounts-list.page').then((m) => m.AccountsListPage) },
+      { path: 'accounts/new', loadComponent: () => import('../features/accounts/account-form.page').then((m) => m.AccountFormPage) },
       { path: 'accounts/:accountId/projects/:id', loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage) },
       { path: 'accounts/:id', loadComponent: () => import('../features/accounts/account-detail.page').then((m) => m.AccountDetailPage) },
       { path: 'projects', loadComponent: () => import('../features/projects/projects-list.page').then((m) => m.ProjectsListPage) },

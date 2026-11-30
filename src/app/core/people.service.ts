@@ -14,4 +14,28 @@ export class PeopleService {
   get(id: string): Observable<Contact> {
     return this.api.get<Contact>(`/contacts/${id}`);
   }
+
+  create(body: {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    title?: string;
+    linkedInUrl?: string;
+    personalUrl?: string;
+    notes?: string;
+  }): Observable<Contact> {
+    return this.api.post<Contact>('/contacts', body);
+  }
+
+  update(
+    id: string,
+    body: Partial<Pick<Contact, 'firstName' | 'lastName' | 'title' | 'phone' | 'linkedInUrl' | 'personalUrl' | 'notes'>>,
+  ): Observable<Contact> {
+    return this.api.patch<Contact>(`/contacts/${id}`, body);
+  }
+
+  addEmail(id: string, email: string, isPrimary = true): Observable<Contact> {
+    return this.api.post<Contact>(`/contacts/${id}/emails`, { email, isPrimary });
+  }
 }

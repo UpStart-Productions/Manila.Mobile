@@ -1,23 +1,40 @@
 import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonHeader, IonToolbar, IonButtons, IonButton, IonContent, ModalController } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, ModalController } from '@ionic/angular/standalone';
+import { LucideAngularModule } from 'lucide-angular';
 import { RichTextEditorComponent } from '../../shared/rich-text/rich-text-editor.component';
 import { RichTextToolbarComponent } from '../../shared/rich-text/rich-text-toolbar.component';
 
-/** Full-screen description editor (Asana style): Cancel / Save, rich text, formatting bar on the keyboard. */
+/** Full-screen description editor: rich text, formatting bar on the keyboard. */
 @Component({
   selector: 'app-description-editor',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonButton, IonContent, RichTextEditorComponent, RichTextToolbarComponent],
+  imports: [
+    FormsModule,
+    LucideAngularModule,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonButtons,
+    IonButton,
+    IonContent,
+    RichTextEditorComponent,
+    RichTextToolbarComponent,
+  ],
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-button (click)="cancel()">Cancel</ion-button></ion-buttons>
-        <ion-buttons slot="end"><ion-button [strong]="true" (click)="save()">Save</ion-button></ion-buttons>
+        <ion-title>Description</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="cancel()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="manila-surface">
+    <ion-content class="manila-surface manila-list-content">
       <div class="manila-page-pad">
         <app-rich-text-editor [(ngModel)]="html" [autofocus]="true" [mentions]="{ projectId: projectId }" placeholder="What is this task about?"></app-rich-text-editor>
+      </div>
+      <div class="manila-page-pad manila-form-actions">
+        <ion-button expand="block" (click)="save()">Save</ion-button>
       </div>
     </ion-content>
     <app-rich-text-toolbar></app-rich-text-toolbar>

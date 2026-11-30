@@ -13,6 +13,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 import { PeopleService } from '../../core/people.service';
+import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { Contact, contactName } from '../../core/models';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
@@ -32,10 +33,15 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
+        <ion-title>{{ contact() ? contactName(contact()!) : 'Person' }}</ion-title>
         <ion-buttons slot="start">
+          @if (contact()) {
+            <ion-button (click)="edit()" aria-label="Edit person"><i-lucide name="square-pen" [size]="22"></i-lucide></ion-button>
+          }
+        </ion-buttons>
+        <ion-buttons slot="end">
           <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
-        <ion-title>{{ contact() ? contactName(contact()!) : 'Person' }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="manila-surface person-sheet-content">
@@ -56,9 +62,6 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
         <div class="manila-chip-row person-sheet-chips">
           @if (c.phone) {
             <a class="manila-chip" [href]="'tel:' + c.phone"><i-lucide name="phone" [size]="14"></i-lucide>Call</a>
-          }
-          @if (primaryEmail(); as email) {
-            <a class="manila-chip" [href]="'mailto:' + email"><i-lucide name="mail" [size]="14"></i-lucide>Email</a>
           }
           @if (c.linkedInUrl) {
             <a class="manila-chip" [href]="c.linkedInUrl" target="_blank" rel="noopener"><i-lucide name="link" [size]="14"></i-lucide>LinkedIn</a>
@@ -197,6 +200,7 @@ export class PersonDetailSheet implements OnInit {
 
   private readonly modal = inject(ModalController);
   private readonly peopleService = inject(PeopleService);
+  private readonly peopleSheets = inject(PeopleSheetService);
   private readonly router = inject(Router);
 
   readonly initials = initials;
@@ -225,6 +229,13 @@ export class PersonDetailSheet implements OnInit {
 
   close(): void {
     void this.modal.dismiss();
+  }
+
+  async edit(): Promise<void> {
+    const id = this.contact()?.id;
+    if (!id) return;
+    const saved = await this.peopleSheets.openForm(id);
+    if (saved) this.contact.set(saved);
   }
 
   async openAccount(clientId: string): Promise<void> {

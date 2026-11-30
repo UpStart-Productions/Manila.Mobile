@@ -15,7 +15,7 @@
   --manila-coral-dark: #c8432e;
   --manila-coral-50: #fff4f1;
   --manila-sun: #ffc94a;
-  --manila-page: #fcfcfb;
+  --manila-page: #fcfbfa;
   --manila-on-dark: #ffffff;
 
   // Person avatar colours (initials), picked from the name so a person keeps one colour.
@@ -82,6 +82,15 @@
   /** Control sizes **/
   --size-icon-btn: 2.5rem;
   --size-fab: 3rem;
+  /** Matches tabs.page floating bar; FAB uses this so drill-ins align with Money / Expenses. */
+  --manila-tab-bar-pill-height: calc(3.5rem - 2px);
+  --manila-tab-bar-bottom-gap: 0.75rem;
+  --manila-fab-bottom: calc(
+    var(--space-4) + var(--manila-tab-bar-pill-height) + var(--manila-tab-bar-bottom-gap) +
+      max(0px, var(--ion-safe-area-bottom, 0px) - 1rem)
+  );
+  /** Tab-root screens: FAB sits lower (content area ends above the bar; ~80px). */
+  --manila-fab-tab-lower: 5rem;
   --size-tile: 2.5rem;
   /** Lucide inside a coloured square lead (.manila-tile, .manila-project-icon, .manila-state-icon). */
   --size-icon-in-tile: 1.25rem;
@@ -152,11 +161,11 @@
 
   --ion-color-dark-rgb: 12, 36, 56;
 
-  --ion-background-color: #fcfcfb;
-  --ion-background-color-rgb: 252, 252, 251;
+  --ion-background-color: var(--manila-page);
+  --ion-background-color-rgb: 252, 251, 250;
   --ion-text-color: #13314a;
   --ion-text-color-rgb: 19, 49, 74;
-  --ion-toolbar-background: #fcfcfb;
+  --ion-toolbar-background: var(--manila-sky-pale);
   --ion-toolbar-color: #0c2438;
   --ion-toolbar-border-color: transparent;
   --ion-item-background: #ffffff;

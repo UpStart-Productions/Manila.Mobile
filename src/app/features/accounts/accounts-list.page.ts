@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ViewWillEnter } from '@ionic/angular/standalone';
 import { firstValueFrom } from 'rxjs';
 import {
   IonContent,
@@ -11,7 +12,7 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
-import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { MainHeaderComponent } from '../../shared/main-header.component';
 import { AccountsService } from '../../core/accounts.service';
 import { Account } from '../../core/models';
 import { apiErrorMessage, initials } from '../../shared/initials';
@@ -23,7 +24,7 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
   imports: [
     RouterLink,
     LucideAngularModule,
-    DetailHeaderComponent,
+    MainHeaderComponent,
     IonContent,
     IonRefresher,
     IonRefresherContent,
@@ -33,7 +34,7 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
     SkeletonListComponent,
   ],
 })
-export class AccountsListPage {
+export class AccountsListPage implements ViewWillEnter {
   readonly initials = initials;
 
   readonly accounts = signal<Account[]>([]);
@@ -50,8 +51,17 @@ export class AccountsListPage {
     ].filter((g) => g.items.length);
   });
 
-  constructor(private readonly accountsService: AccountsService) {
-    void this.load();
+  constructor(
+    private readonly accountsService: AccountsService,
+    private readonly router: Router,
+  ) {}
+
+  ionViewWillEnter(): void {
+    void this.load(this.accounts().length === 0);
+  }
+
+  addAccount(): void {
+    void this.router.navigate(['/tabs/accounts/new']);
   }
 
   subtitle(account: Account): string | null {

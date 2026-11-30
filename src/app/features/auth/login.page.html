@@ -9,7 +9,7 @@
       @switch (mode()) {
         @case ('signIn') {
           <form (ngSubmit)="signIn()">
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">Email</span>
               <div class="manila-input-box"><ion-input
                 type="email"
@@ -22,7 +22,7 @@
               ></ion-input></div>
             </label>
 
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">Password</span>
               <div class="manila-input-box"><ion-input
                 type="password"
@@ -68,13 +68,13 @@
         @case ('newPassword') {
           <form (ngSubmit)="setNewPassword()">
             <p class="t-secondary t-muted">Your account needs a new password before you continue.</p>
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">New password</span>
               <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
                 <ion-input-password-toggle slot="end"></ion-input-password-toggle>
               </ion-input></div>
             </label>
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">Confirm new password</span>
               <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="confirmNewPassword" name="confirmNewPassword" required></ion-input></div>
             </label>
@@ -96,7 +96,7 @@
         @case ('resetRequest') {
           <form (ngSubmit)="requestReset()">
             <p class="t-secondary t-muted">Enter your email and we'll send you a code to reset your password.</p>
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">Email</span>
               <div class="manila-input-box"><ion-input type="email" inputmode="email" autocomplete="email" [(ngModel)]="email" name="email" required></ion-input></div>
             </label>
@@ -119,11 +119,11 @@
         @case ('resetConfirm') {
           <form (ngSubmit)="confirmReset()">
             <p class="t-secondary t-muted">We sent a code to {{ email }}. Enter it with your new password.</p>
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">Code</span>
               <div class="manila-input-box"><ion-input inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="resetCode" name="resetCode" required></ion-input></div>
             </label>
-            <label class="field">
+            <label class="manila-boxed-field">
               <span class="manila-label">New password</span>
               <div class="manila-input-box"><ion-input type="password" autocomplete="new-password" [(ngModel)]="newPassword" name="newPassword" required>
                 <ion-input-password-toggle slot="end"></ion-input-password-toggle>

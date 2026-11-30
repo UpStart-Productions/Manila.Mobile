@@ -18,17 +18,17 @@ Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `de
 
 ## Building blocks (`components.scss`)
 
-- **Layout:** `.manila-list-content` (room for the tab bar), `.manila-page-pad`, `.manila-hero`, `.manila-section-head` (+ `.manila-section-action`), `.manila-note`, `.manila-segment`, `ion-content.manila-surface` (white page)
+- **Layout:** `.manila-list-content` (room for the tab bar), `.manila-page-pad`, `.manila-hero`, `.manila-section-head` (+ `.manila-section-action`), `.manila-note`, `.manila-segment`, `ion-content.manila-surface` (cream `--manila-page` behind white fields)
 - **Cards:** `.manila-card` with `--pad`, `--flush`, `--soft`, `--dark`
 - **Rows:** `.manila-row` with `__text`, `__title`, `__sub`, `__value`, and `--total`
 - **Leads:** `.manila-tile` (`--muted`, `--lg`), `.manila-avatar` (`--sm`, `--lg`, `--empty`, `--alert`), `.manila-item-icon`, `.manila-mani-icon`
 - **Chips and counts:** `.manila-chip-row`, `.manila-chip` (`--outline`, `--selected`, `--muted`, `--alert`), `.count-badge`, `.manila-dot` (`--live`), `.manila-badge`
-- **Buttons:** prefer `ion-button`. Custom shapes: `.manila-btn` (`--primary`, `--danger`, `--soft`, `--text`, `--pill`, `--block`), `.manila-icon-btn` (`--outline`, `--primary`, `--danger`), `.manila-fab`, `.manila-header-pill`, `.manila-search-trigger`. `<a>` with these classes (or `.manila-row`, `.manila-chip`, `.manila-stat`) never underlined—same look as `<button>`.
+- **Buttons:** prefer `ion-button`. Custom shapes: `.manila-btn` (`--primary`, `--danger`, `--soft`, `--text`, `--pill`, `--block`), `.manila-icon-btn` (`--outline`, `--primary`, `--danger`), `.manila-fab` (coral **+**; sibling of `ion-content`; `--manila-fab-bottom`. Tab roots add `.manila-fab--in-tabs`—offset via `--manila-fab-tab-lower`), `.manila-header-pill`, `.manila-search-trigger`. `<a>` with these classes (or `.manila-row`, `.manila-chip`, `.manila-stat`) never underlined—same look as `<button>`.
 - **Numbers:** `.manila-stats` + `.manila-stat` (`__value`, `--soft`, `--dark`, `.is-selected`), `.manila-facts` (+ `__value`), `.manila-bar` (+ `__fill`, `--thin`), `.manila-legend`
-- **Forms:** `.manila-form` + `.manila-field` (`__label`, `--row`), `.manila-label` + `.manila-input-box`, `.manila-title-input`, `.manila-error`
+- **Forms:** Default text fields: `.manila-label` + `.manila-input-box` in `.manila-boxed-field`; required labels add `<span class="manila-required-dot" aria-hidden="true">`. Picker values: `button.manila-input-box.manila-input-box--pick` + picker sheet. Full-screen (people add/edit): `ion-content.manila-surface` + `.manila-page-pad` — no card border. Login stacks fields in `.manila-card.manila-card--pad`. Card editors (expense, time): `.manila-card.manila-form` + `.manila-field`. No per-screen field styling. `.manila-title-input`, `.manila-error`
 - **States:** `.manila-state` + `.manila-state-icon`, `<app-skeleton-list>`, `.manila-skel-title` / `.manila-skel-line`
 - **Sheets:** open every bottom sheet with `bottomSheet()` (`shared/sheets/bottom-sheet.ts`), which adds `ion-modal.manila-bottom-sheet`: rounded top, fast close, list scrolling protected. Search, Mani and notifications are full-screen modals (no `presentingElement`). The Add task sheet is the always-mounted `.manila-inline-sheet` (`shared/quick-add`); focus happens in the same tap as the sheet. Keyboard-up full-screen editors use `keyboardSyncedEnter` (search, task description). Also `.manila-sheet`, `.manila-sheet-actions`
-- **Modal/sheet dismiss:** close on the header **end** is always the Lucide **x** in `ion-button` (`aria-label="Close"`), not “Done”. Editors may keep Cancel/Save on start/end when those are real actions (e.g. description editor).
+- **Modal/sheet dismiss:** close on the header **end** is always the Lucide **x** in `ion-button` (`aria-label="Close"`), not “Cancel” or “Done”. **Forms:** never header Save — primary save is `ion-button` `expand="block"` at the bottom (see `.cursor/rules/form-screens.mdc`).
 - **Tasks and text:** `.manila-meta`, `.manila-check`, `.mention`
 
 ## Rules (enforced by `npm run lint:styles`)

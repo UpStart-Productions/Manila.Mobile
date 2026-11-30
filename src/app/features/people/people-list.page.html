@@ -17,33 +17,38 @@
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="users" [size]="26"></i-lucide></div>
       <h2>No people yet</h2>
-      <p>People you add in Manila on the web show up here.</p>
+      <p>Tap + to create someone, or pull to refresh after adding on the web.</p>
     </div>
   } @else {
-    <div class="manila-card">
-      <ion-list lines="full">
-        @for (row of visible(); track row.c.id) {
-          <ion-item button [detail]="false" (click)="openPerson(row.c)">
-            <span
-              class="manila-avatar"
-              slot="start"
-              [class]="row.c.avatarUrl ? '' : personColor(row.name)"
-            >
-              @if (row.c.avatarUrl) {
-                <img [src]="resolveAssetUrl(row.c.avatarUrl)" alt="" />
-              } @else {
-                {{ initials(row.name) }}
-              }
-            </span>
-            <ion-label>
-              <p class="manila-row__title">{{ row.name }}</p>
-              @if (subtitle(row.c); as sub) {
-                <p class="manila-row__sub">{{ sub }}</p>
-              }
-            </ion-label>
-          </ion-item>
-        }
-      </ion-list>
-    </div>
+    <ion-list lines="full">
+      @for (row of visible(); track row.c.id) {
+        <ion-item button [detail]="false" (click)="openPerson(row.c)">
+          <span
+            class="manila-avatar"
+            slot="start"
+            [class]="row.c.avatarUrl ? '' : personColor(row.name)"
+          >
+            @if (row.c.avatarUrl) {
+              <img [src]="resolveAssetUrl(row.c.avatarUrl)" alt="" />
+            } @else {
+              {{ initials(row.name) }}
+            }
+          </span>
+          <ion-label>
+            <p class="manila-row__title">{{ row.name }}</p>
+            @if (subtitle(row.c); as sub) {
+              <p class="manila-row__sub">{{ sub }}</p>
+            }
+          </ion-label>
+        </ion-item>
+      }
+    </ion-list>
   }
+
 </ion-content>
+
+@if (!loading() && !error()) {
+  <button type="button" class="manila-fab" aria-label="Add person" (click)="addPerson()">
+    <i-lucide name="plus" [size]="26"></i-lucide>
+  </button>
+}

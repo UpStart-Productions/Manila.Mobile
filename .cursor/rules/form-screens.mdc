@@ -1,0 +1,25 @@
+---
+description: Full-screen forms — close with X, save at bottom
+alwaysApply: true
+---
+
+# Form screens (modals and drill-ins)
+
+Full-screen forms that create or edit something (people, time entry, task description, new expense, …):
+
+## Header
+
+- **Never** “Cancel”, “Done”, or “Save” in the toolbar.
+- **Close** is Lucide **x** in `ion-button` on **`slot="end"`** (right), `aria-label="Close"`. Same as Search and notifications.
+- Title in `ion-title` when the screen has a name.
+
+## Save
+
+- Primary action is **`ion-button` `expand="block"`** at the **bottom** of the form (wrap in `.manila-page-pad.manila-form-actions` after fields / errors). Default filled primary (blue).
+- Show `ion-spinner` on that button while saving. Disable when invalid or busy.
+
+Destructive actions (e.g. delete entry) stay **below** fields, **above** the primary save, `fill="clear"` `color="danger"` unless product says otherwise.
+
+## Before building a new form
+
+Grep `person-form.sheet.ts`, `expense-form.page.ts`, or `description-editor.sheet.ts` and copy header + footer save pattern — do not invent header Cancel/Save.

@@ -12,15 +12,6 @@ export interface ToolDef {
 
 export const TOOLS: ToolDef[] = [
   {
-    key: 'accounts',
-    label: 'Accounts',
-    icon: 'building-2',
-    area: 'clients',
-    route: '/tabs/accounts',
-    webPath: '/accounts',
-    blurb: 'Clients and organizations.',
-  },
-  {
     key: 'contacts',
     label: 'People',
     icon: 'users',

@@ -1,4 +1,4 @@
-<app-main-header title="Money" [menu]="menu"></app-main-header>
+<app-main-header title="Money"></app-main-header>
 
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
@@ -38,46 +38,47 @@
       ]; track group.label) {
         @if (group.items.length) {
           <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
-          <div class="manila-card">
-            @for (i of group.items; track i.id) {
-              <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
-                <span class="manila-row__text">
-                  <span class="manila-row__title">{{ i.client?.name || 'No account' }}</span>
-                  <span class="manila-row__sub" [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
-                </span>
-                <span class="manila-row__value">{{ money(i.total) }}</span>
-              </a>
-            }
-          </div>
+          @for (i of group.items; track i.id) {
+            <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
+              <span class="manila-row__text">
+                <span class="manila-row__title">{{ i.client?.name || 'No account' }}</span>
+                <span class="manila-row__sub" [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
+              </span>
+              <span class="manila-row__value">{{ money(i.total) }}</span>
+            </a>
+          }
         }
       }
     }
   } @else {
-    <div class="manila-page-pad">
-      <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="newExpense()">
-        <i-lucide name="receipt" [size]="20"></i-lucide>New expense
-      </button>
-    </div>
-    <p class="manila-note">Add the amount; attach a product or receipt photo if you want.</p>
     @if (expensesError()) {
       <div class="manila-state"><p>{{ expensesError() }}</p></div>
     } @else if (loaded() && !expenses().length) {
-      <p class="manila-note">No expenses this month.</p>
+      <div class="manila-state">
+        <div class="manila-state-icon"><i-lucide name="receipt" [size]="26"></i-lucide></div>
+        <h2>No expenses this month</h2>
+        <p>Tap + to log one. Attach a receipt photo if you want.</p>
+      </div>
     }
     @for (day of expenseDays(); track day.label) {
       <div class="manila-section-head">{{ day.label }}</div>
-      <div class="manila-card">
-        @for (e of day.items; track e.id) {
-          <div class="manila-row">
-            <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
-            <span class="manila-row__text">
-              <span class="manila-row__title">{{ e.description }}</span>
-              <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
-            </span>
-            <span class="manila-row__value">{{ money(e.amount) }}</span>
-          </div>
-        }
-      </div>
+      @for (e of day.items; track e.id) {
+        <div class="manila-row">
+          <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
+          <span class="manila-row__text">
+            <span class="manila-row__title">{{ e.description }}</span>
+            <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
+          </span>
+          <span class="manila-row__value">{{ money(e.amount) }}</span>
+        </div>
+      }
     }
   }
+
 </ion-content>
+
+@if (loaded() && view() === 'expenses') {
+  <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New expense" (click)="newExpense()">
+    <i-lucide name="plus" [size]="26"></i-lucide>
+  </button>
+}

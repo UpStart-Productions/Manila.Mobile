@@ -1,14 +1,14 @@
 // Floating pill tab bar: a sky-pale disc slides under the selected tab. This layout is unique to
 // the tab bar, so it lives here; colours, radii and shadows still come from the theme.
 :host {
-  --floating-tab-bar-pill-height: calc(3.5rem - 2px);
-  --floating-tab-bar-bottom-gap: 0.75rem;
+  --floating-tab-bar-pill-height: var(--manila-tab-bar-pill-height);
+  --floating-tab-bar-bottom-gap: var(--manila-tab-bar-bottom-gap);
   --floating-tab-bar-inline-inset: 0.5rem;
   --tab-bar-highlight-width: 2.75rem;
   --tab-bar-highlight-height: 2.75rem;
   /** Equal gap from pill edge to the sky disc on left, top, and bottom. */
   --tab-bar-disc-inset: calc((var(--floating-tab-bar-pill-height) - var(--tab-bar-highlight-height)) / 2);
-  --tab-bar-icon-gap: var(--space-2);
+  --tab-bar-icon-gap: calc(var(--space-2) - 3px);
   /** Icons + sliding disc: nudge as a set (highlight tracks .tab-bar-tab-content). */
   --tab-bar-optical-y: -1px;
 

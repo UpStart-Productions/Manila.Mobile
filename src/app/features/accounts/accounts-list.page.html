@@ -1,4 +1,4 @@
-<app-detail-header backHref="/tabs/more" title="Accounts"></app-detail-header>
+<app-main-header title="Accounts"></app-main-header>
 
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
@@ -17,7 +17,7 @@
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="building-2" [size]="26"></i-lucide></div>
       <h2>No accounts yet</h2>
-      <p>Accounts you add in Manila on the web show up here.</p>
+      <p>Tap + to add an account.</p>
     </div>
   } @else {
     @for (group of groups(); track group.label) {
@@ -42,3 +42,9 @@
     }
   }
 </ion-content>
+
+@if (!loading() && !error()) {
+  <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="Add account" (click)="addAccount()">
+    <i-lucide name="plus" [size]="26"></i-lucide>
+  </button>
+}

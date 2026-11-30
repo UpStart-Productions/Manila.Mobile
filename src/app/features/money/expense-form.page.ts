@@ -53,7 +53,7 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
       @if (error()) {
         <p class="manila-error">{{ error() }}</p>
       }
-      <div class="manila-page-pad">
+      <div class="manila-page-pad manila-form-actions">
         <ion-button expand="block" [disabled]="saving()" (click)="save()">
           @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { Save expense }
         </ion-button>

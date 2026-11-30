@@ -13,7 +13,6 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
-import { MenuItem } from '../../core/overlays.service';
 import { MoneyService } from '../../core/money.service';
 import { AuthService } from '../../core/auth.service';
 import { Expense, Invoice, money, toNumber } from '../../core/models';
@@ -39,8 +38,6 @@ export class MoneyPage implements ViewWillEnter {
   readonly invoicesError = signal<string | null>(null);
   readonly expensesError = signal<string | null>(null);
   readonly loaded = signal(false);
-
-  readonly menu: MenuItem[] = [{ label: 'New expense', handler: () => this.newExpense() }];
 
   readonly outstanding = computed(() => this.invoices().filter((i) => i.status === 'SENT'));
   readonly owed = computed(() => this.outstanding().reduce((s, i) => s + toNumber(i.total) - toNumber(i.amountPaid), 0));
@@ -78,6 +75,8 @@ export class MoneyPage implements ViewWillEnter {
   newExpense(): void {
     void this.router.navigate(['/tabs/expenses/new']);
   }
+
+  // Invoice FAB: disabled until in-app create or authenticated web handoff (Browser opens logged-out).
 
   invoiceLine(i: Invoice): string {
     if (i.status === 'PAID') return `Paid ${shortDate(i.paidAt)}`;

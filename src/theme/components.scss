@@ -14,6 +14,11 @@
   padding: 0 var(--space-5);
 }
 
+/* Full-width primary save at the bottom of a form (with .manila-page-pad horizontal inset). */
+.manila-form-actions {
+  padding-top: var(--space-6);
+}
+
 /* Section heading over a card or list: "Description", "Overdue 2", with an optional action. */
 .manila-section-head {
   display: flex;
@@ -458,12 +463,11 @@ ion-item .manila-tile {
   }
 }
 
-/* Round coral "+" (Asana style). On a tab screen the content already ends at the tab bar, so it sits
-   just above it; .no-tabs adds the home-indicator space on screens without the tab bar. */
+/* Round coral "+" (Asana style). Sibling of ion-content (not slot=fixed) so fixed is viewport-true. */
 .manila-fab {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--space-4);
+  bottom: var(--manila-fab-bottom);
   z-index: 10;
   width: var(--size-fab);
   height: var(--size-fab);
@@ -480,8 +484,8 @@ ion-item .manila-tile {
     transform: scale(0.96);
   }
 
-  &.no-tabs {
-    bottom: max(var(--space-3), calc(var(--ion-safe-area-bottom, 0px) - var(--space-2)));
+  &.manila-fab--in-tabs {
+    bottom: calc(var(--manila-fab-bottom) - var(--manila-fab-tab-lower));
   }
 }
 
@@ -575,7 +579,7 @@ ion-item .manila-tile {
 .manila-input-box {
   border: 1px solid var(--manila-input-border);
   border-radius: var(--radius-md);
-  background: #ffffff;
+  background: var(--manila-card);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:focus-within {
@@ -588,6 +592,28 @@ ion-item .manila-tile {
     --padding-start: var(--space-3);
     --padding-end: var(--space-2);
     min-height: var(--size-control);
+  }
+
+  /* Opens picker-sheet (state, …); same chrome as ion-input inside the box. */
+  &.manila-input-box--pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--size-control);
+    padding: 0 var(--space-3);
+    box-sizing: border-box;
+    font: var(--t-body);
+    color: var(--manila-navy-text);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    > span {
+      flex: 1;
+      min-width: 0;
+    }
   }
 }
 
@@ -963,12 +989,12 @@ app-detail-header.manila-detail-large-title ion-title.manila-detail-title-hit {
   width: 40%;
 }
 
-/* White page instead of the off-white background (editors, full-height sheets). */
+/* Cream page behind white fields (editors, full-height sheets). */
 ion-content.manila-surface {
-  --background: var(--manila-card);
+  --background: var(--manila-page);
 }
 ion-header.manila-surface ion-toolbar {
-  --background: var(--manila-card);
+  --background: var(--manila-sky-pale);
 }
 
 /* A title-sized text box at the top of a form or sheet ("Task name"). */
@@ -1128,6 +1154,27 @@ ion-header.manila-surface ion-toolbar {
   font: var(--t-secondary);
   font-weight: var(--weight-medium);
   color: var(--manila-navy-text);
+}
+
+/* Crimson dot after a required field label (same idea as Manila web .required-dot). */
+.manila-required-dot {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-start: var(--space-1);
+  border-radius: 50%;
+  background: var(--manila-coral-dark);
+  vertical-align: middle;
+}
+
+/* Stacked label + .manila-input-box fields (login, add/edit person, …). */
+.manila-boxed-field {
+  display: block;
+  margin-bottom: var(--space-4);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 // ── Person colours ─────────────────────────────────────────────────────────

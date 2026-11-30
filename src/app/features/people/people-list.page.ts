@@ -59,6 +59,11 @@ export class PeopleListPage {
     void this.peopleSheets.open(c.id);
   }
 
+  async addPerson(): Promise<void> {
+    const saved = await this.peopleSheets.openForm();
+    if (saved) await this.load(false);
+  }
+
   primaryEmail(c: Contact): string | null {
     return c.emails.find((e) => e.isPrimary)?.email ?? c.emails[0]?.email ?? null;
   }

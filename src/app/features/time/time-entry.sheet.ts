@@ -11,6 +11,7 @@ import {
   IonInput,
   IonTextarea,
   IonToggle,
+  IonSpinner,
   AlertController,
   ModalController,
 } from '@ionic/angular/standalone';
@@ -43,14 +44,14 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
     IonTextarea,
     PickerFieldComponent,
     IonToggle,
+    IonSpinner,
   ],
   template: `
-    <ion-header>
+    <ion-header class="manila-surface">
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-button (click)="close()">Cancel</ion-button></ion-buttons>
         <ion-title>{{ entry ? 'Edit time' : 'New time entry' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button [strong]="true" [disabled]="!canSave() || saving()" (click)="save()">{{ primaryLabel() }}</ion-button>
+          <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -94,6 +95,15 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
       @if (entry) {
         <ion-button fill="clear" color="danger" expand="block" (click)="confirmDelete()">Delete entry</ion-button>
       }
+      <div class="manila-page-pad manila-form-actions">
+        <ion-button expand="block" [disabled]="!canSave() || saving()" (click)="save()">
+          @if (saving()) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            {{ primaryLabel() }}
+          }
+        </ion-button>
+      </div>
     </ion-content>
   `,
   styles: [
