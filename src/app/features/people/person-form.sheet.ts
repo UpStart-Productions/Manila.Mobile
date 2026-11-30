@@ -44,58 +44,40 @@ import { apiErrorMessage } from '../../shared/initials';
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="manila-surface manila-list-content">
-      <div class="manila-page-pad">
-        <label class="manila-boxed-field">
-          <span class="manila-label"
-            >First name<span class="manila-required-dot" aria-hidden="true"></span
-          ></span>
-          <div class="manila-input-box">
-            <ion-input [(ngModel)]="firstName" autocapitalize="words" required></ion-input>
-          </div>
+    <ion-content class="manila-list-content">
+      <div class="manila-card manila-form">
+        <label class="manila-field">
+          <span class="manila-field__label">First name<span class="manila-required-dot" aria-hidden="true"></span></span>
+          <ion-input [(ngModel)]="firstName" autocapitalize="words" required></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Last name</span>
-          <div class="manila-input-box">
-            <ion-input [(ngModel)]="lastName" autocapitalize="words"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">Last name</span>
+          <ion-input [(ngModel)]="lastName" autocapitalize="words"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Email</span>
-          <div class="manila-input-box">
-            <ion-input type="email" inputmode="email" [(ngModel)]="email" autocomplete="email" autocapitalize="off"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">Email</span>
+          <ion-input type="email" inputmode="email" [(ngModel)]="email" autocomplete="email" autocapitalize="off"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Phone</span>
-          <div class="manila-input-box">
-            <ion-input type="tel" inputmode="tel" [(ngModel)]="phone" autocomplete="tel"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">Phone</span>
+          <ion-input type="tel" inputmode="tel" [(ngModel)]="phone" autocomplete="tel"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Title</span>
-          <div class="manila-input-box">
-            <ion-input [(ngModel)]="title" autocapitalize="words"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">Title</span>
+          <ion-input [(ngModel)]="title" autocapitalize="words"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">LinkedIn</span>
-          <div class="manila-input-box">
-            <ion-input type="url" [(ngModel)]="linkedInUrl" autocapitalize="off"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">LinkedIn</span>
+          <ion-input type="url" [(ngModel)]="linkedInUrl" autocapitalize="off"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Website</span>
-          <div class="manila-input-box">
-            <ion-input type="url" [(ngModel)]="personalUrl" autocapitalize="off"></ion-input>
-          </div>
+        <label class="manila-field">
+          <span class="manila-field__label">Website</span>
+          <ion-input type="url" [(ngModel)]="personalUrl" autocapitalize="off"></ion-input>
         </label>
-        <label class="manila-boxed-field">
-          <span class="manila-label">Notes</span>
-          <div class="manila-input-box">
-            <ion-textarea [(ngModel)]="notes" [autoGrow]="true" [rows]="2" autocapitalize="sentences"></ion-textarea>
-          </div>
-        </label>
+        <div class="manila-field">
+          <span class="manila-field__label">Notes</span>
+          <ion-textarea [(ngModel)]="notes" [autoGrow]="true" [rows]="2" autocapitalize="sentences"></ion-textarea>
+        </div>
       </div>
       @if (error()) {
         <p class="manila-error">{{ error() }}</p>
@@ -105,7 +87,7 @@ import { apiErrorMessage } from '../../shared/initials';
           @if (saving()) {
             <ion-spinner name="crescent"></ion-spinner>
           } @else {
-            Save
+            Save person
           }
         </ion-button>
       </div>

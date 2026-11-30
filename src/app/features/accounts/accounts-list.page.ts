@@ -17,6 +17,7 @@ import { AccountsService } from '../../core/accounts.service';
 import { Account } from '../../core/models';
 import { apiErrorMessage, initials } from '../../shared/initials';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
+import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service';
 
 @Component({
   selector: 'app-accounts-list',
@@ -54,14 +55,18 @@ export class AccountsListPage implements ViewWillEnter {
   constructor(
     private readonly accountsService: AccountsService,
     private readonly router: Router,
+    private readonly accountSheets: AccountsSheetService,
   ) {}
 
   ionViewWillEnter(): void {
     void this.load(this.accounts().length === 0);
   }
 
-  addAccount(): void {
-    void this.router.navigate(['/tabs/accounts/new']);
+  async addAccount(): Promise<void> {
+    const saved = await this.accountSheets.openForm();
+    if (!saved) return;
+    await this.load(false);
+    void this.router.navigate(['/tabs/accounts', saved.id]);
   }
 
   subtitle(account: Account): string | null {
