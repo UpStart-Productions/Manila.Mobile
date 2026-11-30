@@ -6,7 +6,6 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonList,
-  ActionSheetController,
   RefresherCustomEvent,
   ToastController,
   ViewWillEnter,
@@ -16,6 +15,7 @@ import { MainHeaderComponent } from '../../shared/main-header.component';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { pickProject } from '../../shared/project-picker';
+import { PickerService } from '../../shared/sheets/picker.service';
 import { AuthService } from '../../core/auth.service';
 import { OverlaysService } from '../../core/overlays.service';
 import { TasksService, dueBucket } from '../../core/tasks.service';
@@ -39,7 +39,7 @@ export class HomePage implements ViewWillEnter {
   private readonly tasksService = inject(TasksService);
   private readonly projects = inject(ProjectsService);
   private readonly api = inject(ApiService);
-  private readonly sheets = inject(ActionSheetController);
+  private readonly picker = inject(PickerService);
   private readonly toasts = inject(ToastController);
   private readonly router = inject(Router);
 
@@ -88,7 +88,7 @@ export class HomePage implements ViewWillEnter {
   async startTimer(): Promise<void> {
     try {
       const list = await firstValueFrom(this.projects.list());
-      const project = await pickProject(this.sheets, list);
+      const project = await pickProject(this.picker, list);
       if (!project) return;
       await this.timer.start(project.id);
     } catch (err) {
@@ -106,7 +106,7 @@ export class HomePage implements ViewWillEnter {
   }
 
   openTask(task: Task): void {
-    void this.router.navigate(['/tasks', task.id]);
+    void this.router.navigate(['/tabs/tasks', task.id]);
   }
 
   async addTask(): Promise<void> {
@@ -114,7 +114,7 @@ export class HomePage implements ViewWillEnter {
   }
 
   snapReceipt(): void {
-    void this.router.navigate(['/expenses/new'], { queryParams: { camera: 1 } });
+    void this.router.navigate(['/tabs/expenses/new'], { queryParams: { camera: 1 } });
   }
 
   private async load(): Promise<void> {

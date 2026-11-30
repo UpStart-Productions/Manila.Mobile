@@ -18,6 +18,27 @@
   --manila-page: #fcfcfb;
   --manila-on-dark: #ffffff;
 
+  // Person avatar colours (initials), picked from the name so a person keeps one colour.
+  --manila-person-1-bg: #6fdcc0;
+  --manila-person-1-fg: #0b4a3c;
+  --manila-person-2-bg: #ffc9c2;
+  --manila-person-2-fg: #7a2618;
+  --manila-person-3-bg: #f6c15b;
+  --manila-person-3-fg: #5c3d00;
+  --manila-person-4-bg: #b9b0f7;
+  --manila-person-4-fg: #2f2475;
+  --manila-person-5-bg: #9fd3f5;
+  --manila-person-5-fg: #0c3a5c;
+  --manila-person-6-bg: #f7b3d8;
+  --manila-person-6-fg: #6b1745;
+
+  // Yellow tag ("Guest").
+  --manila-warn-bg: #f5c400;
+  --manila-warn-fg: #3d3000;
+
+  // Light grey for column headers and search boxes (Asana style).
+  --manila-surface-header: #f1f1f0;
+
   /** UI neutrals **/
   --manila-text-muted: #5f7385;
   --manila-text-faint: #8a9aa8;
@@ -54,13 +75,20 @@
 
   /** Control sizes **/
   --size-icon-btn: 2.5rem;
+  --size-fab: 3rem;
   --size-tile: 2.5rem;
+  /** Lucide inside a coloured square lead (.manila-tile, .manila-project-icon, .manila-state-icon). */
+  --size-icon-in-tile: 1.25rem;
+  --size-icon-in-tile-lg: 1.625rem;
+  --size-icon-in-state: 1.75rem;
+  --size-icon-in-quick: 1.375rem;
+  --size-avatar-xs: 1.5rem;
   --size-avatar-sm: 2rem;
   --size-avatar: 2.5rem;
   --size-avatar-lg: 3.25rem;
   --size-control: 3rem;
 
-  /** Icon sizes (pass as [size] to i-lucide: 16, 18, 22, 26) **/
+  /** Default Lucide [size] elsewhere: 16, 18, 20, 22, 26. Square leads use --size-icon-in-* in the theme. */
 
   /** primary: ocean (buttons, links, selected states) **/
   --ion-color-primary: #1b6fa0;

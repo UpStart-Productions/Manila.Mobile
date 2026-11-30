@@ -1,28 +1,35 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { safeInAppReturn } from '../../core/nav';
+import { Observable, firstValueFrom } from 'rxjs';
 import {
   IonContent,
   IonRefresher,
   IonRefresherContent,
-  IonList,
   IonSkeletonText,
-  IonButton,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  AlertController,
   RefresherCustomEvent,
   ToastController,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
-import { Browser } from '@capacitor/browser';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MenuItem, OverlaysService } from '../../core/overlays.service';
-import { WEB_APP_URL } from '../../core/record-links';
 import { ProjectsService } from '../../core/projects.service';
 import { TasksService } from '../../core/tasks.service';
 import { Project, Task, TmProject } from '../../core/models';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
-import { apiErrorMessage } from '../../shared/initials';
+import { apiErrorMessage, bandColor } from '../../shared/initials';
+import { AuthService } from '../../core/auth.service';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
+import { AvatarStackComponent } from '../../shared/avatar-stack.component';
+import { PickerService } from '../../shared/sheets/picker.service';
+import { loadBoardPrefs, saveBoardPrefs } from '../../core/board-prefs';
 
 /** Reached from Projects (/projects/:id) or from an account (/accounts/:accountId/projects/:id). */
 @Component({
@@ -36,14 +43,25 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    IonList,
     IonSkeletonText,
-    IonButton,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    AvatarStackComponent,
   ],
 })
 export class ProjectDetailPage {
-  private readonly id: string;
-  readonly backHref: string;
+  private readonly route = inject(ActivatedRoute);
+  private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly accountId = this.route.snapshot.paramMap.get('accountId');
+  private readonly returnToQuery = toSignal(this.route.queryParamMap.pipe(map((m) => m.get('returnTo'))), {
+    initialValue: this.route.snapshot.queryParamMap.get('returnTo'),
+  });
+  readonly backHref = computed(() => {
+    const fromQuery = safeInAppReturn(this.returnToQuery());
+    if (fromQuery) return fromQuery;
+    return this.accountId ? `/tabs/accounts/${this.accountId}` : '/tabs/projects';
+  });
 
   readonly project = signal<Project | null>(null);
   readonly error = signal<string | null>(null);
@@ -51,35 +69,60 @@ export class ProjectDetailPage {
   readonly tasksLoading = signal(true);
   readonly tasksError = signal<string | null>(null);
   readonly busy = signal(new Set<string>());
+  // View settings, restored from and saved to this phone per board (core/board-prefs.ts).
   readonly showDone = signal(false);
-
-  readonly menu: MenuItem[] = [
-    { label: 'Show completed tasks', handler: () => this.showDone.set(true) },
-    { label: 'Open in Manila on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/projects/${this.id}` }) },
-  ];
+  readonly hideEmpty = signal(false);
+  readonly view = signal<'all' | 'mine' | 'unassigned'>('all');
+  readonly collapsed = signal(new Set<string>());
+  readonly doneId = '__done';
 
   private readonly router = inject(Router);
   private readonly overlays = inject(OverlaysService);
+  private readonly auth = inject(AuthService);
+  private readonly alerts = inject(AlertController);
+  private readonly picker = inject(PickerService);
   readonly tm = signal<TmProject | null>(null);
   readonly canEdit = computed(() => this.tm()?.permissions.canEdit ?? false);
+  readonly band = computed(() => bandColor(this.project()?.color ?? this.tm()?.color));
 
-  /** Open top-level tasks by the project's sections (Asana's list view); unsectioned first. */
-  readonly sectionGroups = computed(() => {
-    const open = this.openTasks();
-    const sections = this.tm()?.sections ?? [];
-    const groups = [
-      { id: '', name: sections.length ? 'No section' : 'Open tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
-      ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
-    ];
-    return groups.filter((g) => g.tasks.length || (g.id && this.canEdit()) || (!g.id && !sections.length));
+  readonly menu = computed<MenuItem[]>(() => [
+    ...(this.canEdit()
+      ? [
+          { label: 'Add task', icon: 'plus', handler: () => this.addTask() },
+          { label: 'Add section', icon: 'list-plus', handler: () => this.addSection() },
+        ]
+      : []),
+    { label: 'View settings', icon: 'sliders-horizontal', group: 'view', handler: () => this.openViewSettings() },
+  ]);
+
+  /** People on this board, shown as avatars top right. */
+  readonly members = computed(() => this.tm()?.members ?? []);
+
+  readonly viewLabel = computed(() => ({ all: 'All tasks', mine: 'My tasks', unassigned: 'Unassigned' })[this.view()]);
+
+  /** Tasks in the chosen view (all, mine, unassigned). */
+  private readonly visible = computed(() => {
+    const me = this.auth.currentUser()?.id;
+    const v = this.view();
+    return this.tasks().filter((t) => (v === 'mine' ? t.assignee?.id === me : v === 'unassigned' ? !t.assignee : true));
   });
 
-  readonly openTasks = computed(() => this.tasks().filter((t) => !t.isCompleted));
-  readonly doneTasks = computed(() =>
-    this.tasks()
-      .filter((t) => t.isCompleted)
-      .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
-  );
+  /** Open tasks by section (Asana's list), unsectioned first, then Completed when shown. */
+  readonly groups = computed(() => {
+    const open = this.visible().filter((t) => !t.isCompleted);
+    const sections = this.tm()?.sections ?? [];
+    const groups = [
+      { id: '', name: sections.length ? '(no section)' : 'Tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
+      ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
+    ].filter((g) => g.tasks.length || (!this.hideEmpty() && (g.id || !sections.length)));
+    if (this.showDone()) {
+      const done = this.visible()
+        .filter((t) => t.isCompleted)
+        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+      if (done.length) groups.push({ id: this.doneId, name: 'Completed', tasks: done });
+    }
+    return groups;
+  });
 
   constructor(
     route: ActivatedRoute,
@@ -87,9 +130,19 @@ export class ProjectDetailPage {
     private readonly tasksService: TasksService,
     private readonly toasts: ToastController,
   ) {
-    this.id = route.snapshot.paramMap.get('id') ?? '';
-    const accountId = route.snapshot.paramMap.get('accountId');
-    this.backHref = accountId ? `/accounts/${accountId}` : '/projects';
+    const prefs = loadBoardPrefs(this.id);
+    this.view.set(prefs.view);
+    this.showDone.set(prefs.showDone);
+    this.hideEmpty.set(prefs.hideEmpty);
+    this.collapsed.set(new Set(prefs.collapsed));
+    effect(() =>
+      saveBoardPrefs(this.id, {
+        view: this.view(),
+        showDone: this.showDone(),
+        hideEmpty: this.hideEmpty(),
+        collapsed: [...this.collapsed()],
+      }),
+    );
     void this.load();
   }
 
@@ -99,7 +152,103 @@ export class ProjectDetailPage {
   }
 
   openTask(task: Task): void {
-    void this.router.navigate(['/tasks', task.id]);
+    const board = this.router.url.split('?')[0];
+    const upstream = safeInAppReturn(this.route.snapshot.queryParamMap.get('returnTo'));
+    void this.router.navigate(
+      ['/tabs/tasks', task.id],
+      upstream ? { queryParams: { returnTo: board, via: upstream } } : { queryParams: { returnTo: board } },
+    );
+  }
+
+  toggleGroup(id: string): void {
+    this.collapsed.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  sectionMenu(group: { id: string; name: string }): void {
+    void this.overlays.openMenu([
+      { label: 'Add task to this section', icon: 'plus', handler: () => this.addTask(group.id) },
+      ...(group.id ? [{ label: 'Rename section', icon: 'pencil', handler: () => this.renameSection(group.id, group.name) }] : []),
+    ]);
+  }
+
+  /** Who is on this board (read only for now; adding people happens on the web). */
+  showMembers(): void {
+    void this.picker.pick({
+      title: 'Members',
+      options: this.members().map((m) => ({ id: m.id, label: m.name, sub: m.email, person: true, avatarUrl: m.avatarUrl, tag: m.isGuest ? 'Guest' : null })),
+      search: this.members().length > 7,
+      searchPlaceholder: 'Name or email',
+    });
+  }
+
+  openViewSettings(): void {
+    void this.overlays.openMenu(
+      [
+        { label: 'Show completed tasks', icon: 'circle-check', group: 'Show', toggle: { value: this.showDone(), change: (on) => this.showDone.set(on) } },
+        { label: 'Hide empty sections', icon: 'eye-off', group: 'Show', toggle: { value: this.hideEmpty(), change: (on) => this.hideEmpty.set(on) } },
+        { label: 'Tasks', icon: 'user-round', group: 'Filter', value: this.viewLabel(), chevron: true, handler: () => this.openViewPicker() },
+      ],
+      {
+        title: 'Manage view',
+        subtitle: 'List',
+        groupLabels: true,
+        action: {
+          label: 'Reset',
+          handler: () => {
+            this.showDone.set(false);
+            this.hideEmpty.set(false);
+            this.view.set('all');
+          },
+        },
+      },
+    );
+  }
+
+  openViewPicker(): void {
+    const pick = (v: 'all' | 'mine' | 'unassigned') => () => this.view.set(v);
+    void this.overlays.openMenu([
+      { label: 'All tasks', icon: 'list-checks', selected: this.view() === 'all', handler: pick('all') },
+      { label: 'My tasks', icon: 'user-round', selected: this.view() === 'mine', handler: pick('mine') },
+      { label: 'Unassigned', icon: 'circle-dashed', selected: this.view() === 'unassigned', handler: pick('unassigned') },
+    ]);
+  }
+
+  async addSection(): Promise<void> {
+    const name = await this.askName('Add section', '');
+    if (!name) return;
+    await this.saveSection(this.tasksService.addSection(this.id, name), 'That section did not save.');
+  }
+
+  async renameSection(id: string, current: string): Promise<void> {
+    const name = await this.askName('Rename section', current);
+    if (!name || name === current) return;
+    await this.saveSection(this.tasksService.renameSection(id, name), 'That section was not renamed.');
+  }
+
+  private async askName(header: string, value: string): Promise<string | null> {
+    const alert = await this.alerts.create({
+      header,
+      inputs: [{ name: 'name', value, placeholder: 'Section name', attributes: { autocapitalize: 'sentences' } }],
+      buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Save', role: 'confirm' }],
+    });
+    await alert.present();
+    const { data, role } = await alert.onDidDismiss<{ values: { name: string } }>();
+    return role === 'confirm' ? (data?.values.name ?? '').trim() || null : null;
+  }
+
+  private async saveSection(call: Observable<unknown>, failMessage: string): Promise<void> {
+    try {
+      await firstValueFrom(call);
+      await this.loadTasks();
+    } catch {
+      const t = await this.toasts.create({ message: failMessage, duration: 2000, position: 'top', color: 'danger' });
+      await t.present();
+    }
   }
 
   async addTask(sectionId = ''): Promise<void> {

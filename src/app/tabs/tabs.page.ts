@@ -15,6 +15,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { OverlaysService } from '../core/overlays.service';
+import { openTabRoot } from '../core/nav';
 
 interface TabDef {
   id: string;
@@ -48,6 +49,8 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   readonly highlightVisible = signal(false);
   readonly highlightAnimate = signal(false);
   readonly keyboardOpen = signal(false);
+  /** Drill-in routes (invoice, task detail, …) hide the floating tab bar. */
+  readonly tabBarHidden = signal(false);
 
   private activeTabId: string | null = null;
   private highlightPositioned = false;
@@ -56,9 +59,13 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   private keyboardListeners: PluginListenerHandle[] = [];
 
   async ngOnInit(): Promise<void> {
+    this.updateTabBarVisibility();
     this.routerSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(() => this.scheduleHighlightUpdate());
+      .subscribe(() => {
+        this.updateTabBarVisibility();
+        this.scheduleHighlightUpdate();
+      });
 
     // Hide the floating bar while typing so it never sits on top of the keyboard.
     if (Capacitor.isNativePlatform()) {
@@ -89,6 +96,17 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   onTabsDidChange(event: { tab: string }): void {
     this.activeTabId = event.tab;
     this.scheduleHighlightUpdate();
+  }
+
+  /** Always land on a tab’s home route—never leave a drill-in stuck under that tab. */
+  selectTab(tabId: string, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    void openTabRoot(this.router, tabId).then(() => {
+      this.activeTabId = tabId;
+      this.updateTabBarVisibility();
+      this.scheduleHighlightUpdate();
+    });
   }
 
   /** Mani, the assistant, in a sheet over whatever tab is open. */
@@ -122,6 +140,12 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
     if (this.activeTabId) return this.activeTabId;
     const path = this.router.url.split('?')[0];
     return this.tabs.find((t) => path === `/tabs/${t.id}` || path.startsWith(`/tabs/${t.id}/`))?.id ?? null;
+  }
+
+  private updateTabBarVisibility(): void {
+    const path = this.router.url.split('?')[0];
+    const onTabRoot = this.tabs.some((t) => path === `/tabs/${t.id}`);
+    this.tabBarHidden.set(path.startsWith('/tabs/') && !onTabRoot);
   }
 
   private updateHighlight(animate: boolean): void {

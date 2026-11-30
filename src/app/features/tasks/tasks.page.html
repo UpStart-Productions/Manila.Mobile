@@ -1,17 +1,6 @@
-<app-main-header title="My tasks" [menu]="menu"></app-main-header>
+<app-main-header title="Tasks" [menu]="menu"></app-main-header>
 
-<ion-content class="manila-list-content">
-  <div class="manila-segment">
-      <ion-segment [value]="view()" (ionChange)="view.set($any($event).detail.value)">
-        <ion-segment-button value="open">
-          <ion-label>Open @if (!loading()) {({{ openCount() }})}</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="done">
-          <ion-label>Done this week</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-    </div>
-
+<ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -25,30 +14,43 @@
       <p>{{ error() }}</p>
     </div>
   } @else {
-    @for (group of groups(); track group.key) {
-      <div class="manila-section-head">
-        {{ group.label }}
-        <span class="count-badge" [class.is-alert]="group.key === 'overdue'">{{ group.items.length }}</span>
-      </div>
-      <div class="manila-card">
+    <div class="manila-section-head">
+      Overdue
+      @if (overdue().length) { <span class="count-badge">{{ overdue().length }}</span> }
+    </div>
+    @if (overdue().length) {
+      <div class="manila-card manila-card--scroll">
         <ion-list>
-          @for (task of group.items; track task.id) {
+          @for (task of overdue(); track task.id) {
             <app-task-row [task]="task" [showProject]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
           }
         </ion-list>
       </div>
-    } @empty {
-      <div class="manila-state">
-        <div class="manila-state-icon"><i-lucide name="list-checks" [size]="26"></i-lucide></div>
-        @if (view() === 'open') {
-          <h2>You're all caught up</h2>
-          <p>Nothing is assigned to you right now.</p>
-        } @else {
-          <h2>Nothing finished this week</h2>
-          <p>Tasks you complete show up here for 7 days.</p>
-        }
+    } @else {
+      <p class="manila-note">Nothing overdue. Nice work.</p>
+    }
+
+    <div class="manila-section-head">
+      Projects
+      <ion-button fill="clear" size="small" class="manila-section-action" routerLink="/tabs/projects">All projects</ion-button>
+    </div>
+    @if (projects().length) {
+      <div class="manila-card">
+        <ion-list lines="full">
+          @for (p of projects(); track p.id) {
+            <ion-item button [detail]="false" [routerLink]="['/tabs/projects', p.id]" [queryParams]="{ returnTo: '/tabs/tasks' }">
+              <app-project-icon slot="start" [icon]="p.icon" [color]="p.color"></app-project-icon>
+              <ion-label>
+                <p class="manila-row__title">{{ p.name }}</p>
+                @if (p.client) { <p class="manila-row__sub">{{ p.client.name }}</p> }
+              </ion-label>
+              <span class="count-badge" slot="end">{{ p.openTaskCount }}</span>
+            </ion-item>
+          }
+        </ion-list>
       </div>
+    } @else {
+      <p class="manila-note">No projects have open tasks.</p>
     }
   }
-  <button type="button" class="manila-fab" slot="fixed" aria-label="New task" (click)="addTask()"><i-lucide name="plus" [size]="28"></i-lucide></button>
 </ion-content>

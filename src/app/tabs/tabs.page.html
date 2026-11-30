@@ -1,5 +1,5 @@
 <ion-tabs (ionTabsDidChange)="onTabsDidChange($event)">
-  <div class="floating-tab-bar-shell" slot="bottom" [class.is-hidden]="keyboardOpen()">
+  <div class="floating-tab-bar-shell" slot="bottom" [class.is-hidden]="keyboardOpen()" [class.is-gone]="tabBarHidden()">
     <div class="custom-tab-bar" #tabBarTrack>
       <span
         class="tab-bar-highlight"
@@ -11,7 +11,7 @@
 
       <ion-tab-bar class="custom-tab-bar-inner">
         @for (tab of tabs; track tab.id) {
-          <ion-tab-button [tab]="tab.id" [attr.aria-label]="tab.label">
+          <ion-tab-button [tab]="tab.id" [attr.aria-label]="tab.label" (click)="selectTab(tab.id, $event)">
             <span class="tab-bar-tab-content">
               <i-lucide [name]="tab.icon" [size]="24" [strokeWidth]="2" class="tab-bar-lucide-icon"></i-lucide>
             </span>

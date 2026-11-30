@@ -10,8 +10,6 @@ import {
   IonContent,
   IonInput,
   IonTextarea,
-  IonSelect,
-  IonSelectOption,
   IonToggle,
   AlertController,
   ModalController,
@@ -21,6 +19,8 @@ import { ProjectsService } from '../../core/projects.service';
 import { TimerService } from '../../core/timer.service';
 import { Project, TimeEntry } from '../../core/models';
 import { TimeEntriesService, formatMinutes, parseHours, sameDay } from '../../core/time-entries.service';
+import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
+import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
 const LAST_PROJECT_KEY = 'manila.time.lastProject';
 
@@ -41,8 +41,7 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
     IonContent,
     IonInput,
     IonTextarea,
-    IonSelect,
-    IonSelectOption,
+    PickerFieldComponent,
     IonToggle,
   ],
   template: `
@@ -72,24 +71,9 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
       }
 
       <div class="manila-card manila-form">
-        <div class="manila-field">
-          <span class="manila-field__label">Project</span>
-          <ion-select interface="action-sheet" placeholder="Choose a project" [(ngModel)]="projectId" (ionChange)="onProject()">
-            @for (p of projects(); track p.id) {
-              <ion-select-option [value]="p.id">{{ p.name }}{{ p.client ? ' · ' + p.client.name : '' }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
+        <app-picker-field label="Project" placeholder="Choose a project" [options]="projectOptions()" [value]="projectId" (valueChange)="projectId = $event; onProject()"></app-picker-field>
         @if (projectTasks().length) {
-          <div class="manila-field">
-            <span class="manila-field__label">Task</span>
-            <ion-select interface="action-sheet" placeholder="None" [(ngModel)]="projectTaskId" (ionChange)="onTask()">
-              <ion-select-option value="">None</ion-select-option>
-              @for (t of projectTasks(); track t.id) {
-                <ion-select-option [value]="t.id">{{ t.name }}</ion-select-option>
-              }
-            </ion-select>
-          </div>
+          <app-picker-field label="Task" placeholder="None" noneLabel="No task" [options]="taskOptions()" [value]="projectTaskId" (valueChange)="projectTaskId = $event; onTask()"></app-picker-field>
         }
         <div class="manila-field">
           <span class="manila-field__label">Notes</span>
@@ -157,6 +141,10 @@ export class TimeEntrySheet implements OnInit, AfterViewInit {
   billable = true;
   billableTouched = false;
 
+  readonly projectOptions = computed<PickOption[]>(() =>
+    this.projects().map((p) => ({ id: p.id, label: p.name, sub: p.client?.name, color: p.color ?? null })),
+  );
+  readonly taskOptions = computed<PickOption[]>(() => this.projectTasks().map((t) => ({ id: t.id, label: t.name })));
   readonly projectTasks = computed(() => this.projects().find((p) => p.id === this.projectIdSig())?.tasks ?? []);
   private readonly projectIdSig = signal('');
 

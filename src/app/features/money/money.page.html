@@ -40,7 +40,7 @@
           <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
           <div class="manila-card">
             @for (i of group.items; track i.id) {
-              <a class="manila-row" [routerLink]="['/invoices', i.id]">
+              <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
                 <span class="manila-row__text">
                   <span class="manila-row__title">{{ i.client?.name || 'No account' }}</span>
                   <span class="manila-row__sub" [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>

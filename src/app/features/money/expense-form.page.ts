@@ -1,21 +1,24 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner, IonButton, NavController, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonInput, IonToggle, IonSpinner, IonButton, ToastController } from '@ionic/angular/standalone';
+import { leaveDrillIn } from '../../core/nav';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MoneyService } from '../../core/money.service';
 import { ProjectsService } from '../../core/projects.service';
 import { CapturedReceipt, ReceiptCameraService } from '../../core/receipt-camera.service';
 import { ExpenseCategory, Project } from '../../core/models';
+import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
+import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
 /** New expense, usually started from "Snap a receipt" (?camera=1 opens the camera first). */
 @Component({
   selector: 'app-expense-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonSelect, IonSelectOption, IonToggle, IonSpinner, IonButton],
+  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, IonContent, IonInput, IonToggle, IonSpinner, IonButton, PickerFieldComponent],
   template: `
-    <app-detail-header backHref="/tabs/money" title="New expense" primaryLabel="Save" primaryIcon="check" [primaryBusy]="saving()" (primary)="save()"></app-detail-header>
+    <app-detail-header backHref="/tabs/money" title="New expense"></app-detail-header>
     <ion-content class="manila-list-content">
 
       <button type="button" class="manila-card receipt" (click)="capture()">
@@ -41,23 +44,8 @@ import { ExpenseCategory, Project } from '../../core/models';
           <span class="manila-field__label">Date</span>
           <ion-input type="date" [(ngModel)]="incurredOn"></ion-input>
         </label>
-        <div class="manila-field">
-          <span class="manila-field__label">Category</span>
-          <ion-select interface="action-sheet" placeholder="Choose" [(ngModel)]="category">
-            @for (c of categories(); track c.id) {
-              <ion-select-option [value]="c.name">{{ c.name }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
-        <div class="manila-field">
-          <span class="manila-field__label">Project (optional)</span>
-          <ion-select interface="action-sheet" placeholder="None" [(ngModel)]="projectId">
-            <ion-select-option value="">None</ion-select-option>
-            @for (p of projects(); track p.id) {
-              <ion-select-option [value]="p.id">{{ p.name }}{{ p.client ? ' · ' + p.client.name : '' }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
+        <app-picker-field label="Category" [options]="categoryOptions()" [value]="category" (valueChange)="category = $event"></app-picker-field>
+        <app-picker-field label="Project" title="Project (optional)" placeholder="None" noneLabel="No project" [options]="projectOptions()" [value]="projectId" (valueChange)="projectId = $event"></app-picker-field>
         <div class="manila-field manila-field--row"><span class="manila-field__label">Reimburse me</span><ion-toggle [(ngModel)]="isReimbursable"></ion-toggle></div>
         <div class="manila-field manila-field--row"><span class="manila-field__label">Bill to the client</span><ion-toggle [(ngModel)]="isBillable"></ion-toggle></div>
       </div>
@@ -105,7 +93,6 @@ export class ExpenseFormPage implements OnInit {
   private readonly moneyService = inject(MoneyService);
   private readonly projectsService = inject(ProjectsService);
   private readonly camera = inject(ReceiptCameraService);
-  private readonly nav = inject(NavController);
   private readonly toasts = inject(ToastController);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -121,6 +108,10 @@ export class ExpenseFormPage implements OnInit {
   readonly receipt = signal<CapturedReceipt | null>(null);
   readonly categories = signal<ExpenseCategory[]>([]);
   readonly projects = signal<Project[]>([]);
+  readonly categoryOptions = computed<PickOption[]>(() => this.categories().map((c) => ({ id: c.name, label: c.name })));
+  readonly projectOptions = computed<PickOption[]>(() =>
+    this.projects().map((p) => ({ id: p.id, label: p.name, sub: p.client?.name, color: p.color ?? null })),
+  );
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -165,7 +156,7 @@ export class ExpenseFormPage implements OnInit {
         });
       }
       await this.toast('Expense saved.');
-      this.nav.navigateBack('/tabs/money');
+      void leaveDrillIn(this.router, '/tabs/money');
     } catch (err) {
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'That did not save. Try again.');
     } finally {

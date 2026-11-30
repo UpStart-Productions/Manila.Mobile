@@ -64,9 +64,6 @@
               @if (item.detail || item.meta) {
                 <span class="manila-row__sub">{{ item.detail }}@if (item.detail && item.meta) { · }{{ item.meta }}</span>
               }
-              @if (opensOnWeb(item)) {
-                <span class="t-caption t-faint"><i-lucide name="arrow-up-right" [size]="12"></i-lucide>Opens on the web</span>
-              }
             </span>
             @if (item.type === 'project') {
               <span class="manila-icon-btn manila-icon-btn--outline" role="button" tabindex="0" aria-label="Start a timer" (click)="startTimer(item, $event)">

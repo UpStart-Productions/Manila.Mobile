@@ -1,41 +1,52 @@
-// Only the week navigator and day strip are unique to Time. Rows, cards and buttons are shared.
+// The week strip, entry cards and timer buttons are unique to Time (Harvest style).
+// Cards, buttons and text styles come from the shared theme.
 
 .week-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
 }
 
-.week-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 0;
-  background: none;
+.day-pill {
+  font: var(--t-body);
   color: var(--manila-navy);
 }
 
-/* Seven day buttons, Harvest style. */
+.week-arrows {
+  display: flex;
+}
+
+/* Seven days: SUN / 3 / 0:00, the chosen day as a filled coral circle. */
 .strip {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: var(--space-1);
-  padding: 0 var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--manila-border);
 }
 
 .day {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-2) 0;
+  gap: var(--space-1);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
   background: transparent;
   color: var(--manila-navy);
 
-  .day-dim {
+  .day-dow,
+  .day-total {
     color: var(--manila-text-muted);
+  }
+
+  .day-num {
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
   }
 
   &.today .day-num {
@@ -43,29 +54,71 @@
   }
 
   &.selected {
-    background: var(--manila-navy);
-
-    .day-num,
-    .day-dim {
+    .day-num {
+      background: var(--manila-coral);
       color: var(--manila-on-dark);
+    }
+
+    .day-dow,
+    .day-total {
+      color: var(--manila-coral-dark);
     }
   }
 }
 
 .day-body {
   min-height: 50vh;
+  padding-bottom: calc(var(--size-control) + var(--space-8));
 }
 
-.entry-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.week-foot {
+.week-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-5);
+  color: var(--manila-navy);
+}
+
+/* Each entry is its own white card. */
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: calc(100% - 2 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  color: var(--manila-navy);
+  text-align: left;
+
+  .notes {
+    margin-top: var(--space-1);
+  }
+}
+
+/* Duration button: outlined with a play icon, or filled coral with a stop square while running. */
+.time-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  min-width: 5rem;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--manila-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--manila-card);
+  color: var(--manila-navy);
+  font: var(--t-body);
+
+  &.is-running {
+    border-color: transparent;
+    background: var(--manila-coral);
+    color: var(--manila-on-dark);
+  }
+}
+
+/* "New time entry" across the bottom, just above the tab bar. */
+.new-entry {
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-3);
 }

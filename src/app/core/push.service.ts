@@ -126,13 +126,13 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   const type = d['entityType'];
   const id = d['entityId'];
   const taskId = d['taskId'] || (type === 'task' ? id : undefined) || /tasks\/projects\/[^/]+\/tasks\/([^/?]+)/.exec(route)?.[1];
-  if (taskId) return ['/tasks', taskId];
+  if (taskId) return ['/tabs/tasks', taskId];
   const invoiceId = d['invoiceId'] || (type === 'invoice' ? id : undefined) || /^invoices\/([^/?]+)/.exec(route)?.[1];
-  if (invoiceId) return ['/invoices', invoiceId];
+  if (invoiceId) return ['/tabs/invoices', invoiceId];
   const clientId = d['clientId'] || (type === 'client' ? id : undefined) || /^(?:clients|accounts)\/([^/?]+)/.exec(route)?.[1];
-  if (clientId) return ['/accounts', clientId];
+  if (clientId) return ['/tabs/accounts', clientId];
   const projectId =
     (type === 'project' ? id : undefined) || /(?:^|\/)projects\/([^/?]+)/.exec(route)?.[1] || d['projectId'];
-  if (projectId) return ['/projects', projectId];
+  if (projectId) return ['/tabs/projects', projectId];
   return null;
 }

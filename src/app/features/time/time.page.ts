@@ -11,7 +11,6 @@ import {
   ToastController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
-import { Browser } from '@capacitor/browser';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { MenuItem } from '../../core/overlays.service';
@@ -27,7 +26,6 @@ import {
   sameDay,
   startOfWeek,
 } from '../../core/time-entries.service';
-import { WEB_APP_URL } from '../../core/record-links';
 import { apiErrorMessage } from '../../shared/initials';
 import { TimeEntrySheet } from './time-entry.sheet';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
@@ -56,9 +54,8 @@ export class TimePage implements ViewWillEnter {
 
   readonly menu: MenuItem[] = [
     { label: 'Add time', handler: () => this.add() },
-    { label: 'Reports', handler: () => void this.router.navigate(['/time/reports']) },
+    { label: 'Reports', handler: () => void this.router.navigate(['/tabs/time/reports']) },
     { label: 'Go to today', handler: () => this.goToday() },
-    { label: 'Timesheet on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/time-entry` }) },
   ];
 
   readonly days = computed(() => {
@@ -70,7 +67,7 @@ export class TimePage implements ViewWillEnter {
         .reduce((s, e) => s + entryMinutes(e, now), 0);
       return {
         date,
-        letter: date.toLocaleDateString(undefined, { weekday: 'narrow' }),
+        dow: date.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase(),
         num: date.getDate(),
         total,
         isToday: sameDay(date, new Date()),
@@ -110,6 +107,21 @@ export class TimePage implements ViewWillEnter {
     return this.entries()
       .filter((e) => e.isBillable)
       .reduce((s, e) => s + entryMinutes(e, now), 0);
+  });
+
+  /** "Today: Tuesday, Apr 5" (Harvest's date pill). */
+  readonly dayPill = computed(() => {
+    const d = this.selected();
+    const label = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    if (sameDay(d, new Date())) return `Today: ${label}`;
+    if (sameDay(d, addDays(today(), -1))) return `Yesterday: ${label}`;
+    return label;
+  });
+
+  /** The running timer, when it isn't on the day being shown (otherwise its row shows it). */
+  readonly runningElsewhere = computed(() => {
+    const r = this.timer.running();
+    return r && !this.dayEntries().some((e) => e.id === r.id) ? r : null;
   });
 
   readonly selectedLabel = computed(() => {

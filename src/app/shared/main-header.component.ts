@@ -5,8 +5,8 @@ import { MenuItem, OverlaysService } from '../core/overlays.service';
 import { NotificationsService } from '../core/notifications.service';
 
 /**
- * Header for the top-level tab screens (Asana style): large title on the left; Search,
- * Notifications (with unread badge) and an optional ••• menu for this screen on the right.
+ * Header for the top-level tab screens (Asana style): large title on the left; Notifications
+ * (with unread badge) and an optional ••• menu for this screen on the right.
  */
 @Component({
   selector: 'app-main-header',
@@ -17,9 +17,6 @@ import { NotificationsService } from '../core/notifications.service';
         <div class="manila-toolbar-row">
           <h1 class="t-title">{{ title }}</h1>
           <div class="manila-toolbar-actions">
-            <button type="button" class="manila-icon-btn" aria-label="Search" (click)="overlays.openSearch()">
-              <i-lucide name="search" [size]="22"></i-lucide>
-            </button>
             <button type="button" class="manila-icon-btn" [attr.aria-label]="bellLabel()" (click)="openNotifications()">
               <i-lucide name="bell" [size]="22"></i-lucide>
               @if (notifications.unread() > 0) {
@@ -27,7 +24,7 @@ import { NotificationsService } from '../core/notifications.service';
               }
             </button>
             @if (menu?.length) {
-              <button type="button" class="manila-icon-btn" aria-label="More options" (click)="overlays.openMenu(title, menu!)">
+              <button type="button" class="manila-icon-btn" aria-label="More options" (click)="overlays.openMenu(menu!)">
                 <i-lucide name="ellipsis" [size]="22"></i-lucide>
               </button>
             }

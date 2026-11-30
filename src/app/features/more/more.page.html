@@ -17,25 +17,31 @@
     </div>
   }
 
+  @if (tenant.canSwitch()) {
+    <div class="manila-card manila-card--pad tenant-switch">
+      <app-picker-field
+        label="Workspace"
+        title="Switch workspace"
+        actionLabel="Switch"
+        [options]="tenantOptions()"
+        [value]="tenant.currentSlug()"
+        (valueChange)="onTenant($event)"
+      ></app-picker-field>
+    </div>
+  }
+
   <div class="manila-section-head">Tools</div>
   <div class="grid">
     @for (t of tools(); track t.key) {
       <button type="button" class="tile" (click)="open(t)">
         <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
         <span class="t-secondary t-ellipsis">{{ t.label }}</span>
-        @if (!t.route) {
-          <span class="tile-web t-faint" aria-label="Opens on the web"><i-lucide name="arrow-up-right" [size]="12"></i-lucide></span>
-        }
       </button>
     }
   </div>
 
   <div class="manila-card">
     <ion-list lines="full">
-      <ion-item href="https://hq.yourmanila.app" target="_blank" [detail]="false">
-        <i-lucide name="globe" [size]="18" slot="start" class="manila-item-icon"></i-lucide>
-        <ion-label>Open Manila on the web</ion-label>
-      </ion-item>
       <ion-item button [detail]="false" (click)="signOut()">
         <i-lucide name="log-out" [size]="18" slot="start" class="manila-item-icon t-danger"></i-lucide>
         <ion-label color="danger">Log out</ion-label>

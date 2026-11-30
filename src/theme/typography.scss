@@ -1,5 +1,5 @@
 // Manila type system: the ONLY place font sizes, weights and line heights are defined.
-// Seven text styles, based on the iPhone's standard text sizes (17pt body).
+// Seven text styles, sized to match Asana's iPhone app (15pt body).
 //
 // 1rem = the phone's body text size. Ionic sets the root font to iOS Dynamic Type
 // (-apple-system-body), which is 17px at the default setting and grows or shrinks with the
@@ -14,13 +14,14 @@
   --weight-semibold: 600;
 
   // style: weight size/line-height family
-  // Sizes at the default iPhone setting: title 22, heading 18, body 17, secondary 15, caption 13, figure 28.
-  --t-title-size: 1.294rem;
-  --t-heading-size: 1.059rem;
-  --t-body-size: 1rem;
-  --t-secondary-size: 0.882rem;
-  --t-caption-size: 0.765rem;
-  --t-figure-size: 1.647rem;
+  // Sizes at the default iPhone setting (1rem = 17px): title 20, heading 17, body 15, secondary 13,
+  // caption 12, figure 24. Body matches Asana's list text.
+  --t-title-size: 1.176rem;
+  --t-heading-size: 1rem;
+  --t-body-size: 0.882rem;
+  --t-secondary-size: 0.765rem;
+  --t-caption-size: 0.706rem;
+  --t-figure-size: 1.412rem;
   --t-badge-size: 0.6rem; // only the tiny unread count on the bell
 
   // style: weight size/line-height family

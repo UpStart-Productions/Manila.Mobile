@@ -38,8 +38,8 @@
       <span class="manila-stat__value">{{ tasksLoaded() ? weekCount() : '–' }}</span>
       Due this week
     </a>
-    <a class="manila-stat" routerLink="/tools/inbox">
-      <span class="manila-stat__value" [class.t-danger]="(inboxCount() ?? 0) > 0">{{ inboxCount() ?? '–' }}</span>
+    <a class="manila-stat" routerLink="/tabs/more">
+      <span class="manila-stat__value">{{ inboxCount() ?? '–' }}</span>
       To file
     </a>
   </div>
@@ -57,7 +57,7 @@
   </div>
 
   <div class="manila-section-head">
-    Due today and overdue @if (tasksLoaded()) {<span class="count-badge" [class.is-alert]="overdueCount() > 0">{{ dueNow().length }}</span>}
+    Due today and overdue @if (tasksLoaded()) {<span class="count-badge">{{ dueNow().length }}</span>}
   </div>
   @if (tasksLoaded() && !dueNow().length) {
     <p class="manila-note">Nothing due today. Nice.</p>

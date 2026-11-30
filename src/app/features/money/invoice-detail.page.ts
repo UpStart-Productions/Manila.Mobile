@@ -2,13 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { IonContent } from '@ionic/angular/standalone';
-import { Browser } from '@capacitor/browser';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { ApiService } from '../../core/api.service';
-import { MenuItem } from '../../core/overlays.service';
 import { Invoice, money, toNumber } from '../../core/models';
-import { WEB_APP_URL } from '../../core/record-links';
 import { apiErrorMessage } from '../../shared/initials';
 
 interface InvoiceDetail extends Invoice {
@@ -18,13 +15,12 @@ interface InvoiceDetail extends Invoice {
   lineItems?: { id: string; description: string; quantity: string | number; unitPrice: string | number; amount: string | number }[];
 }
 
-/** One invoice: status, amounts and lines. Sending, payments and the PDF stay on the web for now. */
+/** One invoice: status, amounts and lines. */
 @Component({
   selector: 'app-invoice-detail',
   imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent],
   template: `
-    <app-detail-header backHref="/tabs/money" [menu]="menu" [menuTitle]="invoice()?.displayNumber"
-      primaryLabel="Open on web" primaryIcon="arrow-up-right" (primary)="openWeb()"></app-detail-header>
+    <app-detail-header backHref="/tabs/money"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
         <div class="manila-hero">
@@ -33,7 +29,7 @@ interface InvoiceDetail extends Invoice {
           <div class="manila-chip-row">
             <span class="manila-chip" [class.manila-chip--alert]="overdue()">{{ statusLabel() }}</span>
             @if (i.client) {
-              <a class="manila-chip" [routerLink]="['/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
+              <a class="manila-chip" [routerLink]="['/tabs/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
             }
           </div>
         </div>
@@ -81,8 +77,6 @@ export class InvoiceDetailPage {
   readonly invoice = signal<InvoiceDetail | null>(null);
   readonly error = signal<string | null>(null);
 
-  readonly menu: MenuItem[] = [{ label: 'Open in Manila on the web', handler: () => this.openWeb() }];
-
   readonly overdue = computed(() => {
     const i = this.invoice();
     return !!i && i.status === 'SENT' && !!i.dueDate && new Date(i.dueDate).getTime() < Date.now() - 86400000;
@@ -105,7 +99,4 @@ export class InvoiceDetailPage {
     return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
-  openWeb(): void {
-    void Browser.open({ url: `${WEB_APP_URL}/invoices/${this.id}` });
-  }
 }

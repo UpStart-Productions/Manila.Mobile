@@ -27,7 +27,7 @@ Use Ionic components as they come: `ion-button`, `ion-list`/`ion-item` (with `de
 - **Numbers:** `.manila-stats` + `.manila-stat` (`__value`, `--soft`, `--dark`, `.is-selected`), `.manila-facts` (+ `__value`), `.manila-bar` (+ `__fill`, `--thin`), `.manila-legend`
 - **Forms:** `.manila-form` + `.manila-field` (`__label`, `--row`), `.manila-label` + `.manila-input-box`, `.manila-title-input`, `.manila-error`
 - **States:** `.manila-state` + `.manila-state-icon`, `<app-skeleton-list>`, `.manila-skel-title` / `.manila-skel-line`
-- **Sheets:** `ion-modal.auto-height-sheet`, `.manila-sheet`, `.manila-sheet-actions`
+- **Sheets:** open every bottom sheet with `bottomSheet()` (`shared/sheets/bottom-sheet.ts`), which adds `ion-modal.manila-bottom-sheet`: rounded top, fast close, list scrolling protected. The Add task sheet is the always-mounted `.manila-inline-sheet` (`shared/quick-add`); its white continues down behind the keyboard so no bottom corners or gaps show. Also `.manila-sheet`, `.manila-sheet-actions`
 - **Tasks and text:** `.manila-meta`, `.manila-check`, `.mention`
 
 ## Rules (enforced by `npm run lint:styles`)
@@ -47,3 +47,7 @@ If something truly can't follow a rule, put `lint-styles-ignore: <reason>` in a 
 2. Is there a building block? Use it, or add a modifier to it.
 3. Will a second screen need it? Add it to `components.scss` and this list.
 4. Only then write a component style, using tokens only, with a comment saying why it is unique.
+
+## Keyboard
+
+One app-wide rule, in `src/app/core/keyboard-layout.ts`: the Keyboard plugin's resize is off (`resize: none`, it lands half a second late), and the whole `ion-app` shrinks above the keyboard the moment it starts to rise, on the keyboard's own curve. Every footer, comment box and bottom sheet therefore moves with the keyboard on its own. Screens never handle the keyboard. For bottom padding use `var(--ion-safe-area-bottom)`, never `env(safe-area-inset-bottom)`, so the home-indicator gap disappears while the keyboard is up.

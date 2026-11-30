@@ -1,14 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { IonContent, IonSegment, IonSegmentButton, IonLabel } from '@ionic/angular/standalone';
-import { Browser } from '@capacitor/browser';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { AuthService } from '../../core/auth.service';
 import { TimeEntry } from '../../core/models';
 import { MenuItem } from '../../core/overlays.service';
 import { TimeEntriesService, addDays, entryMinutes, formatMinutes, startOfWeek } from '../../core/time-entries.service';
-import { WEB_APP_URL } from '../../core/record-links';
 import { apiErrorMessage } from '../../shared/initials';
 
 type Range = 'week' | 'lastweek' | 'month' | 'lastmonth';
@@ -131,7 +129,7 @@ export class TimeReportsPage {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly menu: MenuItem[] = [{ label: 'Full reports on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/reports` }) }];
+  readonly menu: MenuItem[] = [];
 
   readonly bounds = computed(() => rangeBounds(this.range()));
   readonly rangeLabel = computed(() => {

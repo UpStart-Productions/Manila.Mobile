@@ -16,13 +16,14 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { ProjectsService } from '../../core/projects.service';
 import { Project } from '../../core/models';
-import { apiErrorMessage, tileStyle } from '../../shared/initials';
+import { apiErrorMessage } from '../../shared/initials';
+import { ProjectIconComponent } from '../../shared/project-icon.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 @Component({
   selector: 'app-projects-list',
   templateUrl: 'projects-list.page.html',
-  imports: [
+  imports: [ProjectIconComponent, 
     RouterLink,
     LucideAngularModule,
     DetailHeaderComponent,
@@ -38,7 +39,6 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
   ],
 })
 export class ProjectsListPage {
-  readonly tileStyle = tileStyle;
 
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(true);

@@ -7,18 +7,22 @@ export function initials(name: string | null | undefined): string {
   return (first + second).toUpperCase();
 }
 
-/** A soft tile color for a project from its own color, or a palette default. */
-export function tileStyle(color: string | null | undefined): Record<string, string> {
-  if (!color || !/^#([0-9a-f]{6})$/i.test(color)) return {};
-  const r = parseInt(color.slice(1, 3), 16);
-  const g = parseInt(color.slice(3, 5), 16);
-  const b = parseInt(color.slice(5, 7), 16);
-  return { background: `rgba(${r}, ${g}, ${b}, 0.14)`, color };
-}
 
 export function apiErrorMessage(err: unknown, what: string): string {
   const status = (err as { status?: number } | null)?.status;
   if (status === 0) return `You appear to be offline, so we could not load ${what}.`;
   if (status === 403) return `Your role does not have access to ${what}.`;
   return `We could not load ${what}. Pull down to try again.`;
+}
+
+/** A stable avatar colour class (1–6) for a person, from their name or email. */
+export function personColor(key: string | null | undefined): string {
+  let h = 0;
+  for (const ch of key ?? '') h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return `manila-avatar--c${(Math.abs(h) % 6) + 1}`;
+}
+
+/** Light version of a project colour for the header band (mixed with white). */
+export function bandColor(color: string | null | undefined): string | null {
+  return color ? `color-mix(in srgb, ${color} 40%, var(--manila-card))` : null;
 }

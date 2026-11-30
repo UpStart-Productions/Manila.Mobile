@@ -11,14 +11,12 @@ import {
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
-import { Browser } from '@capacitor/browser';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { MenuItem } from '../../core/overlays.service';
 import { MoneyService } from '../../core/money.service';
 import { AuthService } from '../../core/auth.service';
 import { Expense, Invoice, money, toNumber } from '../../core/models';
-import { WEB_APP_URL } from '../../core/record-links';
 import { apiErrorMessage } from '../../shared/initials';
 
 type View = 'invoices' | 'expenses';
@@ -44,8 +42,7 @@ export class MoneyPage implements ViewWillEnter {
 
   readonly menu: MenuItem[] = [
     { label: 'Snap a receipt', handler: () => this.snap() },
-    { label: 'Add an expense', handler: () => void this.router.navigate(['/expenses/new']) },
-    { label: 'Invoices on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/invoices` }) },
+    { label: 'Add an expense', handler: () => void this.router.navigate(['/tabs/expenses/new']) },
   ];
 
   readonly outstanding = computed(() => this.invoices().filter((i) => i.status === 'SENT'));
@@ -82,7 +79,7 @@ export class MoneyPage implements ViewWillEnter {
   }
 
   snap(): void {
-    void this.router.navigate(['/expenses/new'], { queryParams: { camera: 1 } });
+    void this.router.navigate(['/tabs/expenses/new'], { queryParams: { camera: 1 } });
   }
 
   invoiceLine(i: Invoice): string {

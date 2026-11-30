@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 export type RichFormat = 'header1' | 'header2' | 'header3' | 'bold' | 'italic' | 'underline' | 'strike' | 'bullet' | 'ordered';
 
 export interface RichToolbarState {
-  /** Editor focused and keyboard up: show the bar. */
+  /** An editor is open and the keyboard is up: show the bar. */
   isVisible: boolean;
   /** Pixels between the bottom of the window and the top of the keyboard (0 when the web view resizes itself). */
   bottomOffset: number;
@@ -29,8 +29,8 @@ const NONE: Record<RichFormat, boolean> = {
 /**
  * Shared state between the rich-text editor and its floating keyboard toolbar.
  *
- * Trimmed to text formatting and positioned from visualViewport so it sits on the keyboard whether
- * or not the web view resizes.
+ * Trimmed to text formatting. It sits at the bottom of the app, which core/keyboard-layout.ts keeps
+ * just above the keyboard.
  */
 @Injectable({ providedIn: 'root' })
 export class RichTextToolbarService {
@@ -42,7 +42,6 @@ export class RichTextToolbarService {
 
   constructor() {
     void this.listenToKeyboard();
-    this.listenToViewport();
   }
 
   get editor(): Observable<any> {
@@ -133,15 +132,14 @@ export class RichTextToolbarService {
   private publish(): void {
     this.state$.next({
       ...this.state$.value,
-      isVisible: !!this.editor$.value && this.focused && this.keyboardOpen,
-      bottomOffset: this.keyboardOverlap(),
+      // Shown as soon as an editor is open and the keyboard is rising, not after the editor takes
+      // focus, so the bar arrives with the keyboard. (Focus lands a beat later, after the editor
+      // screen has opened.)
+      isVisible: !!this.editor$.value && this.keyboardOpen,
+      // core/keyboard-layout.ts already shrinks the whole app above the keyboard, and the bar is
+      // inside it, so it just sits at the bottom.
+      bottomOffset: 0,
     });
-  }
-
-  private keyboardOverlap(): number {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-    if (!vv) return 0;
-    return Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
   }
 
   private async listenToKeyboard(): Promise<void> {
@@ -162,13 +160,5 @@ export class RichTextToolbarService {
     } catch {
       this.keyboardOpen = true;
     }
-  }
-
-  private listenToViewport(): void {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-    if (!vv) return;
-    const update = () => this.publish();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
   }
 }

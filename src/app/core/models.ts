@@ -59,6 +59,9 @@ export interface Person {
   id: string;
   name: string;
   avatarUrl: string | null;
+  /** Present on /tm/projects/:id/people. */
+  email?: string;
+  isGuest?: boolean;
 }
 
 /** Task summaries from /tm/my-tasks and /tm/projects/:id/tasks. */
@@ -258,6 +261,8 @@ export interface TmProjectSummary {
   id: string;
   name: string;
   color: string | null;
+  /** Lucide icon name (kebab-case), as set on the web. */
+  icon: string | null;
   isActive: boolean;
   client: { id: string; name: string } | null;
   openTaskCount: number;

@@ -62,6 +62,15 @@ import {
   AtSign,
   ArrowUp,
   Type,
+  ChevronDown,
+  ChevronsUpDown,
+  SlidersHorizontal,
+  Pencil,
+  ListPlus,
+  EyeOff,
+  UserRoundPlus,
+  CircleCheckBig,
+  CircleDashed,
 } from 'lucide-angular';
 
 import { routes } from './app/app.routes';
@@ -72,7 +81,9 @@ import { authInterceptor } from './app/core/auth.interceptor';
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular({ mode: 'ios' }),
+    // scrollPadding off: core/keyboard-layout.ts shrinks the whole app above the keyboard, so Ionic's
+    // own keyboard padding inside ion-content would double it.
+    provideIonicAngular({ mode: 'ios', scrollPadding: false }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(withInterceptors([authInterceptor])),
     importProvidersFrom(
@@ -134,6 +145,15 @@ bootstrapApplication(AppComponent, {
         AtSign,
         ArrowUp,
         Type,
+        ChevronDown,
+        ChevronsUpDown,
+        SlidersHorizontal,
+        Pencil,
+        ListPlus,
+        EyeOff,
+        UserRoundPlus,
+        CircleCheckBig,
+        CircleDashed,
       }),
     ),
   ],

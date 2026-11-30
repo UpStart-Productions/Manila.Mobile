@@ -12,20 +12,19 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
-import { Browser } from '@capacitor/browser';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MenuItem } from '../../core/overlays.service';
-import { WEB_APP_URL } from '../../core/record-links';
 import { AccountsService } from '../../core/accounts.service';
 import { ProjectsService } from '../../core/projects.service';
 import { Account, Project } from '../../core/models';
-import { apiErrorMessage, tileStyle } from '../../shared/initials';
+import { apiErrorMessage } from '../../shared/initials';
+import { ProjectIconComponent } from '../../shared/project-icon.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
 @Component({
   selector: 'app-account-detail',
   templateUrl: 'account-detail.page.html',
-  imports: [SkeletonListComponent, 
+  imports: [ProjectIconComponent, SkeletonListComponent, 
     RouterLink,
     LucideAngularModule,
     DetailHeaderComponent,
@@ -39,7 +38,6 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
   ],
 })
 export class AccountDetailPage {
-  readonly tileStyle = tileStyle;
   private readonly id: string;
 
   readonly account = signal<Account | null>(null);
@@ -58,14 +56,13 @@ export class AccountDetailPage {
     return a ? [a.category, this.place()].filter(Boolean).join(' · ') : '';
   });
 
-  /** ••• menu: contact shortcuts plus a way to the full record on the web. */
+  /** ••• menu: contact shortcuts. */
   readonly menu = computed<MenuItem[]>(() => {
     const a = this.account();
     if (!a) return [];
     const items: MenuItem[] = [];
     if (a.phone) items.push({ label: `Call ${a.phone}`, handler: () => void (window.location.href = `tel:${a.phone}`) });
     if (a.email) items.push({ label: `Email ${a.email}`, handler: () => void (window.location.href = `mailto:${a.email}`) });
-    items.push({ label: 'Open in Manila on the web', handler: () => Browser.open({ url: `${WEB_APP_URL}/accounts/${a.id}` }) });
     return items;
   });
 

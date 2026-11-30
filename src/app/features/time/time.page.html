@@ -1,89 +1,78 @@
 <app-main-header title="Time" [menu]="menu"></app-main-header>
 
-<ion-content class="manila-list-content">
+<ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  @if (timer.running(); as r) {
-    <div class="manila-card manila-card--dark">
-      <button type="button" class="manila-row" (click)="edit(r)">
-        <span class="manila-row__text">
-          <span class="t-caption"><span class="manila-dot manila-dot--live"></span> Timer running</span>
-          <span class="t-body-strong t-ellipsis">{{ r.project?.name || r.client?.name || 'No project' }}</span>
-        </span>
-        <span class="t-heading t-numeric">{{ elapsed(r) }}</span>
-        <span class="manila-icon-btn manila-icon-btn--danger" role="button" aria-label="Stop timer" (click)="stop($event)"><i-lucide name="square" [size]="16"></i-lucide></span>
-      </button>
-    </div>
-  }
-
+  <!-- Harvest style: date pill, week arrows, then the seven days. -->
   <div class="week-nav">
-    <button type="button" class="manila-icon-btn" aria-label="Previous week" (click)="shiftWeek(-1)"><i-lucide name="chevron-left" [size]="22"></i-lucide></button>
-    <button type="button" class="week-label" (click)="goToday()">
-      <span class="t-body-strong">{{ weekLabel() }}</span>
-      <span class="t-caption t-muted">{{ formatMinutes(weekTotal()) }} total @if (!isThisWeek()) { · tap for today }</span>
-    </button>
-    <button type="button" class="manila-icon-btn" aria-label="Next week" (click)="shiftWeek(1)" [disabled]="isThisWeek()"><i-lucide name="chevron-right" [size]="22"></i-lucide></button>
+    <button type="button" class="manila-chip manila-chip--outline day-pill" (click)="goToday()">{{ dayPill() }}</button>
+    <span class="week-arrows">
+      <button type="button" class="manila-icon-btn" aria-label="Previous week" (click)="shiftWeek(-1)"><i-lucide name="chevron-left" [size]="22"></i-lucide></button>
+      <button type="button" class="manila-icon-btn" aria-label="Next week" (click)="shiftWeek(1)" [disabled]="isThisWeek()"><i-lucide name="chevron-right" [size]="22"></i-lucide></button>
+    </span>
   </div>
 
   <div class="strip">
     @for (d of days(); track d.date.getTime()) {
       <button type="button" class="day" [class.selected]="d.isSelected" [class.today]="d.isToday" (click)="select(d.date)">
-        <span class="t-caption day-dim">{{ d.letter }}</span>
+        <span class="t-caption day-dow">{{ d.dow }}</span>
         <span class="t-heading day-num">{{ d.num }}</span>
-        <span class="t-caption t-numeric day-dim">{{ d.total ? formatMinutes(d.total) : '–' }}</span>
+        <span class="t-caption t-numeric day-total">{{ formatMinutes(d.total) }}</span>
       </button>
     }
   </div>
 
   <div class="day-body" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
-    <div class="manila-section-head">
-      {{ selectedLabel() }}
-      <span class="manila-section-action t-numeric">{{ formatMinutes(dayTotal()) }}</span>
+    <div class="week-head">
+      <span class="t-body">Week total: <span class="t-numeric">{{ formatMinutes(weekTotal()) }}</span></span>
+      <ion-button fill="clear" size="small" (click)="router.navigate(['/time/reports'])">Reports</ion-button>
     </div>
+
+    @if (runningElsewhere(); as r) {
+      <button type="button" class="manila-card entry" (click)="edit(r)">
+        <span class="manila-row__text">
+          <span class="t-body">{{ r.project?.name || r.client?.name || 'No project' }}</span>
+          <span class="t-secondary t-muted">Timer running on another day</span>
+        </span>
+        <span class="time-btn is-running" role="button" aria-label="Stop timer" (click)="stop($event)">
+          <i-lucide name="square" [size]="14"></i-lucide><span class="t-numeric">{{ elapsed(r) }}</span>
+        </span>
+      </button>
+    }
 
     @if (error()) {
       <div class="manila-state"><p>{{ error() }}</p></div>
     } @else if (loading()) {
-      <app-skeleton-list [rows]="2" lead="none" [twoLines]="false"></app-skeleton-list>
+      <app-skeleton-list [rows]="2" lead="none"></app-skeleton-list>
     } @else if (!dayEntries().length) {
-      <div class="manila-page-pad">
-        <button type="button" class="manila-btn manila-btn--block manila-btn--soft" (click)="add()">
-          <i-lucide name="plus" [size]="20"></i-lucide>No time on this day. Tap to add some.
-        </button>
-      </div>
+      <p class="manila-note t-center">No time on this day yet.</p>
     } @else {
-      <div class="manila-card">
-        @for (e of dayEntries(); track e.id) {
-          <button type="button" class="manila-row" (click)="edit(e)">
-            <span class="manila-row__text">
-              <span class="manila-row__title">{{ e.project?.name || e.client?.name || 'No project' }}@if (e.project?.client?.name) {<span class="t-muted"> · {{ e.project?.client?.name }}</span>}</span>
-              @if (e.projectTask?.name || e.task?.name) {
-                <span class="t-secondary">{{ e.projectTask?.name || e.task?.name }}</span>
-              }
-              @if (e.description) {
-                <span class="t-secondary t-muted t-clamp-2">{{ e.description }}</span>
-              }
-            </span>
-            <span class="entry-right">
-              <span class="manila-row__value" [class.t-danger]="!e.stoppedAt">{{ formatMinutes(minutes(e)) }}</span>
-              @if (!e.isBillable) { <span class="t-caption t-faint">Non-billable</span> }
-            </span>
-            @if (e.stoppedAt) {
-              <span class="manila-icon-btn manila-icon-btn--outline" role="button" aria-label="Start again" (click)="resume(e, $event)"><i-lucide name="play" [size]="15"></i-lucide></span>
-            } @else {
-              <span class="manila-icon-btn manila-icon-btn--danger" role="button" aria-label="Stop timer" (click)="stop($event)"><i-lucide name="square" [size]="14"></i-lucide></span>
+      @for (e of dayEntries(); track e.id) {
+        <button type="button" class="manila-card entry" (click)="edit(e)">
+          <span class="manila-row__text">
+            <span class="t-body">{{ e.project?.name || e.client?.name || 'No project' }}@if (e.project?.client?.name) { ({{ e.project?.client?.name }})}</span>
+            @if (e.projectTask?.name || e.task?.name) {
+              <span class="t-secondary t-muted">{{ e.projectTask?.name || e.task?.name }}</span>
             }
-          </button>
-        }
-      </div>
+            @if (e.description) {
+              <span class="t-secondary t-faint t-clamp-2 notes">{{ e.description }}</span>
+            }
+          </span>
+          @if (e.stoppedAt) {
+            <span class="time-btn" role="button" aria-label="Start again" (click)="resume(e, $event)">
+              <i-lucide name="play" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
+            </span>
+          } @else {
+            <span class="time-btn is-running" role="button" aria-label="Stop timer" (click)="stop($event)">
+              <i-lucide name="square" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
+            </span>
+          }
+        </button>
+      }
     }
-
-    <div class="manila-page-pad week-foot t-secondary t-muted">
-      <span>Week: <span class="t-body-strong t-numeric">{{ formatMinutes(weekTotal()) }}</span></span>
-      <span>Billable: <span class="t-body-strong t-numeric">{{ formatMinutes(weekBillable()) }}</span></span>
-      <ion-button fill="clear" size="small" (click)="router.navigate(['/time/reports'])"><i-lucide name="chart-column" [size]="15"></i-lucide>&nbsp;Reports</ion-button>
-    </div>
   </div>
 
-  <button type="button" class="manila-fab" slot="fixed" aria-label="Add time" (click)="add()"><i-lucide name="plus" [size]="28"></i-lucide></button>
+  <div class="new-entry" slot="fixed">
+    <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="add()"><i-lucide name="plus" [size]="20"></i-lucide>New time entry</button>
+  </div>
 </ion-content>

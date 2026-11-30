@@ -1,25 +1,29 @@
-<app-detail-header [backHref]="backHref" [menu]="menu"></app-detail-header>
+<app-detail-header [backHref]="backHref()" [menu]="menu()" [band]="band()" [title]="project()?.name" [largeTitle]="true">
+  @if (members().length) {
+    <app-avatar-stack headerEnd role="button" aria-label="Members" [people]="members()" (click)="showMembers()"></app-avatar-stack>
+  }
+</app-detail-header>
 
-<ion-content class="manila-list-content">
+<ion-content class="manila-list-content" [fullscreen]="true">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
   @if (project(); as p) {
-    <div class="manila-hero">
-      <h1>{{ p.name }}</h1>
-      <div class="manila-chip-row">
-        @if (p.client) {
-          <a class="manila-chip" [routerLink]="['/accounts', p.client.id]">
+    <ion-header collapse="condense" class="manila-band-header" [style.--manila-band]="band()">
+      <ion-toolbar>
+        <ion-title size="large">{{ p.name }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    @if (p.client) {
+      <div class="manila-hero manila-hero--tight manila-band" [style.--manila-band]="band()">
+        <div class="manila-chip-row">
+          <a class="manila-chip manila-chip--outline" [routerLink]="['/tabs/accounts', p.client.id]">
             <i-lucide name="building-2" [size]="14"></i-lucide>{{ p.client.name }}
           </a>
-        }
-        <span class="manila-chip manila-chip--muted">{{ p.isActive ? (p.isBillable ? 'Billable' : 'Non-billable') : 'Archived' }}</span>
+        </div>
       </div>
-      @if (p.description) {
-        <p class="t-body t-pre">{{ p.description }}</p>
-      }
-    </div>
+    }
 
     @if (!p.inTaskManager) {
       <div class="manila-state">
@@ -28,46 +32,28 @@
         <p>Turn on Tasks for it in Manila on the web to track work here.</p>
       </div>
     } @else if (tasksLoading()) {
-      <app-skeleton-list [rows]="3" lead="circle" [twoLines]="false"></app-skeleton-list>
+      <app-skeleton-list [rows]="5" lead="circle" [twoLines]="false"></app-skeleton-list>
     } @else if (tasksError()) {
       <div class="manila-state"><p>{{ tasksError() }}</p></div>
     } @else {
-      @for (group of sectionGroups(); track group.id) {
-        <div class="manila-section-head">
-          {{ group.name }} <span class="count-badge">{{ group.tasks.length }}</span>
-          @if (canEdit()) {
-            <button type="button" class="manila-icon-btn manila-section-action" (click)="addTask(group.id)" [attr.aria-label]="'Add a task to ' + group.name"><i-lucide name="plus" [size]="20"></i-lucide></button>
+      @for (group of groups(); track group.id) {
+        <div class="manila-group-head is-sticky">
+          <button type="button" class="manila-group-head__toggle" [class.is-collapsed]="collapsed().has(group.id)" (click)="toggleGroup(group.id)" [attr.aria-expanded]="!collapsed().has(group.id)">
+            <i-lucide name="chevron-down" [size]="20"></i-lucide>
+            <span class="t-ellipsis">{{ group.name }}</span>
+          </button>
+          <span class="count-badge">{{ group.tasks.length }}</span>
+          @if (canEdit() && group.id !== doneId) {
+            <button type="button" class="manila-icon-btn" (click)="sectionMenu(group)" [attr.aria-label]="'Options for ' + group.name"><i-lucide name="ellipsis" [size]="20"></i-lucide></button>
           }
         </div>
-        @if (group.tasks.length) {
-          <div class="manila-card">
-            <ion-list>
-              @for (task of group.tasks; track task.id) {
-                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
-              }
-            </ion-list>
-          </div>
-        } @else {
-          <p class="manila-note">Nothing here.</p>
+        @if (!collapsed().has(group.id)) {
+          @for (task of group.tasks; track task.id) {
+            <app-task-row variant="table" [task]="task" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
+          }
         }
       } @empty {
-        <p class="manila-note">No open tasks. Nice work.</p>
-      }
-
-      @if (doneTasks().length) {
-        <div class="manila-section-head">
-          Completed <span class="count-badge">{{ doneTasks().length }}</span>
-          <ion-button fill="clear" size="small" class="manila-section-action" (click)="showDone.set(!showDone())">{{ showDone() ? 'Hide' : 'Show' }}</ion-button>
-        </div>
-        @if (showDone()) {
-          <div class="manila-card">
-            <ion-list>
-              @for (task of doneTasks(); track task.id) {
-                <app-task-row [task]="task" [showAssignee]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
-              }
-            </ion-list>
-          </div>
-        }
+        <p class="manila-note">No tasks match this view.</p>
       }
     }
   } @else if (error()) {
@@ -82,7 +68,18 @@
       <ion-skeleton-text [animated]="true" class="manila-skel-line"></ion-skeleton-text>
     </div>
   }
-  @if (project()?.inTaskManager && canEdit()) {
-    <button type="button" class="manila-fab no-tabs" slot="fixed" aria-label="New task" (click)="addTask()"><i-lucide name="plus" [size]="28"></i-lucide></button>
+
+  @if (project()?.inTaskManager) {
+    <div class="manila-float-bar" slot="fixed">
+      <button type="button" class="manila-float-btn" aria-label="Filter and view settings" (click)="openViewSettings()">
+        <i-lucide name="sliders-horizontal" [size]="22"></i-lucide>
+      </button>
+      <button type="button" class="manila-float-pill" (click)="openViewPicker()">
+        {{ viewLabel() }}<i-lucide name="chevrons-up-down" [size]="18"></i-lucide>
+      </button>
+      @if (canEdit()) {
+        <button type="button" class="manila-fab" aria-label="New task" (click)="addTask()"><i-lucide name="plus" [size]="26"></i-lucide></button>
+      }
+    </div>
   }
 </ion-content>

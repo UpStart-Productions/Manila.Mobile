@@ -12,7 +12,7 @@ import { MentionScope } from './mention.service';
   selector: 'app-comment-composer',
   imports: [FormsModule, LucideAngularModule, RichTextEditorComponent],
   template: `
-    <div class="card" #card>
+    <div class="card" #card (click)="focusEditor($event)">
       <app-rich-text-editor
         #editor
         class="editor"
@@ -57,7 +57,7 @@ import { MentionScope } from './mention.service';
     `
       :host {
         display: block;
-        padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+        padding: 0.5rem 0.75rem calc(0.5rem + var(--ion-safe-area-bottom, 0px));
         background: var(--manila-card);
       }
       .card {
@@ -117,7 +117,7 @@ import { MentionScope } from './mention.service';
   ],
 })
 export class CommentComposerComponent {
-  @Input() placeholder = 'Add a comment';
+  @Input() placeholder = '';
   @Input() mentions: MentionScope = {};
   /** True while the parent is saving; the send button waits. */
   @Input() busy = false;
@@ -155,6 +155,16 @@ export class CommentComposerComponent {
     };
     quill.on('selection-change', refresh);
     quill.on('text-change', refresh);
+  }
+
+  /**
+   * A tap anywhere on the card (not just the one-line text area) puts the caret in the editor.
+   * Runs inside the tap, so iOS raises the keyboard.
+   */
+  focusEditor(event: Event): void {
+    if (!this.quill || this.quill.hasFocus()) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    this.quill.focus();
   }
 
   empty(): boolean {

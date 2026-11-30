@@ -16,7 +16,7 @@
   margin-inline: var(--floating-tab-bar-inline-inset);
   margin-bottom: max(
     var(--floating-tab-bar-bottom-gap),
-    calc(var(--floating-tab-bar-bottom-gap) + env(safe-area-inset-bottom) - 1rem)
+    calc(var(--floating-tab-bar-bottom-gap) + var(--ion-safe-area-bottom, 0px) - 1rem)
   );
   transition: transform 0.2s ease, opacity 0.2s ease;
 
@@ -24,6 +24,13 @@
     transform: translateY(150%);
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* Drill-in screens (project board, task, invoice…) have no tab bar at all. Sliding it away isn't
+     enough there: the bar still holds its ~90px of space under the page, which pushed the comment
+     box and the project's bottom pill that far up. */
+  &.is-gone {
+    display: none;
   }
 }
 

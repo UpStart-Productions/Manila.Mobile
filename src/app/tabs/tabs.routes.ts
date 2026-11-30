@@ -2,11 +2,7 @@ import { Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
 import { HOME_URL } from '../core/auth.guard';
 
-/**
- * Only the top-level screens live under the tab bar. Everything opened from them (accounts,
- * projects, invoices, tools from More) is a route in app.routes.ts outside this layout, so it
- * shows full screen with a back button and no tab bar.
- */
+/** Tab roots plus full-screen drill-ins (back button, tab bar hidden on drill-ins — see tabs.page). */
 export const routes: Routes = [
   {
     path: 'tabs',
@@ -17,6 +13,15 @@ export const routes: Routes = [
       { path: 'time', loadComponent: () => import('../features/time/time.page').then((m) => m.TimePage) },
       { path: 'money', loadComponent: () => import('../features/money/money.page').then((m) => m.MoneyPage) },
       { path: 'more', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
+      { path: 'tasks/:id', loadComponent: () => import('../features/tasks/task-detail.page').then((m) => m.TaskDetailPage) },
+      { path: 'invoices/:id', loadComponent: () => import('../features/money/invoice-detail.page').then((m) => m.InvoiceDetailPage) },
+      { path: 'expenses/new', loadComponent: () => import('../features/money/expense-form.page').then((m) => m.ExpenseFormPage) },
+      { path: 'time/reports', loadComponent: () => import('../features/time/time-reports.page').then((m) => m.TimeReportsPage) },
+      { path: 'accounts', loadComponent: () => import('../features/accounts/accounts-list.page').then((m) => m.AccountsListPage) },
+      { path: 'accounts/:accountId/projects/:id', loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage) },
+      { path: 'accounts/:id', loadComponent: () => import('../features/accounts/account-detail.page').then((m) => m.AccountDetailPage) },
+      { path: 'projects', loadComponent: () => import('../features/projects/projects-list.page').then((m) => m.ProjectsListPage) },
+      { path: 'projects/:id', loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage) },
       { path: '', redirectTo: HOME_URL, pathMatch: 'full' },
     ],
   },

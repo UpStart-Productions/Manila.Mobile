@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   IonContent,
-  IonSegment,
-  IonSegmentButton,
   IonLabel,
+  IonItem,
+  IonButton,
   IonRefresher,
   IonRefresherContent,
   IonList,
@@ -13,35 +13,30 @@ import {
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
-import { Task } from '../../core/models';
-import { DueBucket, TasksService, dueBucket } from '../../core/tasks.service';
+import { Task, TmProjectSummary } from '../../core/models';
+import { TasksService, dueBucket } from '../../core/tasks.service';
 import { MainHeaderComponent } from '../../shared/main-header.component';
-import { MenuItem, OverlaysService } from '../../core/overlays.service';
-import { Router } from '@angular/router';
+import { MenuItem } from '../../core/overlays.service';
+import { Router, RouterLink } from '@angular/router';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { apiErrorMessage } from '../../shared/initials';
+import { ProjectIconComponent } from '../../shared/project-icon.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 
-const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'today', label: 'Today' },
-  { key: 'upcoming', label: 'Next 7 days' },
-  { key: 'later', label: 'Later' },
-  { key: 'none', label: 'No due date' },
-];
-
+/** The Tasks tab: my overdue tasks on top, then the projects that have open tasks. */
 @Component({
   selector: 'app-tasks',
   templateUrl: 'tasks.page.html',
-  imports: [
+  imports: [ProjectIconComponent, 
     LucideAngularModule,
     TaskRowComponent,
     MainHeaderComponent,
     IonContent,
-    IonSegment,
-    IonSegmentButton,
     IonLabel,
+    IonItem,
+    IonButton,
+    RouterLink,
     IonRefresher,
     IonRefresherContent,
     IonList,
@@ -50,38 +45,31 @@ const OPEN_GROUPS: { key: DueBucket; label: string }[] = [
 })
 export class TasksPage implements ViewWillEnter {
   readonly tasks = signal<Task[]>([]);
+  readonly allProjects = signal<TmProjectSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly busy = signal(new Set<string>());
-  readonly view = signal<'open' | 'done'>('open');
 
-  /** Ids completed in this visit: they stay in the Open list (checked) until the next refresh. */
+  /** Ids completed in this visit: they stay in the list (checked) until the next refresh. */
   private readonly justCompleted = new Set<string>();
 
-  private readonly overlays = inject(OverlaysService);
-
   readonly menu: MenuItem[] = [
-    { label: 'New task', handler: () => this.addTask() },
-    { label: 'Show open tasks', handler: () => this.view.set('open') },
-    { label: 'Show done this week', handler: () => this.view.set('done') },
-    { label: 'Browse projects', handler: () => void this.router.navigate(['/projects']) },
+    { label: 'All projects', icon: 'folder-open', handler: () => void this.router.navigate(['/tabs/projects']) },
   ];
 
-  readonly openCount = computed(() => this.tasks().filter((t) => !t.isCompleted).length);
+  /** My overdue tasks, oldest first. */
+  readonly overdue = computed(() =>
+    this.tasks()
+      .filter((t) => (!t.isCompleted || this.justCompleted.has(t.id)) && dueBucket(t) === 'overdue')
+      .sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? '')),
+  );
 
-  readonly groups = computed(() => {
-    const tasks = this.tasks();
-    if (this.view() === 'done') {
-      const done = tasks
-        .filter((t) => t.isCompleted)
-        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
-      return done.length ? [{ key: 'done', label: 'Completed', items: done }] : [];
-    }
-    const open = tasks.filter((t) => !t.isCompleted || this.justCompleted.has(t.id));
-    return OPEN_GROUPS.map((g) => ({ ...g, items: open.filter((t) => dueBucket(t) === g.key) })).filter(
-      (g) => g.items.length,
-    );
-  });
+  /** Active projects that have open tasks, by name. */
+  readonly projects = computed(() =>
+    this.allProjects()
+      .filter((p) => p.isActive && p.openTaskCount > 0)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
 
   constructor(
     private readonly tasksService: TasksService,
@@ -91,7 +79,7 @@ export class TasksPage implements ViewWillEnter {
 
   ionViewWillEnter(): void {
     // Reload every visit so changes made on the web show up without a pull.
-    void this.load(this.tasks().length === 0);
+    void this.load(this.tasks().length === 0 && this.allProjects().length === 0);
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
@@ -100,12 +88,7 @@ export class TasksPage implements ViewWillEnter {
   }
 
   openTask(task: Task): void {
-    void this.router.navigate(['/tasks', task.id]);
-  }
-
-  async addTask(): Promise<void> {
-    const created = await this.overlays.addTask();
-    if (created) await this.load(false);
+    void this.router.navigate(['/tabs/tasks', task.id]);
   }
 
   async toggle(task: Task): Promise<void> {
@@ -116,9 +99,13 @@ export class TasksPage implements ViewWillEnter {
   private async load(showSkeleton: boolean): Promise<void> {
     if (showSkeleton) this.loading.set(true);
     try {
-      const tasks = await firstValueFrom(this.tasksService.mine(7));
+      const [tasks, projects] = await Promise.all([
+        firstValueFrom(this.tasksService.mine(0)),
+        firstValueFrom(this.tasksService.projects()),
+      ]);
       this.justCompleted.clear();
       this.tasks.set(tasks);
+      this.allProjects.set(projects);
       this.error.set(null);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'your tasks'));

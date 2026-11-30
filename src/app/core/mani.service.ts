@@ -59,14 +59,11 @@ export class ManiService {
           page: { route: '/mobile', title: pageTitle.slice(0, 120) },
         }),
       );
-      const reportNote = res.reports?.length
-        ? `\n\n_Reports open in Manila on the web: ${res.reports.map((r) => r.title).join(', ')}._`
-        : '';
       this.messages.update((list) => [
         ...list,
         {
           role: 'assistant',
-          text: res.answer + reportNote,
+          text: res.answer,
           ...(res.lookups?.length ? { lookups: res.lookups } : {}),
           ...(res.actions?.length ? { actions: res.actions.map((a) => ({ ...a, status: 'pending' as const })) } : {}),
         },

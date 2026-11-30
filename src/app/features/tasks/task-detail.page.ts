@@ -1,38 +1,37 @@
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   IonContent,
   IonFooter,
   IonTextarea,
-  IonModal,
-  IonDatetime,
   IonList,
-  ActionSheetController,
   AlertController,
   ModalController,
-  NavController,
   ToastController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
-import { Keyboard } from '@capacitor/keyboard';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { DescriptionEditorSheet } from './description-editor.sheet';
 import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
-import { SubtaskAddSheet } from './subtask-add.sheet';
+import { QuickAddTaskService } from '../../shared/quick-add/quick-add-task.service';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { MenuItem } from '../../core/overlays.service';
 import { TasksService, dueBucket, dueLabel } from '../../core/tasks.service';
 import { AuthService } from '../../core/auth.service';
 import { Person, Task, TaskDetail } from '../../core/models';
-import { WEB_APP_URL } from '../../core/record-links';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage, initials } from '../../shared/initials';
+import { keyboardStandIn, releaseStandInWhenFocusMoves } from '../../shared/keyboard';
+import { PickerService } from '../../shared/sheets/picker.service';
+import { DatePickerService } from '../../shared/sheets/date-picker.service';
+import { blurOnClose, keyboardSyncedEnter } from '../../shared/sheets/bottom-sheet';
+import { leaveDrillIn, safeInAppReturn, withReturnTo } from '../../core/nav';
 
 /** One task, Asana style: complete, rename, assign, date, describe, subtasks and comments. */
 @Component({
@@ -49,8 +48,6 @@ import { apiErrorMessage, initials } from '../../shared/initials';
     IonContent,
     IonFooter,
     IonTextarea,
-    IonModal,
-    IonDatetime,
     IonList,
   ],
 })
@@ -59,9 +56,9 @@ export class TaskDetailPage implements ViewWillEnter {
   private readonly router = inject(Router);
   private readonly tasksService = inject(TasksService);
   private readonly auth = inject(AuthService);
-  private readonly sheets = inject(ActionSheetController);
+  private readonly picker = inject(PickerService);
+  private readonly quickAdd = inject(QuickAddTaskService);
   private readonly alerts = inject(AlertController);
-  private readonly nav = inject(NavController);
   private readonly toasts = inject(ToastController);
   private readonly modals = inject(ModalController);
 
@@ -74,17 +71,23 @@ export class TaskDetailPage implements ViewWillEnter {
   readonly busy = signal(new Set<string>());
   readonly completing = signal(false);
   readonly sendingComment = signal(false);
-  readonly dateOpen = signal(false);
+  private readonly dates = inject(DatePickerService);
 
   name = '';
   @ViewChild('composer') private composer?: CommentComposerComponent;
-  dueDraft = '';
 
   readonly canEdit = computed(() => this.task()?.permissions.canEdit ?? false);
   readonly canComment = computed(() => this.task()?.permissions.canComment ?? false);
+  /** Where to go after back when opened from a project board (see `returnTo` query param). */
+  private readonly returnTo = toSignal(this.route.queryParamMap.pipe(map((m) => m.get('returnTo'))), {
+    initialValue: this.route.snapshot.queryParamMap.get('returnTo'),
+  });
+  private readonly via = toSignal(this.route.queryParamMap.pipe(map((m) => m.get('via'))), {
+    initialValue: this.route.snapshot.queryParamMap.get('via'),
+  });
   readonly backHref = computed(() => {
     const t = this.task();
-    return t?.parentTaskId ? `/tasks/${t.parentTaskId}` : '/tabs/tasks';
+    return this.backTarget(t?.parentTaskId);
   });
   readonly dueText = computed(() => {
     const t = this.task();
@@ -98,7 +101,7 @@ export class TaskDetailPage implements ViewWillEnter {
   readonly activity = computed(() => (this.task()?.comments ?? []).filter((c) => c.kind !== 'COMMENT'));
 
   readonly menu = computed<MenuItem[]>(() => {
-    const items: MenuItem[] = [{ label: 'Open in Manila on the web', handler: () => this.openWeb() }];
+    const items: MenuItem[] = [];
     if (this.canEdit()) items.push({ label: 'Delete task', role: 'destructive', handler: () => this.confirmDelete() });
     return items;
   });
@@ -146,11 +149,12 @@ export class TaskDetailPage implements ViewWillEnter {
       component: DescriptionEditorSheet,
       componentProps: { html: t.description ?? '', projectId: t.projectId },
       keyboardClose: false,
+      enterAnimation: keyboardSyncedEnter,
     });
+    blurOnClose(modal);
+    releaseStandInWhenFocusMoves(standIn);
     await modal.present();
-    setTimeout(() => standIn.remove(), 600);
     const { data, role } = await modal.onDidDismiss<string>();
-    dropFocus();
     if (role !== 'save') return;
     const html = isEmptyHtml(data) ? null : data!;
     if (html === (t.description ?? null)) return;
@@ -168,28 +172,26 @@ export class TaskDetailPage implements ViewWillEnter {
     }
     const me = this.auth.currentUser();
     if (me && !people.some((p) => p.id === me.id)) people = [{ id: me.id, name: me.name, avatarUrl: me.avatarUrl }, ...people];
-    const sheet = await this.sheets.create({
-      header: 'Assign to',
-      buttons: [
-        ...people.map((p) => ({
-          text: p.id === me?.id ? `${p.name} (me)` : p.name,
-          handler: () => void this.patch({ assigneeId: p.id }, { assignee: p }),
-        })),
-        ...(t.assignee ? [{ text: 'Unassigned', handler: () => void this.patch({ assigneeId: null }, { assignee: null }) }] : []),
-        { text: 'Cancel', role: 'cancel' },
-      ],
+    const id = await this.picker.pick({
+      title: 'Assignee',
+      options: people.map((p) => ({ id: p.id, label: p.id === me?.id ? `${p.name} (me)` : p.name, sub: p.email, person: true, avatarUrl: p.avatarUrl, tag: p.isGuest ? 'Guest' : null })),
+      selectedId: t.assignee?.id ?? null,
+      none: { label: 'No assignee' },
+      search: true,
+      searchPlaceholder: 'Name or email',
     });
-    await sheet.present();
+    if (id === undefined || id === (t.assignee?.id ?? null)) return;
+    const person = people.find((p) => p.id === id) ?? null;
+    await this.patch({ assigneeId: person?.id ?? null }, { assignee: person });
   }
 
-  openDate(): void {
+  async openDate(): Promise<void> {
     if (!this.canEdit()) return;
-    this.dueDraft = this.task()?.dueOn ?? new Date().toISOString().slice(0, 10);
-    this.dateOpen.set(true);
+    const value = await this.dates.pick(this.task()?.dueOn ?? null);
+    if (value !== undefined) await this.setDue(value);
   }
 
   async setDue(value: string | null): Promise<void> {
-    this.dateOpen.set(false);
     const dueOn = value ? value.slice(0, 10) : null;
     if (dueOn === (this.task()?.dueOn ?? null)) return;
     await this.patch({ dueOn }, { dueOn });
@@ -201,24 +203,10 @@ export class TaskDetailPage implements ViewWillEnter {
   async addSubtasks(): Promise<void> {
     const t = this.task();
     if (!t) return;
-    // iOS only raises the keyboard for a focus inside the tap itself. Focus a stand-in input now so
-    // the keyboard comes up with the sheet instead of a beat later (pushing the sheet up), then the
-    // sheet moves focus to its own name field.
-    const standIn = keyboardStandIn();
-    const modal = await this.modals.create({
-      component: SubtaskAddSheet,
-      keyboardClose: false,
-      componentProps: {
-        parent: { id: t.id, projectId: t.projectId },
-        onCreated: (sub: Task) => this.subtasks.update((list) => [...list, sub]),
-      },
-      breakpoints: [0, 1],
-      initialBreakpoint: 1,
-      cssClass: 'auto-height-sheet',
+    void this.quickAdd.open({
+      parent: { id: t.id, name: t.name, projectId: t.projectId },
+      onCreated: (sub) => this.subtasks.update((list) => [...list, sub]),
     });
-    await modal.present();
-    setTimeout(() => standIn.remove(), 600);
-    void modal.onDidDismiss().then(() => dropFocus());
   }
 
   async toggleSubtask(sub: Task): Promise<void> {
@@ -226,7 +214,8 @@ export class TaskDetailPage implements ViewWillEnter {
   }
 
   openTask(sub: Task): void {
-    void this.router.navigate(['/tasks', sub.id]);
+    const q = this.preservedDrillContext();
+    void this.router.navigate(['/tabs/tasks', sub.id], Object.keys(q).length ? { queryParams: q } : {});
   }
 
   // ── Comments ──────────────────────────────────────────────────────────
@@ -254,11 +243,6 @@ export class TaskDetailPage implements ViewWillEnter {
     if (full) void Browser.open({ url: full });
   }
 
-  openWeb(): void {
-    const t = this.task();
-    if (t) void Browser.open({ url: `${WEB_APP_URL}/tasks/projects/${t.projectId}?task=${t.id}` });
-  }
-
   when(iso: string): string {
     const d = new Date(iso);
     const mins = Math.round((Date.now() - d.getTime()) / 60000);
@@ -266,6 +250,34 @@ export class TaskDetailPage implements ViewWillEnter {
     if (mins < 60) return `${mins} min ago`;
     if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  private backTarget(parentTaskId?: string | null): string {
+    const board = safeInAppReturn(this.returnTo());
+    const upstream = safeInAppReturn(this.via());
+    if (parentTaskId) {
+      const parent = `/tabs/tasks/${parentTaskId}`;
+      return this.backWithContext(parent, board, upstream);
+    }
+    if (board) return upstream ? withReturnTo(board, upstream) : board;
+    return '/tabs/tasks';
+  }
+
+  private backWithContext(path: string, board: string | null, upstream: string | null): string {
+    const params = new URLSearchParams();
+    if (board) params.set('returnTo', board);
+    if (upstream) params.set('via', upstream);
+    const qs = params.toString();
+    return qs ? `${path}?${qs}` : path;
+  }
+
+  private preservedDrillContext(): Record<string, string> {
+    const q: Record<string, string> = {};
+    const board = safeInAppReturn(this.returnTo());
+    const upstream = safeInAppReturn(this.via());
+    if (board) q['returnTo'] = board;
+    if (upstream) q['via'] = upstream;
+    return q;
   }
 
   private async confirmDelete(): Promise<void> {
@@ -283,7 +295,7 @@ export class TaskDetailPage implements ViewWillEnter {
             try {
               await firstValueFrom(this.tasksService.remove(t.id));
               await this.toast('Task deleted.');
-              this.nav.navigateBack(this.backHref());
+              void leaveDrillIn(this.router, this.backHref());
             } catch {
               await this.toast('That task could not be deleted.');
             }
@@ -331,26 +343,4 @@ export class TaskDetailPage implements ViewWillEnter {
 
 function isEmptyHtml(html: string | null | undefined): boolean {
   return !html || !html.replace(/<(p|br)\s*\/?>|<\/p>/gi, '').replace(/&nbsp;/g, '').trim();
-}
-
-/**
- * After a sheet closes, Ionic hands focus back to the page, which lands in the comment box and
- * brings the keyboard back. Drop focus instead so the keyboard stays down.
- */
-function dropFocus(): void {
-  (document.activeElement as HTMLElement | null)?.blur?.();
-  setTimeout(() => (document.activeElement as HTMLElement | null)?.blur?.(), 50);
-  if (Capacitor.isNativePlatform()) void Keyboard.hide().catch(() => undefined);
-}
-
-/** An off-screen input focused synchronously in a tap, so iOS opens the keyboard right away. */
-function keyboardStandIn(): HTMLInputElement {
-  const input = document.createElement('input');
-  input.setAttribute('aria-hidden', 'true');
-  input.tabIndex = -1;
-  // lint-styles-ignore: iOS zooms into inputs under 16px, which would jump the page.
-  input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
-  document.body.appendChild(input);
-  input.focus();
-  return input;
 }

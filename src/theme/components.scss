@@ -4,9 +4,9 @@
 
 // ── Page layout ────────────────────────────────────────────────────────────
 
-/* Tab screens: room for the floating tab bar so the last row is never hidden behind it. */
+/* Screens with a floating "+" or action bar: room so the last row can scroll clear of it. */
 .manila-list-content {
-  --padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  --padding-bottom: calc(var(--size-fab) + var(--space-8) + var(--ion-safe-area-bottom, 0px));
 }
 
 /* Side padding that lines text up with section heads and hero titles. */
@@ -30,6 +30,15 @@
 
 .manila-hero {
   padding: var(--space-2) var(--space-5) var(--space-4);
+
+  /* Directly under a large title: no gap above the first line. */
+  &.manila-hero--tight {
+    padding-top: 0;
+
+    > .manila-chip-row:first-child {
+      margin-top: 0;
+    }
+  }
 
   h1 {
     margin: 0;
@@ -144,16 +153,39 @@
   color: var(--manila-navy);
 }
 
-/* Title/sub inside an Ionic ion-label (the extra scope beats Ionic's own <p> colour). */
+/* Title/sub inside an Ionic ion-label: the extra scope beats Ionic's own grey <p> colour. */
 ion-item ion-label {
   .manila-row__title,
   .manila-row__sub {
     margin: 0;
     display: block;
   }
+
+  .manila-row__title {
+    color: var(--manila-navy);
+  }
+
+  .manila-row__sub {
+    color: var(--manila-text-muted);
+  }
 }
 
 // ── Leads: tiles and avatars ───────────────────────────────────────────────
+
+/* Lucide inside coloured square leads — sized from --size-icon-in-* (not per-template [size]). */
+@mixin manila-lead-lucide($size-var) {
+  i-lucide,
+  lucide-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  svg {
+    width: $size-var;
+    height: $size-var;
+  }
+}
 
 .manila-tile {
   flex: 0 0 auto;
@@ -171,6 +203,12 @@ ion-item ion-label {
   &.manila-tile--muted {
     background: var(--manila-surface-muted);
     color: var(--manila-text-muted);
+  }
+
+  @include manila-lead-lucide(var(--size-icon-in-tile));
+
+  &.manila-tile--lg {
+    @include manila-lead-lucide(var(--size-icon-in-tile-lg));
   }
 }
 
@@ -260,6 +298,14 @@ ion-item .manila-tile {
     color: var(--manila-text-muted);
   }
 
+  &.manila-chip--warn {
+    margin-left: var(--space-2);
+    padding: 0 var(--space-2);
+    background: var(--manila-warn-bg);
+    color: var(--manila-warn-fg);
+    font: var(--t-caption);
+  }
+
   &.manila-chip--alert {
     background: var(--manila-coral-50);
     color: var(--manila-coral-dark);
@@ -274,14 +320,9 @@ ion-item .manila-tile {
   height: 1.5rem;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--manila-ocean-50);
-  color: var(--manila-ocean-dark);
+  background: var(--manila-warn-bg);
+  color: var(--manila-warn-fg);
   font: var(--t-caption);
-
-  &.is-alert {
-    background: var(--manila-coral-50);
-    color: var(--manila-coral-dark);
-  }
 }
 
 .manila-dot {
@@ -405,21 +446,22 @@ ion-item .manila-tile {
   }
 }
 
-/* Floating "+" above the tab bar (Asana style). */
+/* Round coral "+" (Asana style). On a tab screen the content already ends at the tab bar, so it sits
+   just above it; .no-tabs adds the home-indicator space on screens without the tab bar. */
 .manila-fab {
   position: fixed;
-  right: var(--space-5);
-  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  right: var(--space-4);
+  bottom: var(--space-4);
   z-index: 10;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: var(--size-fab);
+  height: var(--size-fab);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 0;
   border-radius: 50%;
   background: var(--manila-coral);
-  color: #ffffff;
+  color: var(--manila-on-dark);
   box-shadow: var(--shadow-float);
 
   &:active {
@@ -427,7 +469,7 @@ ion-item .manila-tile {
   }
 
   &.no-tabs {
-    bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    bottom: max(var(--space-3), calc(var(--ion-safe-area-bottom, 0px) - var(--space-2)));
   }
 }
 
@@ -578,6 +620,8 @@ ion-item .manila-tile {
   border-radius: var(--radius-lg);
   background: var(--manila-ocean-50);
   color: var(--ion-color-primary);
+
+  @include manila-lead-lucide(var(--size-icon-in-state));
 }
 
 .manila-skeleton-row {
@@ -606,7 +650,7 @@ ion-modal.auto-height-sheet {
 }
 
 .manila-sheet {
-  padding: var(--space-5) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  padding: var(--space-5) var(--space-5) calc(var(--space-4) + var(--ion-safe-area-bottom, 0px));
   background: #ffffff;
 
   ion-datetime {
@@ -757,8 +801,8 @@ ion-modal.auto-height-sheet {
   padding: 0 var(--space-1);
   border: 2px solid var(--ion-toolbar-background);
   border-radius: var(--radius-pill);
-  background: var(--manila-coral);
-  color: #ffffff;
+  background: var(--manila-warn-bg);
+  color: var(--manila-warn-fg);
   font-size: var(--t-badge-size);
   font-weight: var(--weight-semibold);
   line-height: 1rem;
@@ -795,6 +839,43 @@ ion-modal.auto-height-sheet {
 .manila-detail-title {
   margin: 0;
   padding-left: var(--space-1);
+}
+
+/* Detail header: back + inline title share the start row (chevron tight to title). */
+app-detail-header .manila-detail-start {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+app-detail-header ion-back-button {
+  /* lint-styles-ignore: Ionic shadow-part API; not a raw font-size declaration */
+  --icon-font-size: 1.375rem;
+  --padding-start: var(--space-1);
+  --padding-end: 0;
+  --min-width: 2.75rem;
+  --min-height: var(--size-control);
+}
+
+.manila-detail-title-btn {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-2) var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--manila-navy);
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+
+app-detail-header .manila-detail-toolbar ion-buttons[slot='end'] {
+  flex: 0 0 auto;
+}
+
+app-detail-header .manila-detail-title-hit {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Icon at the start of an <ion-item> (contact rows, settings rows). */
@@ -957,4 +1038,456 @@ ion-header.manila-surface ion-toolbar {
   font: var(--t-secondary);
   font-weight: var(--weight-medium);
   color: var(--manila-navy-text);
+}
+
+// ── Person colours ─────────────────────────────────────────────────────────
+
+/* Initials avatars get a colour from the person's name (shared/initials.ts personColor). */
+@for $i from 1 through 6 {
+  .manila-avatar.manila-avatar--c#{$i} {
+    background: var(--manila-person-#{$i}-bg);
+    color: var(--manila-person-#{$i}-fg);
+  }
+}
+
+// ── Sheets: menus and pickers (shared/sheets) ──────────────────────────────
+
+/* Asana-style bottom sheet: white, rounded top, grab handle (Ionic's own handle). */
+/* Asana-style bottom sheet: white, rounded top, grab handle (Ionic's own handle). */
+ion-modal.manila-bottom-sheet {
+  --border-radius: var(--radius-xl);
+  --background: var(--manila-card);
+}
+
+/* One row in a menu sheet: icon, label, and an optional toggle, badge, value or arrow. */
+.manila-menu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 var(--space-5);
+  border: 0;
+  background: transparent;
+  color: var(--manila-navy);
+  font: var(--t-body);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background: var(--manila-surface-muted);
+  }
+
+  > i-lucide {
+    flex: 0 0 auto;
+    color: var(--manila-text-muted);
+  }
+
+  .manila-menu-row__label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .manila-menu-row__value {
+    color: var(--manila-text-muted);
+  }
+
+  &.is-destructive,
+  &.is-destructive > i-lucide {
+    color: var(--manila-coral-dark);
+  }
+}
+
+/* Divider between groups of menu rows. */
+.manila-menu-divider {
+  height: 1px;
+  margin: var(--space-2) 0;
+  background: var(--manila-border);
+}
+
+/* Small grey label over a group in a settings sheet ("Settings"). */
+.manila-menu-label {
+  padding: var(--space-3) var(--space-5) var(--space-1);
+  font: var(--t-secondary);
+  color: var(--manila-text-muted);
+}
+
+/* Centred title + subtitle, with an optional text action on the right ("Manage view · Reset"). */
+.manila-sheet-head {
+  position: relative;
+  padding: var(--space-5) var(--space-12) var(--space-2);
+  text-align: center;
+
+  .manila-sheet-head__sub {
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+
+  .manila-sheet-head__action,
+  .manila-sheet-head__close {
+    position: absolute;
+    top: var(--space-4);
+  }
+
+  .manila-sheet-head__action {
+    right: var(--space-2);
+  }
+
+  .manila-sheet-head__close {
+    left: var(--space-2);
+  }
+}
+
+/* Count bubble in a menu row (Filters 1). */
+.manila-count-dot {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--ion-color-primary);
+  color: var(--manila-on-dark);
+  font: var(--t-secondary);
+}
+
+/* "No assignee" choice at the top of a picker. */
+.manila-picker-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--manila-text-muted);
+  font: var(--t-body-strong);
+
+  &.is-selected {
+    color: var(--ion-color-primary);
+  }
+}
+
+// ── Flat lists (Asana's project list) ──────────────────────────────────────
+
+/* Collapsible section header in a flat list: ▾ name ……… count ••• */
+.manila-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: 0 var(--space-2) 0 var(--space-3);
+
+  .manila-group-head__toggle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--manila-navy);
+    font: var(--t-body-strong);
+    text-align: left;
+
+    i-lucide {
+      flex: 0 0 auto;
+      color: var(--manila-text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    &.is-collapsed i-lucide {
+      transform: rotate(-90deg);
+    }
+  }
+
+  .manila-group-head__count {
+    font: var(--t-secondary);
+    color: var(--manila-text-muted);
+  }
+}
+
+/* One row of a flat list: check, name (one line), and a right-hand column split by a hairline. */
+.manila-table-row {
+  display: flex;
+  align-items: stretch;
+  min-height: 3.25rem;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background: var(--manila-surface-muted);
+  }
+
+  .manila-check {
+    align-self: center;
+    margin-left: var(--space-1);
+  }
+
+  .manila-table-row__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--manila-border);
+  }
+
+  .manila-table-row__col {
+    flex: 0 0 auto;
+    width: var(--list-col-width, 9rem);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+    border-left: 1px solid var(--manila-border);
+    border-bottom: 1px solid var(--manila-border);
+    font: var(--t-secondary);
+    color: var(--manila-navy-text);
+  }
+}
+
+/* Coloured band behind a detail header and its hero (the project's colour). */
+.manila-band {
+  background: var(--manila-band, transparent);
+}
+
+app-detail-header.has-band ion-toolbar {
+  --background: var(--manila-band);
+}
+
+/* With a large title, Ionic fades the bar's own background in only after scrolling; paint the band
+   on the header itself so the status bar area is the project's colour from the start. */
+app-detail-header.has-band ion-header {
+  background: var(--manila-band);
+}
+
+// ── Floating action bar (Asana's filter · view · + pill) ───────────────────
+
+/* Screens without a tab bar, so it sits low, just above the home indicator. */
+.manila-float-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(var(--space-3), calc(var(--ion-safe-area-bottom, 0px) - var(--space-2)));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+
+  .manila-fab {
+    position: static;
+  }
+}
+
+/* Round soft button in the float bar (filter). */
+.manila-float-btn {
+  width: var(--size-fab);
+  height: var(--size-fab);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--manila-border);
+  border-radius: 50%;
+  background: var(--manila-ocean-50);
+  color: var(--manila-ocean-dark);
+  box-shadow: var(--shadow-card);
+}
+
+/* White pill in the float bar (view switch: "List ⌃⌄"). */
+.manila-float-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-fab);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-pill);
+  background: var(--manila-card);
+  color: var(--manila-navy);
+  font: var(--t-body-strong);
+  box-shadow: var(--shadow-card);
+}
+
+/* A card that shows about five rows and scrolls the rest inside itself (Overdue on Tasks). */
+.manila-card.manila-card--scroll {
+  max-height: calc(var(--scroll-rows, 5) * 3.5rem);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* A project's icon tile (shared/project-icon.component.ts): white icon on the project's colour. */
+.manila-project-icon {
+  flex: 0 0 auto;
+  width: var(--size-tile);
+  height: var(--size-tile);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--manila-text-faint);
+  color: var(--manila-on-dark);
+
+  @include manila-lead-lucide(var(--size-icon-in-tile));
+}
+
+ion-item .manila-project-icon {
+  margin-inline-end: var(--space-3);
+}
+
+/* Overlapping avatars in a soft pill (shared/avatar-stack.component.ts). */
+.manila-avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--manila-surface-header);
+  -webkit-tap-highlight-color: transparent;
+
+  .manila-avatar {
+    width: var(--size-avatar-xs);
+    height: var(--size-avatar-xs);
+    border: 1.5px solid var(--manila-card);
+    font: var(--t-caption);
+  }
+
+  .manila-avatar + .manila-avatar {
+    margin-left: calc(-1 * var(--space-1));
+  }
+
+  .manila-avatar--more {
+    background: var(--manila-card);
+    color: var(--manila-navy-text);
+  }
+}
+
+app-detail-header.has-band .manila-avatar-stack {
+  background: color-mix(in srgb, var(--manila-navy) 10%, transparent);
+}
+
+// ── iOS large titles (Ionic's collapse="condense") ─────────────────────────
+
+/* The small title in the bar once the page scrolls. */
+ion-toolbar ion-title {
+  font: var(--t-heading);
+  color: var(--manila-navy);
+}
+
+/* In a detail header it sits just right of the back arrow (Ionic centres it by default). */
+app-detail-header ion-title {
+  position: static;
+  padding: 0 var(--space-1);
+  text-align: start;
+}
+
+/* The big title at the top of the content. */
+ion-header.header-collapse-condense ion-title[size='large'] {
+  font: var(--t-figure);
+  color: var(--manila-navy);
+}
+
+/* A condense header (and the hero under it) on the project's colour band. */
+ion-header.manila-band-header ion-toolbar {
+  --background: var(--manila-band);
+}
+
+/* Section heads stay pinned just under the bar while the list scrolls (Asana's project list).
+   ion-content's scroll area already starts below the header, so top is 0. */
+.manila-group-head.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ion-background-color);
+}
+
+// ── Inline bottom sheet (always in the page; shared/quick-add) ──────────────
+
+/* A bottom sheet that is always mounted, so a tap can focus its input and raise the keyboard in the
+   same instant it slides up. It sits on the keyboard (the web view shrinks to the space above it).
+   Ionic overlays (pickers, dates) open above it. */
+.manila-inline-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.22s;
+
+  &.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transition: visibility 0s;
+  }
+}
+
+.manila-inline-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--manila-navy);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+
+  .is-open > & {
+    opacity: 0.32;
+  }
+}
+
+.manila-inline-sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-2) var(--space-5) calc(var(--space-2) + var(--ion-safe-area-bottom, 0px));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--manila-card);
+  box-shadow: var(--shadow-float);
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.17, 0.59, 0.4, 0.77);
+
+  .is-open > & {
+    transform: translateY(0);
+  }
+
+  /* The sheet's white carries on down behind the keyboard, so the keyboard's rounded top corners
+     sit on white and the sheet shows no bottom corners or dark gaps at all. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: inherit;
+  }
+}
+
+.manila-inline-sheet__handle {
+  display: block;
+  width: 2.25rem;
+  height: 0.3rem;
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--manila-border);
+}
+
+// ── Keyboard (core/keyboard-layout.ts) ─────────────────────────────────────
+
+/* The whole app shrinks above the keyboard as it rises, on the keyboard's curve, so every footer,
+   comment box and bottom sheet moves with it. One rule for the app; screens don't handle it. */
+ion-app {
+  bottom: var(--keyboard-height, 0px) !important;
+  transition: bottom 0.25s cubic-bezier(0.17, 0.59, 0.4, 0.77);
+}
+
+/* No home-indicator gap while the keyboard is up. Use var(--ion-safe-area-bottom), not
+   var(--ion-safe-area-bottom, 0px), for bottom padding so this applies. */
+html.keyboard-open {
+  --ion-safe-area-bottom: 0px;
 }

@@ -116,12 +116,23 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
     root.addEventListener('focusout', () => this.onTouched());
     this.apply(this.content);
     this.ready.emit(editor);
-    if (this.autofocus) {
-      setTimeout(() => {
-        editor.focus();
-        editor.setSelection(editor.getLength(), 0, 'user');
-      }, 0);
+    if (this.autofocus) this.focusWhenVisible(editor);
+  }
+
+  /**
+   * Autofocus. The editor is usually created inside a sheet before Ionic shows it (still
+   * display:none), where focus() silently does nothing, so the keyboard never came up. Keep trying
+   * each frame until the editor really has focus (about a second at most). The opener holds the
+   * keyboard up with a stand-in input meanwhile (shared/keyboard.ts), and focus moves straight over.
+   */
+  private focusWhenVisible(editor: any, triesLeft = 60): void {
+    const root = editor.root as HTMLElement;
+    if (root.isConnected && root.getClientRects().length) {
+      editor.focus();
+      editor.setSelection(editor.getLength(), 0, 'user');
+      if (root.contains(document.activeElement)) return;
     }
+    if (triesLeft > 0) requestAnimationFrame(() => this.focusWhenVisible(editor, triesLeft - 1));
   }
 
   changed(value: string | null): void {

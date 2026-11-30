@@ -1,17 +1,26 @@
 import { Injectable, inject } from '@angular/core';
-import { ActionSheetController, ModalController } from '@ionic/angular/standalone';
+import { ModalController } from '@ionic/angular/standalone';
+import { bottomSheet } from '../shared/sheets/bottom-sheet';
+import { QuickAddTaskService } from '../shared/quick-add/quick-add-task.service';
+import type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.component';
 
-export interface MenuItem {
-  label: string;
-  handler: () => void | Promise<void>;
-  role?: 'destructive';
-}
+export type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.component';
 
 /** Opens the app-wide sheets (search, notifications, Mani) and a screen's ••• menu. */
 @Injectable({ providedIn: 'root' })
 export class OverlaysService {
   private readonly modals = inject(ModalController);
-  private readonly sheets = inject(ActionSheetController);
+  private readonly quickAdd = inject(QuickAddTaskService);
+
+  constructor() {
+    // Load the sheets in the background after start-up, so the first tap opens one instantly
+    // instead of waiting on its code.
+    setTimeout(() => {
+      void import('../shared/sheets/menu-sheet.component');
+      void import('../shared/sheets/picker-sheet.component');
+      void import('../shared/sheets/date-sheet.component');
+    }, 1500);
+  }
 
   async openSearch(initialQuery = ''): Promise<void> {
     const { SearchPage } = await import('../features/search/search.page');
@@ -39,27 +48,22 @@ export class OverlaysService {
     await modal.present();
   }
 
-  /** Quick add a task; resolves with the new task, or null when cancelled. */
-  async addTask(opts: { projectId?: string; sectionId?: string } = {}): Promise<unknown | null> {
-    const { TaskAddSheet } = await import('../features/tasks/task-add.sheet');
-    const modal = await this.modals.create({
-      component: TaskAddSheet,
-      componentProps: { projectId: opts.projectId ?? '', sectionId: opts.sectionId ?? '' },
-      presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
-    });
-    await modal.present();
-    const { data, role } = await modal.onDidDismiss();
-    return role === 'created' ? data : null;
+  /**
+   * Quick add a task; resolves with the new task, or null when closed. Every Add task in the app
+   * goes through here to the one shared sheet. Call it straight from the tap (no await before it).
+   */
+  addTask(opts: { projectId?: string; sectionId?: string } = {}): Promise<unknown | null> {
+    return this.quickAdd.open(opts);
   }
 
-  async openMenu(header: string | undefined, items: MenuItem[]): Promise<void> {
-    const sheet = await this.sheets.create({
-      header,
-      buttons: [
-        ...items.map((i) => ({ text: i.label, role: i.role, handler: () => void i.handler() })),
-        { text: 'Cancel', role: 'cancel' },
-      ],
+  /** A screen's ••• menu, or a settings sheet when options give it a title. */
+  async openMenu(items: MenuItem[], options: MenuSheetOptions = {}): Promise<void> {
+    const { MenuSheetComponent } = await import('../shared/sheets/menu-sheet.component');
+    const modal = await this.modals.create({
+      component: MenuSheetComponent,
+      componentProps: { items, options },
+      ...bottomSheet(),
     });
-    await sheet.present();
+    await modal.present();
   }
 }

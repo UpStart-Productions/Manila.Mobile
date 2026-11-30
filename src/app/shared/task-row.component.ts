@@ -2,13 +2,45 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { IonItem, IonLabel } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { Task } from '../core/models';
+import { resolveAssetUrl } from '../core/asset-url.util';
+import { initials, personColor } from './initials';
 import { dueBucket, dueLabel } from '../core/tasks.service';
 
-/** One task in a list: a tap-to-complete circle, the name, and its due date and counts. */
+/**
+ * One task in a list. `item` (default): a tap-to-complete circle, the name, and its due date and counts.
+ * `table`: Asana's project list, one line per task with an assignee column.
+ */
 @Component({
   selector: 'app-task-row',
   imports: [IonItem, IonLabel, LucideAngularModule],
   template: `
+    @if (variant === 'table') {
+      <div class="manila-table-row" role="button" (click)="open.emit(task)">
+        <button
+          type="button"
+          class="manila-check"
+          [class.is-checked]="task.isCompleted"
+          [disabled]="busy"
+          [attr.aria-label]="task.isCompleted ? 'Mark ' + task.name + ' not done' : 'Mark ' + task.name + ' done'"
+          (click)="$event.stopPropagation(); toggle.emit(task)"
+        >
+          <i-lucide [name]="task.isCompleted ? 'circle-check' : 'circle-check-big'" [size]="22" [strokeWidth]="1.5"></i-lucide>
+        </button>
+        <div class="manila-table-row__main">
+          <span class="t-body t-ellipsis" [class.t-done]="task.isCompleted">{{ task.name }}</span>
+        </div>
+        <div class="manila-table-row__col">
+          @if (task.assignee; as a) {
+            <span class="manila-avatar manila-avatar--sm" [class]="a.avatarUrl ? '' : color(a.name)">
+              @if (a.avatarUrl) { <img [src]="asset(a.avatarUrl)" alt="" /> } @else { {{ initials(a.name) }} }
+            </span>
+            <span class="t-ellipsis">{{ a.name }}</span>
+          } @else {
+            <span class="t-faint">–</span>
+          }
+        </div>
+      </div>
+    } @else {
     <ion-item lines="full" [button]="true" [detail]="false" (click)="open.emit(task)">
       <button
         type="button"
@@ -49,6 +81,7 @@ import { dueBucket, dueLabel } from '../core/tasks.service';
         }
       </ion-label>
     </ion-item>
+    }
   `,
 })
 export class TaskRowComponent {
@@ -56,9 +89,16 @@ export class TaskRowComponent {
   @Input() showProject = false;
   @Input() showAssignee = false;
   @Input() busy = false;
+  @Input() variant: 'item' | 'table' = 'item';
   @Output() readonly toggle = new EventEmitter<Task>();
   /** Row tapped (not the check circle): open the task. */
   @Output() readonly open = new EventEmitter<Task>();
+
+  readonly initials = initials;
+  readonly asset = resolveAssetUrl;
+  color(name: string): string {
+    return personColor(name);
+  }
 
   get due(): string | null {
     return dueLabel(this.task);

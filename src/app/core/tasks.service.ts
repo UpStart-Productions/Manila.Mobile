@@ -60,6 +60,14 @@ export class TasksService {
     return this.api.get<TmProject>(`/tm/projects/${id}`);
   }
 
+  addSection(projectId: string, name: string): Observable<unknown> {
+    return this.api.post(`/tm/projects/${projectId}/sections`, { name });
+  }
+
+  renameSection(sectionId: string, name: string): Observable<unknown> {
+    return this.api.patch(`/tm/sections/${sectionId}`, { name });
+  }
+
   people(projectId: string): Observable<Person[]> {
     return this.api.get<Person[]>(`/tm/projects/${projectId}/people`);
   }

@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { KeyboardResize } from '@capacitor/keyboard';
 
 // Separate bundle ID from the UpStart Back Office app (com.upstartbackoffice.app)
 // so both can be installed side by side on the same device.
@@ -9,6 +10,10 @@ const config: CapacitorConfig = {
   backgroundColor: '#ffffff',
   ios: {
     backgroundColor: '#ffffff',
+    // Ionic scrolls inside ion-content, so the web view itself never needs to. With this off, the
+    // Keyboard plugin pins the web view's scroll offset at zero; otherwise iOS can pan the whole page
+    // up to reveal a focused input and leave it there (bottom bars ~100px high, taps landing off).
+    scrollEnabled: false,
   },
   android: {
     backgroundColor: '#ffffff',
@@ -46,6 +51,9 @@ const config: CapacitorConfig = {
       splashImmersive: true,
     },
     Keyboard: {
+      // We move the app with the keyboard ourselves (src/app/core/keyboard-layout.ts); the plugin's
+      // own resize lands half a second late.
+      resize: KeyboardResize.None,
       resizeOnFullScreen: true,
     },
   },

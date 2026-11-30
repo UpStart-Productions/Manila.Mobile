@@ -8,13 +8,13 @@ Sizes are at the default iPhone text setting. They are `rem` based, and Ionic se
 
 | Class | Token | Size | Weight | Use for |
 | --- | --- | --- | --- | --- |
-| `.t-title` | `--t-title` | 22 | 600 | Screen and record titles (header, hero `h1`) |
-| `.t-heading` | `--t-heading` | 18 | 500 | Section heads, sheet titles, empty-state headings |
-| `.t-body` | `--t-body` | 17 | 400 | Default text, rows, inputs |
-| `.t-body-strong` | `--t-body-strong` | 17 | 500 | Row titles, names, amounts |
-| `.t-secondary` | `--t-secondary` | 15 | 400 | Subtitles, notes, meta lines, chips |
-| `.t-caption` | `--t-caption` | 13 | 400 | Timestamps, labels on stats, small hints |
-| `.t-figure` | `--t-figure` | 28 | 600 | Big numbers (stats, hours, totals) |
+| `.t-title` | `--t-title` | 20 | 600 | Screen and record titles (header, hero `h1`) |
+| `.t-heading` | `--t-heading` | 17 | 500 | Section heads, sheet titles, empty-state headings |
+| `.t-body` | `--t-body` | 15 | 400 | Default text, rows, inputs |
+| `.t-body-strong` | `--t-body-strong` | 15 | 500 | Row titles, names, amounts |
+| `.t-secondary` | `--t-secondary` | 13 | 400 | Subtitles, notes, meta lines, chips |
+| `.t-caption` | `--t-caption` | 12 | 400 | Timestamps, labels on stats, small hints |
+| `.t-figure` | `--t-figure` | 24 | 600 | Big numbers (stats, hours, totals) |
 
 Three weights only: `--weight-regular` (400), `--weight-medium` (500), `--weight-semibold` (600). No bold 700.
 

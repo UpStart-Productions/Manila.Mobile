@@ -7,8 +7,17 @@
   margin: 0 var(--space-4) var(--space-4);
 }
 
+.tenant-switch {
+  margin-bottom: var(--space-2);
+
+  app-picker-field {
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+}
+
 .tile {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,11 +32,4 @@
   &:active {
     background: var(--manila-ocean-50);
   }
-}
-
-/* Small arrow on tools that open on the web. */
-.tile-web {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
 }

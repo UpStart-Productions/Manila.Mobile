@@ -14,6 +14,8 @@ import { AppVersionService } from '../../core/app-version.service';
 import { initials } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { MainHeaderComponent } from '../../shared/main-header.component';
+import { TenantService } from '../../core/tenant.service';
+import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { TOOLS, ToolDef } from '../../core/tools';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
@@ -22,10 +24,11 @@ import { computed } from '@angular/core';
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, IonContent, IonList, IonItem, IonLabel],
+  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonList, IonItem, IonLabel],
 })
 export class MorePage {
   private readonly push = inject(PushService);
+  readonly tenant = inject(TenantService);
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;
   /** "Owner" from the tenant role, else ADMIN/USER in plain words. */
@@ -39,6 +42,9 @@ export class MorePage {
   readonly appVersion = this.appVersionService.snapshot;
   /** Only the tools this person's role and workspace allow, like the web app's menu. */
   readonly tools = computed(() => TOOLS.filter((t) => canUseArea(this.user(), t.area)));
+  readonly tenantOptions = computed(() =>
+    this.tenant.tenants().map((t) => ({ id: t.slug, label: t.name })),
+  );
 
   constructor(
     private readonly authService: AuthService,
@@ -48,7 +54,11 @@ export class MorePage {
   ) {}
 
   open(t: ToolDef): void {
-    void this.router.navigateByUrl(t.route ?? `/tools/${t.key}`);
+    void this.router.navigateByUrl(t.route);
+  }
+
+  onTenant(slug: string): void {
+    void this.tenant.switchTo(slug);
   }
 
   async signOut(): Promise<void> {

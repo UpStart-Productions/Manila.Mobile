@@ -34,10 +34,8 @@
       <div class="manila-card">
         <ion-list lines="full">
           @for (project of group.items; track project.id) {
-            <ion-item button detail [routerLink]="['/projects', project.id]">
-              <span class="manila-tile" slot="start" [style]="tileStyle(project.color)">
-                <i-lucide name="folder-open" [size]="18"></i-lucide>
-              </span>
+            <ion-item button [detail]="false" [routerLink]="['/tabs/projects', project.id]">
+              <app-project-icon slot="start" [icon]="project.icon" [color]="project.color"></app-project-icon>
               <ion-label>
                 <p class="manila-row__title">{{ project.name }}</p>
                 <p class="manila-row__sub">

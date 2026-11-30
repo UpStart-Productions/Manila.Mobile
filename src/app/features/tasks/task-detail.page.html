@@ -12,7 +12,7 @@
   @if (task(); as t) {
     <div class="manila-hero">
       <div class="manila-chip-row">
-        <a class="manila-chip" [routerLink]="['/projects', t.projectId]">
+        <a class="manila-chip" [routerLink]="['/tabs/projects', t.projectId]">
           <span class="manila-dot" [style.background]="t.project?.color || null"></span>{{ t.project?.name }}
         </a>
         @if (t.section) {
@@ -21,7 +21,7 @@
       </div>
       @if (t.parent) {
         <div class="manila-chip-row">
-          <a class="manila-chip manila-chip--outline" [routerLink]="['/tasks', t.parent.id]"><i-lucide name="list-tree" [size]="14"></i-lucide>Subtask of {{ t.parent.name }}</a>
+          <a class="manila-chip manila-chip--outline" [routerLink]="['/tabs/tasks', t.parent.id]"><i-lucide name="list-tree" [size]="14"></i-lucide>Subtask of {{ t.parent.name }}</a>
         </div>
       }
 
@@ -118,17 +118,6 @@
       }
     </div>
 
-    <ion-modal [isOpen]="dateOpen()" (didDismiss)="dateOpen.set(false)" [initialBreakpoint]="0.62" [breakpoints]="[0, 0.62]">
-      <ng-template>
-        <div class="manila-sheet">
-          <ion-datetime presentation="date" [value]="dueDraft" (ionChange)="dueDraft = $any($event).detail.value" [firstDayOfWeek]="1"></ion-datetime>
-          <div class="manila-sheet-actions">
-            @if (t.dueOn) { <button type="button" class="manila-btn" (click)="setDue(null)">Remove date</button> }
-            <button type="button" class="manila-btn manila-btn--primary" (click)="setDue(dueDraft)">Set date</button>
-          </div>
-        </div>
-      </ng-template>
-    </ion-modal>
   } @else if (error()) {
     <div class="manila-state"><p>{{ error() }}</p></div>
   } @else {

@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Amplify } from 'aws-amplify';
 import {
   confirmResetPassword,
@@ -27,6 +27,8 @@ export class AuthService {
 
   private cachedIdToken: string | null = null;
   private readonly readyPromise: Promise<void>;
+
+  private readonly injector = inject(Injector);
 
   constructor(private readonly http: HttpClient) {
     Amplify.configure({
@@ -69,6 +71,7 @@ export class AuthService {
         this.cachedIdToken = idToken;
         // Screens filter by the person's id (time, expenses), so have it before they load.
         await withTimeout(this.loadCurrentUser(), 10000, 'profile').catch(() => undefined);
+        await this.syncTenantWorkspaces();
         this.state.set('authenticated');
         return;
       } catch (err) {
@@ -126,7 +129,14 @@ export class AuthService {
     const session = await fetchAuthSession();
     this.cachedIdToken = session.tokens?.idToken?.toString() ?? null;
     await this.loadCurrentUser();
+    await this.syncTenantWorkspaces();
     this.state.set('authenticated');
+  }
+
+  /** Resolve workspace slug once after profile load (not on every auth signal tick). */
+  private async syncTenantWorkspaces(): Promise<void> {
+    const { TenantService } = await import('./tenant.service');
+    await this.injector.get(TenantService).load();
   }
 
   async requestPasswordReset(email: string): Promise<{ deliveryMedium: string }> {
@@ -147,6 +157,9 @@ export class AuthService {
   }
 
   async signOutUser(): Promise<void> {
+    localStorage.removeItem('manila_tenant_slug');
+    const { TenantService } = await import('./tenant.service');
+    this.injector.get(TenantService).reset();
     this.cachedIdToken = null;
     this.currentUser.set(null);
     try {
@@ -200,6 +213,7 @@ export class AuthService {
 
   /** Called by the auth interceptor on a 401 — drops local session state only. */
   handleUnauthorized(): void {
+    void import('./tenant.service').then(({ TenantService }) => this.injector.get(TenantService).reset());
     this.cachedIdToken = null;
     this.currentUser.set(null);
     this.state.set('unauthenticated');

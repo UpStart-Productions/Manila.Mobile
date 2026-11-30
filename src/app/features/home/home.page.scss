@@ -23,4 +23,16 @@
   background: var(--manila-ocean-50);
   color: var(--manila-ocean-dark);
   font-weight: var(--weight-semibold);
+
+  i-lucide,
+  lucide-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  svg {
+    width: var(--size-icon-in-quick);
+    height: var(--size-icon-in-quick);
+  }
 }

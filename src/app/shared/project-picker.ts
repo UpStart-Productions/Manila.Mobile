@@ -1,21 +1,13 @@
-import { ActionSheetController } from '@ionic/angular/standalone';
 import { Project } from '../core/models';
+import { PickerService } from './sheets/picker.service';
 
-/** Pick an active project from an action sheet (accounts' names shown for context). Null when cancelled. */
-export async function pickProject(sheets: ActionSheetController, projects: Project[], header = 'Start a timer on…'): Promise<Project | null> {
-  const active = projects.filter((p) => p.isActive).slice(0, 30);
-  return new Promise(async (resolve) => {
-    const sheet = await sheets.create({
-      header,
-      buttons: [
-        ...active.map((p) => ({
-          text: p.client ? `${p.name} · ${p.client.name}` : p.name,
-          handler: () => resolve(p),
-        })),
-        { text: 'Cancel', role: 'cancel', handler: () => resolve(null) },
-      ],
-    });
-    sheet.onDidDismiss().then(() => resolve(null));
-    await sheet.present();
+/** Pick an active project in the shared picker sheet (accounts shown for context). Null when closed. */
+export async function pickProject(picker: PickerService, projects: Project[], title = 'Start a timer on…'): Promise<Project | null> {
+  const active = projects.filter((p) => p.isActive);
+  const id = await picker.pick({
+    title,
+    options: active.map((p) => ({ id: p.id, label: p.name, sub: p.client?.name, color: p.color ?? null })),
+    searchPlaceholder: 'Search projects',
   });
+  return active.find((p) => p.id === id) ?? null;
 }

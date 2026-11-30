@@ -36,7 +36,7 @@
       <div class="manila-card">
         <ion-list lines="full">
           @for (account of group.items; track account.id) {
-            <ion-item button detail [routerLink]="['/accounts', account.id]">
+            <ion-item button detail [routerLink]="['/tabs/accounts', account.id]">
               <span class="manila-tile" slot="start">{{ initials(account.name) }}</span>
               <ion-label>
                 <p class="manila-row__title">{{ account.name }}</p>

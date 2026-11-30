@@ -12,11 +12,10 @@ import {
   ModalController,
   ToastController,
 } from '@ionic/angular/standalone';
-import { Browser } from '@capacitor/browser';
 import { LucideAngularModule } from 'lucide-angular';
 import { SearchService } from '../../core/search.service';
 import { SearchResultGroup, SearchResultItem } from '../../core/models';
-import { RECORD_ICONS, WEB_APP_URL, routeForRecord } from '../../core/record-links';
+import { RECORD_ICONS, routeForRecord } from '../../core/record-links';
 import { OverlaysService } from '../../core/overlays.service';
 import { TimeEntriesService } from '../../core/time-entries.service';
 import { firstValueFrom } from 'rxjs';
@@ -95,10 +94,6 @@ export class SearchPage implements AfterViewInit, OnDestroy {
     this.onInput(q);
   }
 
-  opensOnWeb(item: SearchResultItem): boolean {
-    return !routeForRecord(item);
-  }
-
   email(item: SearchResultItem): string | null {
     return item.detail.match(/[^\s@,]+@[^\s@,]+\.[^\s@,]+/)?.[0] ?? null;
   }
@@ -108,11 +103,11 @@ export class SearchPage implements AfterViewInit, OnDestroy {
     this.searchService.rememberOpened(item);
     const route = routeForRecord(item);
     await this.modal.dismiss();
-    if (route) {
-      await this.router.navigate(route);
-    } else {
-      await Browser.open({ url: WEB_APP_URL });
+    if (!route) {
+      await this.toast('That record is not in the app yet.');
+      return;
     }
+    await this.router.navigate(route);
   }
 
   async startTimer(item: SearchResultItem, event: Event): Promise<void> {

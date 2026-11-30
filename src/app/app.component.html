@@ -1,3 +1,5 @@
 <ion-app>
-  <ion-router-outlet></ion-router-outlet>
+  <ion-router-outlet [swipeGesture]="false"></ion-router-outlet>
+  <!-- The one Add task sheet, always mounted so it opens with the keyboard (shared/quick-add). -->
+  <app-quick-add-task></app-quick-add-task>
 </ion-app>
