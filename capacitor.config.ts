@@ -17,6 +17,10 @@ const config: CapacitorConfig = {
     CapacitorHttp: {
       enabled: true,
     },
+    PushNotifications: {
+      // Show banners, sounds and the badge even when the app is open.
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
     CapacitorUpdater: {
       // Download a new web bundle when the app opens; switch to it when the app is next
       // backgrounded, never mid-use (applying on open caused white flashes in LoveINC).

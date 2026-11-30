@@ -13,6 +13,7 @@ import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito';
 import { decodeJWT } from '@aws-amplify/core';
 import { environment } from '../../environments/environment';
 import { signInWithGoogleNative } from './google-sign-in';
+import { useNativeTokenStorage } from './native-token-storage';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CurrentUser } from './models';
@@ -36,6 +37,7 @@ export class AuthService {
         },
       },
     });
+    useNativeTokenStorage((storage) => cognitoUserPoolsTokenProvider.setKeyValueStorage(storage));
     this.readyPromise = this.restoreSession();
   }
 
@@ -48,21 +50,33 @@ export class AuthService {
     return this.state() === 'authenticated';
   }
 
+  /**
+   * Picks up the saved session on launch. Amplify refreshes an expired id token with the refresh
+   * token (valid for weeks), so a relaunch should never ask for the password again. A failed
+   * refresh because the phone is offline or still waking up is retried; only a session Cognito
+   * rejects (or no saved session at all) sends the person to the login screen.
+   */
   private async restoreSession(): Promise<void> {
-    try {
-      const session = await fetchAuthSession();
-      const idToken = session.tokens?.idToken?.toString() ?? null;
-      if (!idToken) {
-        this.state.set('unauthenticated');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const session = await fetchAuthSession();
+        const idToken = session.tokens?.idToken?.toString() ?? null;
+        if (!idToken) {
+          this.state.set('unauthenticated');
+          return;
+        }
+        this.cachedIdToken = idToken;
+        // Screens filter by the person's id (time, expenses), so have it before they load.
+        await this.loadCurrentUser();
+        this.state.set('authenticated');
         return;
+      } catch (err) {
+        if (isSessionRejected(err) || attempt === 2) break;
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
       }
-      this.cachedIdToken = idToken;
-      await this.loadCurrentUser();
-      this.state.set('authenticated');
-    } catch {
-      this.cachedIdToken = null;
-      this.state.set('unauthenticated');
     }
+    this.cachedIdToken = null;
+    this.state.set('unauthenticated');
   }
 
   async signInWithPassword(
@@ -188,4 +202,10 @@ export class AuthService {
     this.currentUser.set(null);
     this.state.set('unauthenticated');
   }
+}
+
+/** Cognito said the refresh token is no good (expired, revoked, user disabled): really signed out. */
+function isSessionRejected(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name ?? '';
+  return ['NotAuthorizedException', 'UserNotFoundException', 'UserNotConfirmedException', 'PasswordResetRequiredException'].includes(name);
 }

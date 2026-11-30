@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonContent,
@@ -9,6 +9,7 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/auth.service';
+import { PushService } from '../../core/push.service';
 import { AppVersionService } from '../../core/app-version.service';
 import { initials } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
@@ -24,6 +25,7 @@ import { computed } from '@angular/core';
   imports: [LucideAngularModule, MainHeaderComponent, IonContent, IonList, IonItem, IonLabel],
 })
 export class MorePage {
+  private readonly push = inject(PushService);
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;
   /** "Owner" from the tenant role, else ADMIN/USER in plain words. */
@@ -58,6 +60,7 @@ export class MorePage {
           text: 'Log out',
           role: 'destructive',
           handler: async () => {
+            await this.push.stop();
             await this.authService.signOutUser();
             await this.router.navigateByUrl('/login', { replaceUrl: true });
           },

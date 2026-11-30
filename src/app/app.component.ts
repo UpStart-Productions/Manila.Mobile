@@ -5,6 +5,8 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { AuthService } from './core/auth.service';
+import { PushService } from './core/push.service';
+import { effect, inject } from '@angular/core';
 
 @Component({
   selector: 'app-root',
@@ -12,7 +14,14 @@ import { AuthService } from './core/auth.service';
   imports: [IonApp, IonRouterOutlet],
 })
 export class AppComponent implements OnInit {
-  constructor(private readonly authService: AuthService) {}
+  private readonly push = inject(PushService);
+
+  constructor(private readonly authService: AuthService) {
+    // Whenever someone is signed in (launch or fresh login), make sure the phone is set up for push.
+    effect(() => {
+      if (this.authService.state() === 'authenticated') void this.push.start();
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
