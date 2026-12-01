@@ -25,10 +25,17 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
       @if (visit(); as v) {
-        @if (v.property?.photoUrl; as photo) {
-          <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo)" alt="" />
-        } @else if (v.property) {
-          <span class="manila-photo manila-photo--lg"><i-lucide name="house" [size]="32"></i-lucide></span>
+        @if (v.property; as prop) {
+          <div class="manila-photo-frame">
+            @if (prop.photoUrl; as photo) {
+              <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo)" alt="" />
+            } @else {
+              <span class="manila-photo manila-photo--lg"><i-lucide name="house" [size]="32"></i-lucide></span>
+            }
+            @if (prop.occupied) {
+              <span class="manila-photo-badge manila-chip">Occupied</span>
+            }
+          </div>
         }
 
         <div class="manila-hero">

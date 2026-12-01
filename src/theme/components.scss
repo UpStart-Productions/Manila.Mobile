@@ -2423,6 +2423,20 @@ html.keyboard-open {
 
 /* A record's photo across the top of a card or screen (a rental property). The same box shows a
    placeholder icon when there is no photo. */
+.manila-photo-frame {
+  position: relative;
+  width: 100%;
+}
+
+/* Occupied (and similar): light-blue chip over the photo, upper left — same cue as Properties on the web. */
+.manila-photo-badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1;
+  pointer-events: none;
+}
+
 .manila-photo {
   display: flex;
   align-items: center;

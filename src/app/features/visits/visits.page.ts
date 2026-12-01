@@ -38,10 +38,17 @@ const AHEAD_DAYS = 21;
         @if (next(); as v) {
           <div class="manila-section-head">{{ visitDayLabel(v.startAt, v.timezone) }}</div>
           <a class="manila-card next-visit" [routerLink]="['/tabs/visits', v.id]">
-            @if (nextDetail()?.property?.photoUrl; as photo) {
-              <img class="manila-photo" [src]="resolveAssetUrl(photo)" alt="" />
-            } @else {
-              <span class="manila-photo"><i-lucide name="house" [size]="28"></i-lucide></span>
+            @if (nextDetail()?.property; as prop) {
+              <div class="manila-photo-frame">
+                @if (prop.photoUrl; as photo) {
+                  <img class="manila-photo" [src]="resolveAssetUrl(photo)" alt="" />
+                } @else {
+                  <span class="manila-photo"><i-lucide name="house" [size]="28"></i-lucide></span>
+                }
+                @if (prop.occupied) {
+                  <span class="manila-photo-badge manila-chip">Occupied</span>
+                }
+              </div>
             }
             <div class="next-visit__body">
               <span class="manila-chip">{{ visitWhen(v) }}</span>

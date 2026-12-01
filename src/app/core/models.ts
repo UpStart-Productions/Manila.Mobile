@@ -405,6 +405,7 @@ export interface VisitProperty {
   propertyType: string | null;
   checkOutTime: string;
   nextCheckIn: { date: string; time: string; partySize: number | null } | null;
+  occupied: boolean;
 }
 
 /** flat: paid once for the visit; its timesheet hours are the plan (plannedMin). */
