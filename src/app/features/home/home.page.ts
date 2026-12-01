@@ -162,7 +162,7 @@ export class HomePage implements ViewWillEnter {
     const hrs = Math.round(mins / 60);
     if (hrs < 24) return `${hrs}h`;
     const days = Math.round(hrs / 24);
-    return days === 1 ? 'Yday' : `${days}d`;
+    return days === 1 ? '1 day' : `${days}d`;
   }
 
   readonly elapsed = computed(() => {

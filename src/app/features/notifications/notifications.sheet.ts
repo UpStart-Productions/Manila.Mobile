@@ -11,6 +11,13 @@ import {
   IonRefresherContent,
   RefresherCustomEvent,
   ModalController,
+  IonList,
+  IonItem,
+  IonItemSliding,
+  IonItemOptions,
+  IonItemOption,
+  IonLabel,
+  IonIcon,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { NotificationsService } from '../../core/notifications.service';
@@ -22,7 +29,24 @@ import { notificationTarget } from '../../core/push.service';
 /** The bell: same notifications as Manila on the web, newest first. Tapping one marks it read. */
 @Component({
   selector: 'app-notifications-sheet',
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonRefresher, IonRefresherContent],
+  imports: [
+    LucideAngularModule,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonButtons,
+    IonButton,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonList,
+    IonItem,
+    IonItemSliding,
+    IonItemOptions,
+    IonItemOption,
+    IonLabel,
+    IonIcon,
+  ],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -50,37 +74,46 @@ import { notificationTarget } from '../../core/push.service';
           <p>Mentions, assignments and updates show up here.</p>
         </div>
       } @else {
-        <div class="manila-card list">
-          @for (n of items(); track n.id) {
-            <button type="button" class="manila-row note" (click)="read(n)">
-              <span class="manila-dot" [class.is-read]="n.readAt" aria-hidden="true"></span>
-              <span class="manila-row__text">
-                <span [class]="n.readAt ? 't-body' : 't-body-strong'">{{ n.title }}</span>
-                @if (n.body) {
-                  <span class="t-secondary t-muted">{{ n.body }}</span>
-                }
-                <span class="t-caption t-faint">{{ when(n.createdAt) }}</span>
-              </span>
-            </button>
-          }
-        </div>
+        <ion-list class="notifications-list" lines="full" [inset]="true">
+            @for (n of items(); track n.id) {
+              <ion-item-sliding>
+                <ion-item lines="full" [button]="true" [detail]="false" (click)="read(n)">
+                  <span
+                    slot="start"
+                    class="manila-dot note-dot"
+                    [class.is-read]="n.readAt"
+                    aria-hidden="true"
+                  ></span>
+                  <ion-label class="ion-text-wrap">
+                    <div [class]="n.readAt ? 't-body' : 't-body-strong'">{{ n.title }}</div>
+                    @if (n.body) {
+                      <div class="t-secondary t-muted">{{ n.body }}</div>
+                    }
+                    <div class="t-caption t-faint">{{ when(n.createdAt) }}</div>
+                  </ion-label>
+                </ion-item>
+                <ion-item-options slot="end">
+                  <ion-item-option color="danger" aria-label="Remove" (click)="remove(n, $event)">
+                    <ion-icon slot="icon-only" name="trash"></ion-icon>
+                  </ion-item-option>
+                </ion-item-options>
+              </ion-item-sliding>
+            }
+        </ion-list>
       }
     </ion-content>
   `,
   styles: [
     `
-      .list {
+      /* Layout-only: unread dot lines up with the title; read rows keep the gutter. */
+      .notifications-list {
         margin-top: var(--space-3);
       }
-      /* Dot lines up with the title; read notes keep the space without the dot. */
-      .note {
-        align-items: flex-start;
-      }
-      .manila-dot {
+      .note-dot {
         margin-top: var(--space-2);
         background: var(--manila-coral);
       }
-      .manila-dot.is-read {
+      .note-dot.is-read {
         visibility: hidden;
       }
     `,
@@ -131,6 +164,23 @@ export class NotificationsSheet implements OnInit {
     const now = new Date().toISOString();
     this.items.update((list) => list.map((x) => ({ ...x, readAt: x.readAt ?? now })));
     await this.notifications.markAllRead().catch(() => undefined);
+  }
+
+  /** Swipe → trash: drop from the list immediately (server dismiss). */
+  async remove(n: AppNotification, event: Event): Promise<void> {
+    event.stopPropagation();
+    const wasUnread = !n.readAt;
+    const snapshot = this.items();
+    this.items.update((list) => list.filter((x) => x.id !== n.id));
+    if (wasUnread) {
+      this.notifications.unread.update((c) => Math.max(0, c - 1));
+    }
+    try {
+      await firstValueFrom(this.notifications.dismiss(n.id));
+    } catch {
+      this.items.set(snapshot);
+      void this.notifications.refreshUnread();
+    }
   }
 
   when(iso: string): string {

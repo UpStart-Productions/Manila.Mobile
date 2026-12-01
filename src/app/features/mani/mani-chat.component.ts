@@ -69,10 +69,7 @@ export class ManiChatComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   ngAfterViewInit(): void {
-    requestAnimationFrame(() => {
-      this.growComposer();
-      this.focusComposer();
-    });
+    requestAnimationFrame(() => this.growComposer());
   }
 
   html(text: string): string {
@@ -99,16 +96,6 @@ export class ManiChatComponent implements OnInit, AfterViewInit, AfterViewChecke
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
-  }
-
-  /** Focus when the sheet opens (search → Ask Mani does not route, so ionViewDidEnter does not run). */
-  private focusComposer(): void {
-    const tryFocus = (left: number) => {
-      const el = this.composerField?.nativeElement;
-      if (el) el.focus({ preventScroll: true });
-      if (document.activeElement !== el && left > 0) requestAnimationFrame(() => tryFocus(left - 1));
-    };
-    tryFocus(40);
   }
 
   confirm(mi: number, ai: number): void {

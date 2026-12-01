@@ -1,12 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  IonContent,
-  IonList,
-  IonItem,
-  IonLabel,
-  AlertController,
-} from '@ionic/angular/standalone';
+import { IonContent, AlertController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/auth.service';
 import { PushService } from '../../core/push.service';
@@ -24,7 +18,7 @@ import { computed } from '@angular/core';
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonList, IonItem, IonLabel],
+  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent],
 })
 export class MorePage {
   private readonly push = inject(PushService);

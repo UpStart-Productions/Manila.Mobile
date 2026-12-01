@@ -17,6 +17,16 @@
     </div>
   }
 
+  <div class="manila-section-head">Tools</div>
+  <div class="grid">
+    @for (t of tools(); track t.key) {
+      <button type="button" class="tile" (click)="open(t)">
+        <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
+        <span class="t-secondary t-ellipsis">{{ t.label }}</span>
+      </button>
+    }
+  </div>
+
   @if (tenant.canSwitch()) {
     <div class="manila-card manila-card--pad tenant-switch">
       <app-picker-field
@@ -30,23 +40,8 @@
     </div>
   }
 
-  <div class="manila-section-head">Tools</div>
-  <div class="grid">
-    @for (t of tools(); track t.key) {
-      <button type="button" class="tile" (click)="open(t)">
-        <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
-        <span class="t-secondary t-ellipsis">{{ t.label }}</span>
-      </button>
-    }
-  </div>
-
-  <div class="manila-card">
-    <ion-list>
-      <ion-item lines="full" button [detail]="false" (click)="signOut()">
-        <i-lucide name="log-out" [size]="18" slot="start" class="manila-item-icon t-danger"></i-lucide>
-        <ion-label color="danger">Log out</ion-label>
-      </ion-item>
-    </ion-list>
+  <div class="manila-page-pad more-logout">
+    <button type="button" class="manila-btn manila-btn--block manila-btn--coral-dark" (click)="signOut()">Log out</button>
   </div>
 
   <p class="manila-note t-center">Manila {{ appVersion.displayFull }}</p>

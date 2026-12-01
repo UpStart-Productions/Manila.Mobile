@@ -43,7 +43,7 @@
   }
 
   ion-button.manila-section-action {
-    margin: 0;
+    margin: 0 0 0 auto;
     min-height: 0;
     height: auto;
     --padding-top: 0;
@@ -146,6 +146,7 @@ ion-list[class*='-lines-inset'] ion-item.item-lines-default {
 /* Inside a card panel: no divider under the last row (card border is the bottom edge). */
 .manila-card ion-list > ion-item:last-of-type,
 .manila-card ion-list[class*='-lines-full'] > ion-item.item-lines-default:last-of-type,
+.manila-card ion-list > ion-item-sliding:last-of-type ion-item,
 .manila-card ion-list app-task-row:last-child ion-item {
   --border-width: 0;
   --inner-border-width: 0;
@@ -155,6 +156,19 @@ ion-list[class*='-lines-inset'] ion-item.item-lines-default {
  * List rows: auto height (not Ionic’s 44px floor) + even label inset.
  * Default: center leads/badges with two-line labels. Task rows override to flex-start (check + meta).
  */
+/*
+ * Sliding rows: opaque fill so the whole row translates together on close
+ * (transparent items on a card made label and background feel out of sync).
+ */
+ion-item-sliding ion-item {
+  --background: var(--manila-card);
+}
+
+ion-item-option ion-icon[slot='icon-only'] {
+  width: var(--size-icon-in-tile);
+  height: var(--size-icon-in-tile);
+}
+
 ion-list ion-item {
   --min-height: auto;
 
@@ -490,6 +504,12 @@ ion-item .manila-tile {
     border-color: transparent;
     background: var(--manila-coral);
     color: #ffffff;
+  }
+
+  &.manila-btn--coral-dark {
+    border-color: transparent;
+    background: var(--manila-coral-dark);
+    color: var(--manila-on-dark);
   }
 
   &.manila-btn--soft {
