@@ -1,4 +1,4 @@
-<app-main-header title="More"></app-main-header>
+<app-main-header [title]="title()"></app-main-header>
 
 <ion-content class="manila-list-content">
   @if (user(); as u) {
@@ -17,15 +17,17 @@
     </div>
   }
 
-  <div class="manila-section-head">Tools</div>
-  <div class="grid">
-    @for (t of tools(); track t.key) {
-      <button type="button" class="tile" (click)="open(t)">
-        <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
-        <span class="t-secondary t-ellipsis">{{ t.label }}</span>
-      </button>
-    }
-  </div>
+  @if (!isCrew()) {
+    <div class="manila-section-head">Tools</div>
+    <div class="grid">
+      @for (t of tools(); track t.key) {
+        <button type="button" class="tile" (click)="open(t)">
+          <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
+          <span class="t-secondary t-ellipsis">{{ t.label }}</span>
+        </button>
+      }
+    </div>
+  }
 
   @if (tenant.canSwitch()) {
     <div class="manila-card manila-card--pad tenant-switch">

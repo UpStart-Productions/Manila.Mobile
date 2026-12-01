@@ -12,6 +12,10 @@ export interface CurrentUser {
   tenantId: string | null;
   isSuper: boolean;
   roleName: string | null;
+  /** Built-in role key in this workspace (member, guest, crew); null for admins. Picks the app's shell (core/shell.ts). */
+  roleKey?: string | null;
+  /** What the person's rate pays for on their own invoices: an hour, or one finished visit. */
+  payUnit?: 'HOUR' | 'VISIT';
   /** Area -> 'own' | 'all' for role USER; admins can use every area. */
   permissions?: Record<string, string>;
   /** Optional modules switched on for the tenant (e.g. bookings). */
@@ -307,4 +311,151 @@ export interface TmProjectSummary {
   isActive: boolean;
   client: { id: string; name: string } | null;
   openTaskCount: number;
+}
+
+// ── Visits (Schedule; turnover cleanings with the short-term rental module) ──
+
+export type VisitStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+
+export interface VisitPerson {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  title?: string | null;
+  phone?: string | null;
+}
+
+/** GET /visits. Planned start and end; actual times once done. */
+export interface Visit {
+  id: string;
+  clientId: string;
+  clientName: string;
+  /** Null: an open visit nobody has yet. */
+  teamMember: VisitPerson | null;
+  visitType: { id: string; name: string };
+  startAt: string;
+  endAt: string;
+  status: VisitStatus;
+  notes: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationMin: number | null;
+  allDay?: boolean;
+  timezone?: string;
+}
+
+export type FormFieldType =
+  | 'TEXT'
+  | 'LONG_TEXT'
+  | 'NUMBER'
+  | 'CURRENCY'
+  | 'PHONE'
+  | 'SSN'
+  | 'DATE'
+  | 'SINGLE_SELECT'
+  | 'MULTI_SELECT'
+  | 'CHECKBOX'
+  | 'TOGGLE'
+  | 'FILE'
+  | 'CONTENT'
+  | 'GROUP';
+
+/** A question on a form. CONTENT is a text block (its name is formatted text) and takes no answer. */
+export interface FormField {
+  id: string;
+  name: string;
+  type: FormFieldType;
+  options: { id: string; label: string }[];
+  required: boolean;
+  multiple?: boolean;
+}
+
+export interface FormSection {
+  id: string;
+  name: string;
+  description?: string | null;
+  fields: FormField[];
+}
+
+/** An uploaded file in an answer (POST /form-files/forms/:formId). */
+export interface FormFileRef {
+  key: string;
+  name: string;
+  size: number;
+  type: string;
+}
+
+/** A checklist (form attached to the visit's type) and this visit's answers. */
+export interface VisitLogForm {
+  formId: string;
+  formName: string;
+  /** Null until the first answer is saved. */
+  recordId: string | null;
+  /** Null: not finished yet. */
+  submittedAt: string | null;
+  sections: FormSection[];
+  values: Record<string, unknown>;
+}
+
+/** The rental property on a visit: never guest names or notes. */
+export interface VisitProperty {
+  photoUrl: string | null;
+  address: string | null;
+  propertyType: string | null;
+  checkOutTime: string;
+  nextCheckIn: { date: string; time: string; partySize: number | null } | null;
+}
+
+/** flat: paid once for the visit; its timesheet hours are the plan (plannedMin). */
+export interface VisitPay {
+  flat: boolean;
+  amount: number | null;
+  plannedMin: number;
+}
+
+/** GET /visits/:id. */
+export interface VisitDetail extends Visit {
+  forms: VisitLogForm[];
+  timeEntryId: string | null;
+  invoiced: boolean;
+  canWork: boolean;
+  canClaim?: boolean;
+  property?: VisitProperty | null;
+  pay?: VisitPay | null;
+}
+
+// ── Invoice builder (GET /invoices/preview, POST /invoices) ──
+
+/** CLIENT: the business bills a client. TENANT: a person (crew, contractor) bills the business for their own work. */
+export type InvoiceBillTo = 'CLIENT' | 'TENANT';
+
+export interface InvoicePreviewLine {
+  projectId: string | null;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  timeEntryIds: string[];
+  expenseIds?: string[];
+  startedAt: string;
+}
+
+export interface InvoicePreview {
+  period: { from: string; to: string; label: string };
+  projects: { projectId: string | null; projectName: string; lines: InvoicePreviewLine[]; subtotal: number }[];
+  expenses: InvoicePreviewLine[];
+  subtotal: number;
+  canGenerate: boolean;
+  missingRates: { entryId: string; projectName: string; taskName: string | null; startedAt: string }[];
+}
+
+export interface InvoiceLinePayload {
+  projectId?: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  sortOrder?: number;
+  timeEntryIds?: string[];
+  expenseIds?: string[];
 }

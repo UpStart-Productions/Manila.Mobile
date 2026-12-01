@@ -33,7 +33,6 @@ import { TimeEntriesService, entryMinutes, formatElapsed, formatMinutes, startOf
 import { MoneyService } from '../../core/money.service';
 import { NotificationsService } from '../../core/notifications.service';
 import { Browser } from '@capacitor/browser';
-import { WEB_APP_URL } from '../../core/record-links';
 import { notificationTarget } from '../../core/push.service';
 import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service';
@@ -247,9 +246,9 @@ export class HomePage implements ViewWillEnter {
     await this.accountSheets.openForm();
   }
 
-  /** In-app invoicing is not built yet; opens Manila on the web. */
+  /** The in-app invoice builder (shared with crew invoices). */
   newInvoice(): void {
-    void Browser.open({ url: `${WEB_APP_URL}/invoices/new` });
+    void this.router.navigateByUrl('/tabs/invoices/new');
   }
 
   private async load(): Promise<void> {

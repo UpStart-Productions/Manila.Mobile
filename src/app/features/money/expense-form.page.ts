@@ -3,7 +3,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { IonContent, IonInput, IonToggle, IonSpinner, IonButton, ToastController } from '@ionic/angular/standalone';
-import { leaveDrillIn } from '../../core/nav';
+import { leaveDrillIn, safeInAppReturn } from '../../core/nav';
+import { AuthService } from '../../core/auth.service';
+import { shellFor } from '../../core/shell';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MoneyService } from '../../core/money.service';
@@ -30,7 +32,7 @@ import { CurrencyInputComponent } from '../../shared/fields/currency-input.compo
     CurrencyInputComponent,
   ],
   template: `
-    <app-detail-header backHref="/tabs/money" title="New expense"></app-detail-header>
+    <app-detail-header [backHref]="returnTo" title="New expense"></app-detail-header>
     <ion-content class="manila-list-content">
 
       <button type="button" class="manila-card receipt" (click)="capture()">
@@ -57,9 +59,12 @@ import { CurrencyInputComponent } from '../../shared/fields/currency-input.compo
           <ion-input type="date" [(ngModel)]="incurredOn"></ion-input>
         </label>
         <app-picker-field label="Category" [options]="categoryOptions()" [value]="category" (valueChange)="category = $event"></app-picker-field>
-        <app-picker-field label="Project" title="Project (optional)" placeholder="None" noneLabel="No project" [options]="projectOptions()" [value]="projectId" (valueChange)="projectId = $event"></app-picker-field>
-        <div class="manila-field manila-field--row"><span class="manila-field__label">Reimburse me</span><ion-toggle [(ngModel)]="isReimbursable"></ion-toggle></div>
-        <div class="manila-field manila-field--row"><span class="manila-field__label">Bill to the client</span><ion-toggle [(ngModel)]="isBillable"></ion-toggle></div>
+        <!-- Crew only bill their own invoice to the business: always reimbursed, no projects or clients. -->
+        @if (!isCrew) {
+          <app-picker-field label="Project" title="Project (optional)" placeholder="None" noneLabel="No project" [options]="projectOptions()" [value]="projectId" (valueChange)="projectId = $event"></app-picker-field>
+          <div class="manila-field manila-field--row"><span class="manila-field__label">Reimburse me</span><ion-toggle [(ngModel)]="isReimbursable"></ion-toggle></div>
+          <div class="manila-field manila-field--row"><span class="manila-field__label">Bill to the client</span><ion-toggle [(ngModel)]="isBillable"></ion-toggle></div>
+        }
       </div>
 
       @if (error()) {
@@ -108,13 +113,20 @@ export class ExpenseFormPage implements OnInit {
   private readonly toasts = inject(ToastController);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+
+  /** Crew log supplies they bought, to bill on their own invoice to the business. */
+  readonly isCrew = shellFor(this.auth.currentUser()) === 'crew';
+  /** Where to go back to (the invoice builder or Invoices send their own address). */
+  readonly returnTo =
+    safeInAppReturn(this.route.snapshot.queryParamMap.get('returnTo')) ?? (this.isCrew ? '/tabs/invoices' : '/tabs/money');
 
   amount: number | null = null;
   description = '';
   incurredOn = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   category = '';
   projectId = '';
-  isReimbursable = false;
+  isReimbursable = this.isCrew;
   isBillable = false;
 
   readonly receipt = signal<CapturedReceipt | null>(null);
@@ -129,11 +141,13 @@ export class ExpenseFormPage implements OnInit {
 
   ngOnInit(): void {
     firstValueFrom(this.moneyService.categories()).then((c) => this.categories.set(c)).catch(() => undefined);
-    firstValueFrom(this.projectsService.list())
-      .then((p) => this.projects.set(p.filter((x) => x.isActive)))
-      .catch(() => undefined);
+    if (!this.isCrew) {
+      firstValueFrom(this.projectsService.list())
+        .then((p) => this.projects.set(p.filter((x) => x.isActive)))
+        .catch(() => undefined);
+    }
     if (this.route.snapshot.queryParamMap.get('camera')) {
-      void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      void this.router.navigate([], { queryParams: { returnTo: this.route.snapshot.queryParamMap.get('returnTo') }, replaceUrl: true });
       void this.capture();
     }
   }
@@ -162,9 +176,9 @@ export class ExpenseFormPage implements OnInit {
           description: this.description.trim(),
           incurredAt: new Date(`${this.incurredOn}T12:00:00`).toISOString(),
           category: this.category || undefined,
-          projectId: this.projectId || undefined,
-          isReimbursable: this.isReimbursable,
-          isBillable: this.isBillable,
+          projectId: this.isCrew ? undefined : this.projectId || undefined,
+          isReimbursable: this.isCrew ? true : this.isReimbursable,
+          isBillable: this.isCrew ? false : this.isBillable,
         }),
       );
       const r = this.receipt();
@@ -174,7 +188,7 @@ export class ExpenseFormPage implements OnInit {
         });
       }
       await this.toast('Expense saved.');
-      void leaveDrillIn(this.router, '/tabs/money');
+      void leaveDrillIn(this.router, this.returnTo);
     } catch (err) {
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'That did not save. Try again.');
     } finally {

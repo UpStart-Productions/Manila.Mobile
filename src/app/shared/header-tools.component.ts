@@ -1,8 +1,10 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnInit, computed, inject } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { OverlaysService } from '../core/overlays.service';
 import { NotificationsService } from '../core/notifications.service';
 import { SearchContextService } from '../core/search-context.service';
+import { AuthService } from '../core/auth.service';
+import { shellFor } from '../core/shell';
 
 /**
  * Search and the notifications bell, in every header (main and detail screens), always in the same
@@ -16,9 +18,11 @@ import { SearchContextService } from '../core/search-context.service';
   // with one gap (a nested row added its own spacing and threw the icons off).
   host: { class: 'manila-header-tools' },
   template: `
-    <button type="button" class="manila-icon-btn" aria-label="Search" (click)="search()">
-      <i-lucide name="search" [size]="22"></i-lucide>
-    </button>
+    @if (showSearch()) {
+      <button type="button" class="manila-icon-btn" aria-label="Search" (click)="search()">
+        <i-lucide name="search" [size]="22"></i-lucide>
+      </button>
+    }
     @if (showBell) {
       <button type="button" class="manila-icon-btn" [attr.aria-label]="bellLabel()" (click)="overlays.openNotifications()">
         <i-lucide name="bell" [size]="22"></i-lucide>
@@ -35,6 +39,9 @@ export class HeaderToolsComponent implements OnInit {
   readonly overlays = inject(OverlaysService);
   readonly notifications = inject(NotificationsService);
   private readonly context = inject(SearchContextService);
+  private readonly auth = inject(AuthService);
+  /** No app-wide search in the crew shell: there's nothing for them to search beyond their visits. */
+  readonly showSearch = computed(() => shellFor(this.auth.currentUser()) !== 'crew');
 
   ngOnInit(): void {
     void this.notifications.refreshUnread();

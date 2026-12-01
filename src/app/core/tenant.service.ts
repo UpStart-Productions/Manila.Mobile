@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { homeUrlFor } from './shell';
 
 const STORAGE_KEY = 'manila_tenant_slug';
 
@@ -89,7 +90,8 @@ export class TenantService {
     this.storedSlug = slug;
     this.currentSlug.set(slug);
     await this.auth.loadCurrentUser();
-    await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
+    // The role may differ in the new workspace, and with it the whole app (core/shell.ts).
+    await this.router.navigateByUrl(homeUrlFor(this.auth.currentUser()), { replaceUrl: true });
   }
 
   private set storedSlug(v: string) {

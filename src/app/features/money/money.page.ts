@@ -72,11 +72,14 @@ export class MoneyPage implements ViewWillEnter {
     await event.target.complete();
   }
 
+  newInvoice(): void {
+    void this.router.navigateByUrl('/tabs/invoices/new');
+  }
+
   newExpense(): void {
     void this.router.navigate(['/tabs/expenses/new']);
   }
 
-  // Invoice FAB: disabled until in-app create or authenticated web handoff (Browser opens logged-out).
 
   invoiceLine(i: Invoice): string {
     if (i.status === 'PAID') return `Paid ${shortDate(i.paidAt)}`;

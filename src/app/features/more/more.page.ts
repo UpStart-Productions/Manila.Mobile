@@ -13,6 +13,7 @@ import { PickerFieldComponent } from '../../shared/sheets/picker-field.component
 import { TOOLS, ToolDef } from '../../core/tools';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
+import { shellFor } from '../../core/shell';
 
 @Component({
   selector: 'app-more',
@@ -33,6 +34,9 @@ export class MorePage {
     return u.role === 'ADMIN' ? 'Admin' : u.role === 'USER' ? 'Team member' : u.role.charAt(0) + u.role.slice(1).toLowerCase();
   });
   readonly user = this.authService.currentUser;
+  /** Crew open this screen as Me: their profile, workspace and log out, without the Tools grid. */
+  readonly isCrew = computed(() => shellFor(this.user()) === 'crew');
+  readonly title = computed(() => (this.isCrew() ? 'Me' : 'More'));
   readonly appVersion = this.appVersionService.snapshot;
   /** Only the tools this person's role and workspace allow, like the web app's menu. */
   readonly tools = computed(() => TOOLS.filter((t) => canUseArea(this.user(), t.area)));

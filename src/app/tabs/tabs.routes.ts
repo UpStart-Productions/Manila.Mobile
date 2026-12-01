@@ -1,20 +1,35 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
-import { HOME_URL } from '../core/auth.guard';
+import { AuthService } from '../core/auth.service';
+import { homeUrlFor, shellGuard } from '../core/shell';
 
-/** Tab roots plus full-screen drill-ins (back button, tab bar hidden on drill-ins — see tabs.page). */
+/** The signed-in person's home: Home for the full app, Visits for crew (core/shell.ts). */
+const toHome = () => homeUrlFor(inject(AuthService).currentUser());
+
+/**
+ * Tab roots plus full-screen drill-ins (back button, tab bar hidden on drill-ins — see tabs.page).
+ * shellGuard keeps each shell to its own screens: crew reach only visits, time, invoices, expenses and me.
+ */
 export const routes: Routes = [
   {
     path: 'tabs',
     component: TabsPage,
+    canActivateChild: [shellGuard],
     children: [
       { path: 'home', loadComponent: () => import('../features/home/home.page').then((m) => m.HomePage) },
       { path: 'tasks', loadComponent: () => import('../features/tasks/tasks.page').then((m) => m.TasksPage) },
       { path: 'time', loadComponent: () => import('../features/time/time.page').then((m) => m.TimePage) },
       { path: 'money', loadComponent: () => import('../features/money/money.page').then((m) => m.MoneyPage) },
       { path: 'more', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
+      { path: 'me', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
+      { path: 'visits', loadComponent: () => import('../features/visits/visits.page').then((m) => m.VisitsPage) },
+      { path: 'visits/:id', loadComponent: () => import('../features/visits/visit-detail.page').then((m) => m.VisitDetailPage) },
+      { path: 'visits/:id/forms/:formId', loadComponent: () => import('../features/visits/visit-form.page').then((m) => m.VisitFormPage) },
       { path: 'tools/:key', loadComponent: () => import('../features/more/web-tool.page').then((m) => m.WebToolPage) },
       { path: 'tasks/:id', loadComponent: () => import('../features/tasks/task-detail.page').then((m) => m.TaskDetailPage) },
+      { path: 'invoices', loadComponent: () => import('../features/money/invoices.page').then((m) => m.InvoicesPage) },
+      { path: 'invoices/new', loadComponent: () => import('../features/money/invoice-builder.page').then((m) => m.InvoiceBuilderPage) },
       { path: 'invoices/:id', loadComponent: () => import('../features/money/invoice-detail.page').then((m) => m.InvoiceDetailPage) },
       { path: 'expenses/new', loadComponent: () => import('../features/money/expense-form.page').then((m) => m.ExpenseFormPage) },
       { path: 'time/reports', loadComponent: () => import('../features/time/time-reports.page').then((m) => m.TimeReportsPage) },
@@ -25,8 +40,8 @@ export const routes: Routes = [
       { path: 'accounts/:id', loadComponent: () => import('../features/accounts/account-detail.page').then((m) => m.AccountDetailPage) },
       { path: 'projects', loadComponent: () => import('../features/projects/projects-list.page').then((m) => m.ProjectsListPage) },
       { path: 'projects/:id', loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage) },
-      { path: '', redirectTo: HOME_URL, pathMatch: 'full' },
+      { path: '', pathMatch: 'full', redirectTo: toHome },
     ],
   },
-  { path: '', redirectTo: HOME_URL, pathMatch: 'full' },
+  { path: '', pathMatch: 'full', redirectTo: toHome },
 ];

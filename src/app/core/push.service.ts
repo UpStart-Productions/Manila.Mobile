@@ -130,6 +130,9 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   if (taskId) return ['/tabs/tasks', taskId];
   const invoiceId = d['invoiceId'] || (type === 'invoice' ? id : undefined) || /^invoices\/([^/?]+)/.exec(route)?.[1];
   if (invoiceId) return ['/tabs/invoices', invoiceId];
+  // Visit notifications also carry the clientId: check visits before accounts so they open the visit.
+  const visitId = d['visitId'] || (type === 'visit' ? id : undefined) || /^visits\/([^/?]+)/.exec(route)?.[1];
+  if (visitId) return ['/tabs/visits', visitId];
   const clientId = d['clientId'] || (type === 'client' ? id : undefined) || /^(?:clients|accounts)\/([^/?]+)/.exec(route)?.[1];
   if (clientId) return ['/tabs/accounts', clientId];
   const projectId =
@@ -140,7 +143,7 @@ export function pushTarget(d: Record<string, string>): string[] | null {
 
 /**
  * Where tapping an in-app notification goes: the record's screen in the app when there is one
- * (task, invoice, account, project), else its page in Manila on the web (form results and the like),
+ * (task, invoice, visit, account, project), else its page in Manila on the web (form results and the like),
  * else nowhere. Uses the notification's meta (entityType, entityId, route), same as the web bell.
  */
 export function notificationTarget(meta: Record<string, unknown> | null): { app: string[] } | { web: string } | null {

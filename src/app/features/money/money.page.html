@@ -28,7 +28,7 @@
       <div class="manila-state">
         <div class="manila-state-icon"><i-lucide name="file-text" [size]="26"></i-lucide></div>
         <h2>No invoices yet</h2>
-        <p>Invoices you create in Manila on the web show up here.</p>
+        <p>Tap + to make one from your unbilled time.</p>
       </div>
     } @else {
       @for (group of [
@@ -79,6 +79,10 @@
 
 @if (loaded() && view() === 'expenses') {
   <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New expense" (click)="newExpense()">
+    <i-lucide name="plus" [size]="26"></i-lucide>
+  </button>
+} @else if (loaded() && view() === 'invoices') {
+  <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New invoice" (click)="newInvoice()">
     <i-lucide name="plus" [size]="26"></i-lucide>
   </button>
 }

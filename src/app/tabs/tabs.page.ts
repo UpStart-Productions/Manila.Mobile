@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -17,6 +18,8 @@ import { Keyboard } from '@capacitor/keyboard';
 import { OverlaysService } from '../core/overlays.service';
 import { TimerService } from '../core/timer.service';
 import { openTabRoot } from '../core/nav';
+import { AuthService } from '../core/auth.service';
+import { shellFor, type Shell } from '../core/shell';
 
 interface TabDef {
   id: string;
@@ -37,14 +40,32 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('tabBarTrack', { read: ElementRef }) private tabBarTrackRef?: ElementRef<HTMLElement>;
 
-  readonly tabs: TabDef[] = [
-    { id: 'home', label: 'Home', icon: 'house' },
-    { id: 'accounts', label: 'Accounts', icon: 'building-2' },
-    { id: 'tasks', label: 'Tasks', icon: 'list-checks' },
-    { id: 'time', label: 'Time', icon: 'timer' },
-    { id: 'money', label: 'Money', icon: 'wallet' },
-    { id: 'more', label: 'More', icon: 'menu' },
-  ];
+  private readonly auth = inject(AuthService);
+
+  /** Each shell's tabs (core/shell.ts). Crew get only what they need for their visits. */
+  private static readonly TABS: Record<Shell, TabDef[]> = {
+    full: [
+      { id: 'home', label: 'Home', icon: 'house' },
+      { id: 'accounts', label: 'Accounts', icon: 'building-2' },
+      { id: 'tasks', label: 'Tasks', icon: 'list-checks' },
+      { id: 'time', label: 'Time', icon: 'timer' },
+      { id: 'money', label: 'Money', icon: 'wallet' },
+      { id: 'more', label: 'More', icon: 'menu' },
+    ],
+    crew: [
+      { id: 'visits', label: 'Visits', icon: 'calendar-check' },
+      { id: 'time', label: 'Time', icon: 'timer' },
+      { id: 'invoices', label: 'Invoices', icon: 'receipt' },
+      { id: 'me', label: 'Me', icon: 'user-round' },
+    ],
+  };
+
+  readonly tabsList = computed(() => TabsPage.TABS[shellFor(this.auth.currentUser())]);
+
+  /** The current shell's tabs. */
+  get tabs(): TabDef[] {
+    return this.tabsList();
+  }
 
   readonly highlightTransform = signal('translate(0px, 0px)');
   readonly highlightVisible = signal(false);

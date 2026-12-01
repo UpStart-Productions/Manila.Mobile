@@ -5,7 +5,7 @@ import { IonContent, IonInput, IonInputPasswordToggle, IonButton, IonSpinner } f
 import { Capacitor } from '@capacitor/core';
 import { AuthService } from '../../core/auth.service';
 import { SignInCancelledError } from '../../core/google-sign-in';
-import { HOME_URL } from '../../core/auth.guard';
+import { homeUrlFor } from '../../core/shell';
 
 type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm';
 
@@ -55,7 +55,7 @@ export class LoginPage {
         this.mode.set('newPassword');
         return;
       }
-      await this.router.navigateByUrl(HOME_URL, { replaceUrl: true });
+      await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
     });
   }
 
@@ -64,7 +64,7 @@ export class LoginPage {
     this.error.set(null);
     try {
       await this.authService.signInWithGoogle();
-      await this.router.navigateByUrl(HOME_URL, { replaceUrl: true });
+      await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
     } catch (err) {
       if (!(err instanceof SignInCancelledError)) this.error.set(this.friendlyError(err));
     } finally {
@@ -79,7 +79,7 @@ export class LoginPage {
     }
     await this.run(async () => {
       await this.authService.confirmSignInWithNewPassword(this.newPassword);
-      await this.router.navigateByUrl(HOME_URL, { replaceUrl: true });
+      await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
     });
   }
 
