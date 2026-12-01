@@ -226,7 +226,7 @@ export class VisitsPage {
     try {
       this.visits.set(await firstValueFrom(this.visitsService.list(from, to)));
       const next = this.next();
-      this.nextDetail.set(next ? await firstValueFrom(this.visitsService.get(next.id)).catch(() => null) : null);
+      this.nextDetail.set(next ? await this.visitsService.getWithOccupancy(next.id).catch(() => null) : null);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'your visits'));
     } finally {

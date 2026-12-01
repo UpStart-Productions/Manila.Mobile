@@ -2468,3 +2468,29 @@ html.keyboard-open {
     color: var(--manila-coral-dark);
   }
 }
+
+/* One comment or message in a thread (task comments, property messages): avatar, then name, time and text. */
+.manila-comment {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  .manila-comment__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+
+    img {
+      width: 6rem;
+      height: 6rem;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+    }
+  }
+}
+
+/* A photo used as a row's lead (property guide entries). */
+img.manila-tile {
+  object-fit: cover;
+}

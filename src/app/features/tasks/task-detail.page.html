@@ -101,7 +101,7 @@
     <div class="manila-section-head">Comments @if (comments().length) { <span class="count-badge">{{ comments().length }}</span> }</div>
     <div class="manila-page-pad">
       @for (c of comments(); track c.id) {
-        <div class="comment">
+        <div class="manila-comment">
           <span class="manila-avatar manila-avatar--sm">
             @if (c.author?.avatarUrl) { <img [src]="resolveAssetUrl(c.author!.avatarUrl)" alt="" /> } @else { {{ initials(c.author?.name || c.authorLabel) }} }
           </span>

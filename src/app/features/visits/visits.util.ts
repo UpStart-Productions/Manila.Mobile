@@ -58,3 +58,4 @@ export function hoursLabel(min: number): string {
 export function plannedMinutes(v: Pick<Visit, 'startAt' | 'endAt'>): number {
   return Math.max(0, Math.round((new Date(v.endAt).getTime() - new Date(v.startAt).getTime()) / 60000));
 }
+

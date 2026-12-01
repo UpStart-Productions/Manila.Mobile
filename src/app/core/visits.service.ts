@@ -1,12 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { FormFileRef, Visit, VisitDetail } from './models';
+import { StaysService, propertyOccupiedToday, todayDateKey } from './stays.service';
 
 /** Visits (Schedule) and their checklists. Crew see their own visits plus open ones at their properties. */
 @Injectable({ providedIn: 'root' })
 export class VisitsService {
   private readonly api = inject(ApiService);
+  private readonly stays = inject(StaysService);
 
   list(from: Date, to: Date): Observable<Visit[]> {
     return this.api.get<Visit[]>('/visits', { from: from.toISOString(), to: to.toISOString() });
@@ -16,9 +18,30 @@ export class VisitsService {
     return this.api.get<VisitDetail>(`/visits/${id}`);
   }
 
+  /** Visit detail with property.occupied set from GET /stays (matches Properties on the web). */
+  async getWithOccupancy(id: string): Promise<VisitDetail> {
+    const detail = await firstValueFrom(this.get(id));
+    return this.enrichOccupied(detail);
+  }
+
+  async enrichOccupied(detail: VisitDetail): Promise<VisitDetail> {
+    if (!detail.property) return detail;
+    const today = todayDateKey(detail.timezone);
+    try {
+      const rows = await firstValueFrom(this.stays.listForDay(detail.clientId, today));
+      return { ...detail, property: { ...detail.property, occupied: propertyOccupiedToday(rows, today) } };
+    } catch {
+      return detail;
+    }
+  }
+
   /** Take an open visit: it becomes yours. */
   claim(id: string): Observable<VisitDetail> {
     return this.api.post<VisitDetail>(`/visits/${id}/claim`);
+  }
+
+  async claimWithOccupancy(id: string): Promise<VisitDetail> {
+    return this.enrichOccupied(await firstValueFrom(this.claim(id)));
   }
 
   /** Mark done. No clock: flat-fee visits take their planned hours; hourly ones the hours given. */

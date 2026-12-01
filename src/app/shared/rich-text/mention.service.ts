@@ -28,6 +28,8 @@ export interface MentionItem {
 export interface MentionScope {
   projectId?: string | null;
   clientId?: string | null;
+  /** property: a rental property's message thread (the admins and the crew who work there). */
+  context?: 'property' | null;
 }
 
 /** Saved on the mention span, exactly as the web app's quill-mention config, so the server can notify @people. */
@@ -58,7 +60,14 @@ export class MentionService {
         void this.search(term, scope).then((items) => renderList(items, term));
       },
       renderItem: (item: MentionItem, term: string) => renderRow(item, term),
-      onOpen: () => placeAbove(anchor()),
+      // quill-mention binds these to the mention module, so `this` is the module (the list, the editor).
+      onOpen: function (this: MentionModule) {
+        placeAbove(anchor());
+        wireMentionList(this);
+      },
+      onClose: function (this: MentionModule) {
+        unwireMentionList(this);
+      },
     };
   }
 
@@ -69,6 +78,7 @@ export class MentionService {
           q: term.trim() || undefined,
           projectId: scope.projectId ?? undefined,
           clientId: scope.clientId ?? undefined,
+          context: scope.context ?? undefined,
           limit: 20,
         }),
       );
@@ -174,4 +184,59 @@ export function placeAbove(anchor: HTMLElement | null): void {
   const top = anchor ? anchor.getBoundingClientRect().top : viewportBottom;
   root.style.setProperty('--rte-mention-bottom', `${Math.max(0, window.innerHeight - top + 8)}px`);
   root.style.setProperty('--rte-mention-max', `${Math.max(140, top - 110)}px`);
+}
+
+/** The parts of quill-mention's module the list fixes below use. */
+interface MentionModule {
+  mentionContainer: HTMLElement;
+  quill: { root: HTMLElement };
+  itemIndex: number;
+  selectItem(): void;
+  hideMentionList(): void;
+  __manilaOutside?: (e: Event) => void;
+  __manilaTapWired?: boolean;
+}
+
+/**
+ * Touch fixes for the @ list on phones:
+ *  - picking a person: quill-mention selects on mouseup, which a phone tap doesn't reliably send, so a tap on a row
+ *    left the name out of the comment. Select on touchend too.
+ *  - a tap anywhere outside the list (and outside the editor) closes it.
+ */
+function wireMentionList(m: MentionModule): void {
+  if (!m.__manilaTapWired) {
+    m.__manilaTapWired = true;
+    // A drag to scroll the list isn't a pick.
+    let startY = 0;
+    let moved = false;
+    m.mentionContainer.addEventListener('touchstart', (e) => {
+      startY = e.touches[0]?.clientY ?? 0;
+      moved = false;
+    }, { passive: true });
+    m.mentionContainer.addEventListener('touchmove', (e) => {
+      if (Math.abs((e.touches[0]?.clientY ?? 0) - startY) > 8) moved = true;
+    }, { passive: true });
+    m.mentionContainer.addEventListener('touchend', (e) => {
+      if (moved) return;
+      const row = (e.target as HTMLElement | null)?.closest('li[data-index]') as HTMLElement | null;
+      if (!row || row.dataset['disabled'] === 'true') return;
+      e.preventDefault();
+      e.stopPropagation();
+      m.itemIndex = Number(row.dataset['index']);
+      m.selectItem();
+    });
+  }
+  if (!m.__manilaOutside) {
+    m.__manilaOutside = (e: Event) => {
+      const target = e.target as Node | null;
+      if (!target || m.mentionContainer.contains(target) || m.quill.root.contains(target)) return;
+      m.hideMentionList();
+    };
+    document.addEventListener('pointerdown', m.__manilaOutside, true);
+  }
+}
+
+function unwireMentionList(m: MentionModule): void {
+  if (m.__manilaOutside) document.removeEventListener('pointerdown', m.__manilaOutside, true);
+  m.__manilaOutside = undefined;
 }

@@ -130,6 +130,8 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   if (taskId) return ['/tabs/tasks', taskId];
   const invoiceId = d['invoiceId'] || (type === 'invoice' ? id : undefined) || /^invoices\/([^/?]+)/.exec(route)?.[1];
   if (invoiceId) return ['/tabs/invoices', invoiceId];
+  // A rental property's message: the property's whole thread.
+  if (type === 'property_message' && d['propertyId']) return ['/tabs/visits/properties', d['propertyId'], 'messages'];
   // Visit notifications also carry the clientId: check visits before accounts so they open the visit.
   const visitId = d['visitId'] || (type === 'visit' ? id : undefined) || /^visits\/([^/?]+)/.exec(route)?.[1];
   if (visitId) return ['/tabs/visits', visitId];

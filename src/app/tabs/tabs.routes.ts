@@ -24,6 +24,7 @@ export const routes: Routes = [
       { path: 'more', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
       { path: 'me', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
       { path: 'visits', loadComponent: () => import('../features/visits/visits.page').then((m) => m.VisitsPage) },
+      { path: 'visits/properties/:clientId/messages', loadComponent: () => import('../features/visits/property-messages.page').then((m) => m.PropertyMessagesPage) },
       { path: 'visits/:id', loadComponent: () => import('../features/visits/visit-detail.page').then((m) => m.VisitDetailPage) },
       { path: 'visits/:id/forms/:formId', loadComponent: () => import('../features/visits/visit-form.page').then((m) => m.VisitFormPage) },
       { path: 'tools/:key', loadComponent: () => import('../features/more/web-tool.page').then((m) => m.WebToolPage) },

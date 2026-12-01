@@ -405,7 +405,8 @@ export interface VisitProperty {
   propertyType: string | null;
   checkOutTime: string;
   nextCheckIn: { date: string; time: string; partySize: number | null } | null;
-  occupied: boolean;
+  /** When missing (older API), the app resolves via GET /stays. */
+  occupied?: boolean;
 }
 
 /** flat: paid once for the visit; its timesheet hours are the plan (plannedMin). */
@@ -424,6 +425,8 @@ export interface VisitDetail extends Visit {
   canClaim?: boolean;
   property?: VisitProperty | null;
   pay?: VisitPay | null;
+  /** The property's guide (no private entries for crew). */
+  guide?: PropertyGuideItem[];
 }
 
 // ── Invoice builder (GET /invoices/preview, POST /invoices) ──
@@ -459,4 +462,31 @@ export interface InvoiceLinePayload {
   sortOrder?: number;
   timeEntryIds?: string[];
   expenseIds?: string[];
+}
+
+// ── Property guide and messages (rental properties) ──
+
+/** Where something is or how something works at a rental property. */
+export interface PropertyGuideItem {
+  topic: string;
+  body: string | null;
+  photoUrl: string | null;
+  isPrivate: boolean;
+}
+
+/** One message in a property's shared thread between crew and the business. */
+export interface PropertyMessage {
+  id: string;
+  clientId: string;
+  visit: { id: string; label: string; startAt: string } | null;
+  author: { id: string; name: string; avatarUrl: string | null; isCrew: boolean } | null;
+  /** HTML (may hold @mentions). */
+  body: string;
+  photos: string[];
+  createdAt: string;
+  editedAt: string | null;
+  handledAt: string | null;
+  handledBy: string | null;
+  taskId: string | null;
+  canEdit: boolean;
 }

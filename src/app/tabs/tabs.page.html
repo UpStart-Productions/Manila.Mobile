@@ -10,16 +10,18 @@
       ></span>
 
       <ion-tab-bar class="custom-tab-bar-inner">
-        @for (tab of tabs; track tab.id) {
-          <ion-tab-button [tab]="tab.id" [attr.aria-label]="tab.label" (click)="selectTab(tab.id, $event)">
-            <span class="tab-bar-tab-content">
-              @if (tab.id === 'time' && timer.isRunning()) {
-                <span class="manila-dot manila-dot--live tab-bar-live-dot" aria-hidden="true"></span>
-              }
-              <i-lucide [name]="tab.icon" [size]="24" [strokeWidth]="2" class="tab-bar-lucide-icon"></i-lucide>
-            </span>
-          </ion-tab-button>
-        }
+        <div class="tab-bar-tabs">
+          @for (tab of tabs; track tab.id) {
+            <ion-tab-button [tab]="tab.id" [attr.aria-label]="tab.label" (click)="selectTab(tab.id, $event)">
+              <span class="tab-bar-tab-content">
+                @if (tab.id === 'time' && timer.isRunning()) {
+                  <span class="manila-dot manila-dot--live tab-bar-live-dot" aria-hidden="true"></span>
+                }
+                <i-lucide [name]="tab.icon" [size]="24" [strokeWidth]="2" class="tab-bar-lucide-icon"></i-lucide>
+              </span>
+            </ion-tab-button>
+          }
+        </div>
 
         <button type="button" class="tab-bar-mani-fab" aria-label="Ask Mani" (click)="openMani()">
           <img src="assets/brand/mani.svg" alt="" class="tab-bar-mani-art" />

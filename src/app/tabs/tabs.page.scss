@@ -73,16 +73,25 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   contain: none;
   overflow: visible;
   min-height: var(--floating-tab-bar-pill-height);
-  gap: var(--tab-bar-icon-gap);
+  gap: 0;
   padding: 0 var(--tab-bar-disc-inset) 0 var(--tab-bar-disc-inset);
   border: none;
   --background: transparent;
   background: transparent;
   --border: 0;
+}
+
+/* Tabs share the width left of Mani (4 crew vs 6 full) so icons stay evenly spaced. */
+.tab-bar-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  min-width: 0;
 }
 
 .custom-tab-bar-inner ion-tab-button {
@@ -143,7 +152,8 @@
   flex: 0 0 auto;
   width: calc(var(--floating-tab-bar-pill-height) + 0.25rem);
   height: calc(var(--floating-tab-bar-pill-height) + 0.25rem);
-  margin: -0.125rem -0.125rem -0.125rem auto;
+  margin: -0.125rem -0.125rem -0.125rem 0;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;

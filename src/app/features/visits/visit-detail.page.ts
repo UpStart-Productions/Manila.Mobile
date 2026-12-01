@@ -78,6 +78,36 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
           <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
         }
 
+        @if (v.guide?.length) {
+          <div class="manila-section-head">Property guide</div>
+          <div class="manila-card">
+            @for (g of v.guide; track $index) {
+              <div class="manila-row">
+                @if (g.photoUrl) {
+                  <img class="manila-tile manila-tile--lg" [src]="resolveAssetUrl(g.photoUrl)" alt="" />
+                }
+                <span class="manila-row__text">
+                  <span class="manila-row__title">{{ g.topic }}</span>
+                  @if (g.body) { <span class="t-secondary t-pre">{{ g.body }}</span> }
+                </span>
+              </div>
+            }
+          </div>
+        }
+
+        @if (v.property) {
+          <div class="manila-card">
+            <a class="manila-row" [routerLink]="['/tabs/visits/properties', v.clientId, 'messages']" [queryParams]="{ visitId: v.id }">
+              <span class="manila-tile"><i-lucide name="message-square" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">Messages</span>
+                <span class="manila-row__sub">Something broken, missing or low? Tell the business.</span>
+              </span>
+              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+            </a>
+          </div>
+        }
+
         @if (v.forms.length) {
           <div class="manila-section-head">Checklist</div>
           <div class="manila-card">
@@ -180,7 +210,7 @@ export class VisitDetailPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.visit.set(await firstValueFrom(this.visitsService.claim(this.id)));
+      this.visit.set(await this.visitsService.claimWithOccupancy(this.id));
       await this.toast('This visit is yours.');
     } catch (err) {
       this.error.set(this.message(err));
@@ -249,7 +279,7 @@ export class VisitDetailPage {
 
   private async load(): Promise<void> {
     try {
-      this.visit.set(await firstValueFrom(this.visitsService.get(this.id)));
+      this.visit.set(await this.visitsService.getWithOccupancy(this.id));
       this.loadError.set(null);
     } catch (err) {
       this.loadError.set(apiErrorMessage(err, 'this visit'));
