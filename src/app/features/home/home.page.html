@@ -28,9 +28,13 @@
     } @else {
       <button type="button" class="quick t-caption" (click)="stopTimer()"><i-lucide name="square" [size]="20"></i-lucide>Stop timer</button>
     }
-    <button type="button" class="quick t-caption" (click)="newExpense()"><i-lucide name="receipt" [size]="20"></i-lucide>Expense</button>
     <button type="button" class="quick t-caption" (click)="addTask()"><i-lucide name="square-pen" [size]="20"></i-lucide>Task</button>
     <button type="button" class="quick t-caption" (click)="newInvoice()"><i-lucide name="file-text" [size]="20"></i-lucide>Invoice</button>
+    <button type="button" class="quick t-caption" (click)="newExpense()"><i-lucide name="receipt" [size]="20"></i-lucide>Expense</button>
+    @if (canAddPerson()) {
+      <button type="button" class="quick t-caption" (click)="addPerson()"><i-lucide name="users" [size]="20"></i-lucide>Person</button>
+    }
+    <button type="button" class="quick t-caption" (click)="addAccount()"><i-lucide name="building-2" [size]="20"></i-lucide>Account</button>
   </div>
 
   <!-- Quick info: swipe sideways for more. Only what your role can see. -->

@@ -35,6 +35,8 @@ import { NotificationsService } from '../../core/notifications.service';
 import { Browser } from '@capacitor/browser';
 import { WEB_APP_URL } from '../../core/record-links';
 import { notificationTarget } from '../../core/push.service';
+import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
+import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service';
 
 /**
  * Home: what needs you right now across Manila, not just tasks. Greeting with weather, quick adds,
@@ -74,6 +76,8 @@ export class HomePage implements ViewWillEnter {
   private readonly money = inject(MoneyService);
   private readonly timeEntries = inject(TimeEntriesService);
   private readonly notifications = inject(NotificationsService);
+  private readonly peopleSheets = inject(PeopleSheetService);
+  private readonly accountSheets = inject(AccountsSheetService);
 
   readonly tasks = signal<Task[]>([]);
   readonly busy = signal(new Set<string>());
@@ -95,6 +99,10 @@ export class HomePage implements ViewWillEnter {
 
   private can(area: string): boolean {
     return canUseArea(this.auth.currentUser(), area);
+  }
+
+  canAddPerson(): boolean {
+    return this.can('contacts');
   }
 
   /** My tasks due today (checked ones stay until the next refresh). */
@@ -229,6 +237,14 @@ export class HomePage implements ViewWillEnter {
 
   newExpense(): void {
     void this.router.navigate(['/tabs/expenses/new']);
+  }
+
+  async addPerson(): Promise<void> {
+    await this.peopleSheets.openForm();
+  }
+
+  async addAccount(): Promise<void> {
+    await this.accountSheets.openForm();
   }
 
   /** In-app invoicing is not built yet; opens Manila on the web. */
