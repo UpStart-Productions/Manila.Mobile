@@ -1,7 +1,9 @@
 import { Component, ViewChild, inject, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonFooter, IonLabel, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonSpinner, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonFooter, IonLabel, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonSpinner, ModalController, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
@@ -10,6 +12,7 @@ import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-ca
 import { PropertyMessage } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage, initials } from '../../shared/initials';
+import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
 
 /**
  * A rental property's shared message thread with the business (crew and admins). Opened from a visit it shows that
@@ -58,7 +61,9 @@ import { apiErrorMessage, initials } from '../../shared/initials';
                 @if (m.photos.length) {
                   <div class="manila-comment__photos">
                     @for (p of m.photos; track p) {
-                      <img [src]="resolveAssetUrl(p)" alt="Photo from the message" />
+                      <button type="button" class="manila-comment__photo" (click)="openPhoto(p)">
+                        <img [src]="resolveAssetUrl(p)" alt="Photo from the message" />
+                      </button>
                     }
                   </div>
                 }
@@ -75,12 +80,15 @@ import { apiErrorMessage, initials } from '../../shared/initials';
       }
     </ion-content>
     <ion-footer>
-      <div class="manila-page-pad">
-        <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading()" (click)="sendPhoto()">
-          @if (uploading()) { <ion-spinner name="crescent"></ion-spinner> } @else { <i-lucide name="camera" [size]="18"></i-lucide>Send a photo }
-        </button>
-      </div>
-      <app-comment-composer #composer [mentions]="{ clientId, context: 'property' }" [busy]="sending()" (send)="send($event)"></app-comment-composer>
+      <app-comment-composer
+        #composer
+        [mentions]="{ clientId, context: 'property' }"
+        [busy]="sending()"
+        [photo]="true"
+        [photoBusy]="uploading()"
+        (send)="send($event)"
+        (photoClick)="sendPhoto()"
+      ></app-comment-composer>
     </ion-footer>
   `,
 })
@@ -88,6 +96,7 @@ export class PropertyMessagesPage {
   private readonly service = inject(PropertyMessagesService);
   private readonly camera = inject(ReceiptCameraService);
   private readonly toasts = inject(ToastController);
+  private readonly modals = inject(ModalController);
   private readonly params = inject(ActivatedRoute).snapshot;
   @ViewChild('composer') private composer?: CommentComposerComponent;
 
@@ -127,6 +136,18 @@ export class PropertyMessagesPage {
     if (!html || this.sending()) return;
     // Keep the text in the box when it didn't send.
     if (await this.post({ body: html })) this.composer?.clear();
+  }
+
+  async openPhoto(path: string): Promise<void> {
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (Capacitor.isNativePlatform()) {
+      await Keyboard.hide();
+    }
+    const modal = await this.modals.create({
+      component: ImageViewerSheet,
+      componentProps: { src: resolveAssetUrl(path), alt: 'Photo from the message' },
+    });
+    await modal.present();
   }
 
   async sendPhoto(): Promise<void> {

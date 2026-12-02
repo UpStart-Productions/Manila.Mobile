@@ -2,11 +2,22 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
-import { AlertController, IonButton, IonContent, IonRefresher, IonRefresherContent, IonSpinner, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonButton,
+  IonContent,
+  IonRefresher,
+  IonRefresherContent,
+  IonSpinner,
+  ModalController,
+  RefresherCustomEvent,
+  ToastController,
+} from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { VisitsService } from '../../core/visits.service';
-import { VisitDetail, VisitLogForm, money } from '../../core/models';
+import { PropertyGuideItem, VisitDetail, VisitLogForm, money } from '../../core/models';
+import { PropertyGuideEntrySheet } from './property-guide-entry.sheet';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
 import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util';
@@ -39,27 +50,28 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
         }
 
         <div class="manila-hero">
-          <h1>{{ v.clientName }}</h1>
-          <p class="t-body t-muted">{{ v.visitType.name }} · {{ visitDayLabel(v.startAt, v.timezone) }}, {{ visitWhen(v) }}</p>
-          <div class="manila-chip-row">
-            @if (v.status === 'COMPLETED') {
-              <span class="manila-chip manila-chip--muted"><i-lucide name="check" [size]="14"></i-lucide>Done</span>
-            } @else if (v.status === 'CANCELLED') {
-              <span class="manila-chip manila-chip--muted">Cancelled</span>
-            } @else if (!v.teamMember) {
-              <span class="manila-chip">Open</span>
-            }
+          <div class="manila-hero-head">
+            <h1>{{ v.clientName }}</h1>
             @if (v.property?.address; as address) {
               <a class="manila-chip manila-chip--outline" [href]="mapsUrl(address)"><i-lucide name="map-pin" [size]="14"></i-lucide>Directions</a>
             }
           </div>
-          @if (v.property?.address; as address) {
-            <p class="t-secondary t-muted">{{ address }}</p>
+          @if (v.status === 'COMPLETED' || v.status === 'CANCELLED' || !v.teamMember) {
+            <div class="manila-chip-row">
+              @if (v.status === 'COMPLETED') {
+                <span class="manila-chip manila-chip--muted"><i-lucide name="check" [size]="14"></i-lucide>Done</span>
+              } @else if (v.status === 'CANCELLED') {
+                <span class="manila-chip manila-chip--muted">Cancelled</span>
+              } @else if (!v.teamMember) {
+                <span class="manila-chip">Open</span>
+              }
+            </div>
           }
         </div>
 
-        @if (v.property || v.pay) {
-          <div class="manila-card manila-card--pad manila-facts">
+        <div class="manila-card manila-card--pad manila-facts-panel">
+          <p class="manila-facts-panel__visit">{{ visitFactLabel(v) }}</p>
+          <div class="manila-facts manila-facts--inline">
             @if (v.property; as p) {
               <div>Check-out<span class="manila-facts__value">{{ clockLabel(p.checkOutTime) }}</span></div>
               <div>Next check-in<span class="manila-facts__value">{{ p.nextCheckIn ? nextCheckInLabel(p.nextCheckIn.date, p.nextCheckIn.time) : 'None booked' }}</span></div>
@@ -71,26 +83,19 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
               <div>Pay<span class="manila-facts__value">{{ pay }}</span></div>
             }
           </div>
-        }
+        </div>
 
-        @if (v.notes) {
-          <div class="manila-section-head">Notes</div>
-          <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
-        }
-
-        @if (v.guide?.length) {
-          <div class="manila-section-head">Property guide</div>
+        @if (v.forms.length) {
           <div class="manila-card">
-            @for (g of v.guide; track $index) {
-              <div class="manila-row">
-                @if (g.photoUrl) {
-                  <img class="manila-tile manila-tile--lg" [src]="resolveAssetUrl(g.photoUrl)" alt="" />
-                }
+            @for (f of v.forms; track f.formId) {
+              <a class="manila-row" [routerLink]="['/tabs/visits', v.id, 'forms', f.formId]">
+                <span class="manila-tile" [class.manila-tile--muted]="!f.submittedAt"><i-lucide [name]="f.submittedAt ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
                 <span class="manila-row__text">
-                  <span class="manila-row__title">{{ g.topic }}</span>
-                  @if (g.body) { <span class="t-secondary t-pre">{{ g.body }}</span> }
+                  <span class="manila-row__title">{{ f.formName }}</span>
+                  <span class="manila-row__sub">{{ formStatus(f) }}</span>
                 </span>
-              </div>
+                <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+              </a>
             }
           </div>
         }
@@ -108,20 +113,39 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
           </div>
         }
 
-        @if (v.forms.length) {
-          <div class="manila-section-head">Checklist</div>
-          <div class="manila-card">
-            @for (f of v.forms; track f.formId) {
-              <a class="manila-row" [routerLink]="['/tabs/visits', v.id, 'forms', f.formId]">
-                <span class="manila-tile" [class.manila-tile--muted]="!f.submittedAt"><i-lucide [name]="f.submittedAt ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
-                <span class="manila-row__text">
-                  <span class="manila-row__title">{{ f.formName }}</span>
-                  <span class="manila-row__sub">{{ formStatus(f) }}</span>
-                </span>
-                <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
-              </a>
-            }
-          </div>
+        @if (v.guide; as guide) {
+          @if (guide.length) {
+            <div class="manila-card">
+              <div class="manila-group-head">
+                <button
+                  type="button"
+                  class="manila-group-head__toggle"
+                  [class.is-collapsed]="!guideOpen()"
+                  (click)="guideOpen.set(!guideOpen())"
+                  [attr.aria-expanded]="guideOpen()"
+                >
+                  <i-lucide name="chevron-down" [size]="20"></i-lucide>
+                  <span class="t-ellipsis">Property guide</span>
+                </button>
+                <span class="count-badge">{{ guide.length }}</span>
+              </div>
+              @if (guideOpen()) {
+                @for (g of guide; track $index) {
+                  <button type="button" class="manila-row" (click)="openGuideEntry(g)">
+                    <span class="manila-row__text">
+                      <span class="manila-row__title">{{ g.topic }}</span>
+                    </span>
+                    <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+                  </button>
+                }
+              }
+            </div>
+          }
+        }
+
+        @if (v.notes) {
+          <div class="manila-section-head">Notes</div>
+          <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
         }
 
         @if (error()) {
@@ -153,7 +177,11 @@ export class VisitDetailPage {
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly router = inject(Router);
+  private readonly modals = inject(ModalController);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  /** Property guide list: collapsed until expanded. */
+  readonly guideOpen = signal(false);
 
   readonly resolveAssetUrl = resolveAssetUrl;
   readonly clockLabel = clockLabel;
@@ -198,6 +226,18 @@ export class VisitDetailPage {
     const visitDay = v ? new Intl.DateTimeFormat('en-CA', { timeZone: v.timezone }).format(new Date(v.startAt)) : '';
     const day = date === visitDay ? 'same day' : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     return `${clockLabel(time)} ${day}`;
+  }
+
+  /** "Turnover clean · Fri, Dec 4" (and the time window when it is not all-day). */
+  visitFactLabel(v: VisitDetail): string {
+    const day = visitDayLabel(v.startAt, v.timezone);
+    if (v.allDay) return `${v.visitType.name} · ${day}`;
+    return `${v.visitType.name} · ${day}, ${visitWhen(v)}`;
+  }
+
+  async openGuideEntry(entry: PropertyGuideItem): Promise<void> {
+    const modal = await this.modals.create({ component: PropertyGuideEntrySheet, componentProps: { entry } });
+    await modal.present();
   }
 
   /** Apple Maps on iPhone, Google Maps elsewhere. */

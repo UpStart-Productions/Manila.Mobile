@@ -1,5 +1,6 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IonSpinner } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { RichTextEditorComponent } from './rich-text-editor.component';
 import { MentionScope } from './mention.service';
@@ -10,7 +11,7 @@ import { MentionScope } from './mention.service';
  */
 @Component({
   selector: 'app-comment-composer',
-  imports: [FormsModule, LucideAngularModule, RichTextEditorComponent],
+  imports: [FormsModule, IonSpinner, LucideAngularModule, RichTextEditorComponent],
   template: `
     <div class="card" #card (click)="focusEditor($event)">
       <app-rich-text-editor
@@ -46,6 +47,22 @@ import { MentionScope } from './mention.service';
         <button type="button" class="manila-icon-btn" [class.is-on]="showFormats()" aria-label="Formatting" (mousedown)="$event.preventDefault()" (click)="showFormats.set(!showFormats())">
           <i-lucide name="type" [size]="22"></i-lucide>
         </button>
+        @if (photo) {
+          <button
+            type="button"
+            class="manila-icon-btn"
+            [disabled]="busy || photoBusy"
+            aria-label="Send a photo"
+            (mousedown)="$event.preventDefault()"
+            (click)="photoClick.emit()"
+          >
+            @if (photoBusy) {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              <i-lucide name="camera" [size]="22"></i-lucide>
+            }
+          </button>
+        }
         <span class="spacer"></span>
         <button type="button" class="manila-icon-btn manila-icon-btn--primary" [disabled]="empty() || busy" aria-label="Post comment" (mousedown)="$event.preventDefault()" (click)="submit()">
           <i-lucide name="arrow-up" [size]="22"></i-lucide>
@@ -121,8 +138,13 @@ export class CommentComposerComponent {
   @Input() mentions: MentionScope = {};
   /** True while the parent is saving; the send button waits. */
   @Input() busy = false;
+  /** Show a camera control (property messages). */
+  @Input() photo = false;
+  /** True while a photo is uploading. */
+  @Input() photoBusy = false;
   /** HTML of the comment (same format as the web editor). */
   @Output() readonly send = new EventEmitter<string>();
+  @Output() readonly photoClick = new EventEmitter<void>();
   @ViewChild('editor') editor!: RichTextEditorComponent;
   @ViewChild('card', { read: ElementRef }) card?: ElementRef<HTMLElement>;
 
