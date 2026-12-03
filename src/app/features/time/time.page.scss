@@ -3,7 +3,6 @@
 
 .day-body {
   min-height: 50vh;
-  padding-bottom: calc(var(--size-control) + var(--space-8));
 }
 
 .week-head {
@@ -49,11 +48,4 @@
     background: var(--manila-coral);
     color: var(--manila-on-dark);
   }
-}
-
-/* "New time entry" across the bottom, just above the tab bar. */
-.new-entry {
-  left: var(--space-4);
-  right: var(--space-4);
-  bottom: var(--space-3);
 }

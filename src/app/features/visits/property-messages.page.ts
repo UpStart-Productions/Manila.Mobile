@@ -1,59 +1,62 @@
-import { Component, ViewChild, inject, signal } from '@angular/core';
+import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonFooter, IonLabel, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonSpinner, ModalController, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSpinner, ModalController, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
+import { MenuItem } from '../../shared/sheets/menu-sheet.component';
 import { PropertyMessagesService } from '../../core/property-messages.service';
 import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
-import { PropertyMessage } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
+import { PropertyTopicDetail } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
-import { apiErrorMessage, initials } from '../../shared/initials';
+import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
 
 /**
- * A rental property's shared message thread with the business (crew and admins). Opened from a visit it shows that
- * visit's messages and tags new ones with it; "All" shows the whole property thread. Photos use the receipt camera.
+ * One topic in a property's messages: its messages and a reply box. Type @ in a reply to bring someone in. Urgent topics
+ * show a banner with Mark resolved; ••• marks a topic urgent or not. Photos use the receipt camera.
  */
 @Component({
-  selector: 'app-property-messages',
-  imports: [LucideAngularModule, DetailHeaderComponent, CommentComposerComponent, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonSpinner],
+  selector: 'app-property-topic',
+  imports: [LucideAngularModule, DetailHeaderComponent, CommentComposerComponent, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSpinner, IonButton],
   template: `
-    <app-detail-header [backHref]="backHref" title="Messages"></app-detail-header>
+    <app-detail-header [backHref]="backHref" [title]="topic()?.title ?? 'Topic'" [menu]="menu()"></app-detail-header>
     <ion-content class="manila-list-content">
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
-
-      @if (visitId) {
-        <div class="manila-segment">
-          <ion-segment [value]="scope()" (ionChange)="setScope($any($event).detail.value)">
-            <ion-segment-button value="visit"><ion-label>This visit</ion-label></ion-segment-button>
-            <ion-segment-button value="all"><ion-label>All messages</ion-label></ion-segment-button>
-          </ion-segment>
-        </div>
-      }
 
       @if (loading()) {
         <div class="manila-state"><ion-spinner name="crescent"></ion-spinner></div>
       } @else if (error()) {
         <div class="manila-state">
           <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
-          <h2>Messages did not load</h2>
+          <h2>The topic did not load</h2>
           <p>{{ error() }}</p>
         </div>
-      } @else {
+      } @else if (topic(); as t) {
+        @if (t.urgent) {
+          <div class="manila-topic-banner" [class.is-resolved]="!!t.resolvedAt">
+            <i-lucide [name]="t.resolvedAt ? 'check' : 'flag'" [size]="18"></i-lucide>
+            <span>{{ t.resolvedAt ? 'Resolved' + (t.resolvedBy ? ' by ' + t.resolvedBy : '') : 'Urgent' }}</span>
+            <ion-button size="small" [fill]="t.resolvedAt ? 'clear' : 'solid'" [color]="t.resolvedAt ? 'medium' : 'danger'" [disabled]="busy()" (click)="setResolved(!t.resolvedAt)">
+              {{ t.resolvedAt ? 'Reopen' : 'Mark resolved' }}
+            </ion-button>
+          </div>
+        }
         <div class="manila-page-pad">
-          @for (m of messages(); track m.id) {
+          <p class="t-caption t-faint">{{ people() }}@if (t.visit) { · {{ t.visit.label }} }</p>
+          @for (m of t.messages; track m.id) {
             <div class="manila-comment">
-              <span class="manila-avatar manila-avatar--sm">
+              <span class="manila-avatar manila-avatar--sm" [class]="m.author?.avatarUrl ? '' : color(m.author?.id)">
                 @if (m.author?.avatarUrl) { <img [src]="resolveAssetUrl(m.author!.avatarUrl)" alt="" /> } @else { {{ initials(m.author?.name) }} }
               </span>
               <div class="manila-row__text">
                 <div>
                   <span class="t-body-strong">{{ m.author?.name || 'Someone' }}</span>
-                  <span class="t-caption t-faint"> {{ when(m.createdAt) }}@if (scope() === 'all' && m.visit) { · {{ m.visit.label }} }@if (m.handledAt) { · Handled }</span>
+                  <span class="t-caption t-faint"> {{ when(m.createdAt) }}</span>
                 </div>
                 @if (m.body) {
                   <div class="t-body t-rich" [innerHTML]="m.body"></div>
@@ -68,12 +71,6 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
                   </div>
                 }
               </div>
-            </div>
-          } @empty {
-            <div class="manila-state">
-              <div class="manila-state-icon"><i-lucide name="message-square" [size]="26"></i-lucide></div>
-              <h2>No messages yet</h2>
-              <p>Something broken, missing or running low? Tell the business here.</p>
             </div>
           }
         </div>
@@ -92,34 +89,48 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
     </ion-footer>
   `,
 })
-export class PropertyMessagesPage {
+export class PropertyTopicPage {
   private readonly service = inject(PropertyMessagesService);
   private readonly camera = inject(ReceiptCameraService);
+  private readonly auth = inject(AuthService);
   private readonly toasts = inject(ToastController);
   private readonly modals = inject(ModalController);
   private readonly params = inject(ActivatedRoute).snapshot;
   @ViewChild('composer') private composer?: CommentComposerComponent;
 
   readonly clientId = this.params.paramMap.get('clientId') ?? '';
-  /** Opened from a visit: its messages, and new ones are tagged with it. */
-  readonly visitId = this.params.queryParamMap.get('visitId');
-  readonly backHref = this.visitId ? `/tabs/visits/${this.visitId}` : '/tabs/visits';
+  readonly topicId = this.params.paramMap.get('topicId') ?? '';
+  private readonly visitId = this.params.queryParamMap.get('visitId');
+  readonly backHref = `/tabs/visits/properties/${this.clientId}/messages${this.visitId ? `?visitId=${this.visitId}` : ''}`;
   readonly resolveAssetUrl = resolveAssetUrl;
   readonly initials = initials;
+  readonly color = personColor;
 
-  readonly scope = signal<'visit' | 'all'>(this.visitId ? 'visit' : 'all');
-  readonly messages = signal<PropertyMessage[]>([]);
+  readonly topic = signal<PropertyTopicDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly sending = signal(false);
   readonly uploading = signal(false);
+  readonly busy = signal(false);
+
+  /** Who else is in the topic. */
+  readonly people = computed(() => {
+    const me = this.auth.currentUser()?.id;
+    const others = (this.topic()?.participants ?? []).filter((p) => p.id !== me).map((p) => p.name);
+    return others.length ? `With ${others.join(', ')}` : 'Just you';
+  });
+
+  readonly menu = computed<MenuItem[]>(() => {
+    const t = this.topic();
+    if (!t) return [];
+    return [
+      t.urgent
+        ? { label: 'Not urgent', icon: 'flag-off', handler: () => this.update({ urgent: false }) }
+        : { label: 'Mark urgent', icon: 'flag', handler: () => this.update({ urgent: true }) },
+    ];
+  });
 
   constructor() {
-    void this.load();
-  }
-
-  setScope(scope: 'visit' | 'all'): void {
-    this.scope.set(scope);
     void this.load();
   }
 
@@ -130,6 +141,10 @@ export class PropertyMessagesPage {
 
   when(iso: string): string {
     return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  setResolved(resolved: boolean): Promise<void> {
+    return this.update({ resolved });
   }
 
   async send(html: string): Promise<void> {
@@ -164,11 +179,23 @@ export class PropertyMessagesPage {
     }
   }
 
+  private async update(body: { urgent?: boolean; resolved?: boolean }): Promise<void> {
+    this.busy.set(true);
+    try {
+      this.topic.set(await firstValueFrom(this.service.update(this.clientId, this.topicId, body)));
+    } catch (err) {
+      await this.toast(serverMessage(err) ?? 'That did not work. Try again.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async post(body: { body: string; photos?: string[] }): Promise<boolean> {
     this.sending.set(true);
     try {
-      const m = await firstValueFrom(this.service.post(this.clientId, { ...body, visitId: this.visitId }));
-      this.messages.update((list) => [...list, m]);
+      await firstValueFrom(this.service.reply(this.clientId, this.topicId, body));
+      // Reload: a reply can bring new people in.
+      await this.load(false);
       return true;
     } catch (err) {
       await this.toast(serverMessage(err) ?? 'Your message did not send. Try again.');
@@ -181,11 +208,10 @@ export class PropertyMessagesPage {
   private async load(spinner = true): Promise<void> {
     if (spinner) this.loading.set(true);
     try {
-      this.messages.set(await firstValueFrom(this.service.list(this.clientId, this.scope() === 'visit' ? this.visitId : null)));
+      this.topic.set(await firstValueFrom(this.service.topic(this.clientId, this.topicId)));
       this.error.set(null);
     } catch (err) {
-      // A server without messages yet (404) isn't the person's problem to fix: say so plainly.
-      this.error.set((err as { status?: number })?.status === 404 ? 'Messages aren’t available yet. Try again later.' : apiErrorMessage(err, 'the messages'));
+      this.error.set((err as { status?: number })?.status === 404 ? 'This topic was deleted, or you’re not in it.' : apiErrorMessage(err, 'the topic'));
     } finally {
       this.loading.set(false);
     }

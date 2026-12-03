@@ -14,6 +14,8 @@ import { MentionScope } from './mention.service';
   imports: [FormsModule, IonSpinner, LucideAngularModule, RichTextEditorComponent],
   template: `
     <div class="card" #card (click)="focusEditor($event)">
+      <!-- Optional fields above the text (a new topic's title). -->
+      <ng-content select="[composerHead]"></ng-content>
       <app-rich-text-editor
         #editor
         class="editor"
@@ -63,6 +65,8 @@ import { MentionScope } from './mention.service';
             }
           </button>
         }
+        <!-- Optional extra controls beside the camera (a new topic's Urgent flag). -->
+        <ng-content select="[composerTools]"></ng-content>
         <span class="spacer"></span>
         <button type="button" class="manila-icon-btn manila-icon-btn--primary" [disabled]="empty() || busy" aria-label="Post comment" (mousedown)="$event.preventDefault()" (click)="submit()">
           <i-lucide name="arrow-up" [size]="22"></i-lucide>
@@ -185,7 +189,7 @@ export class CommentComposerComponent {
    */
   focusEditor(event: Event): void {
     if (!this.quill || this.quill.hasFocus()) return;
-    if ((event.target as HTMLElement).closest('button')) return;
+    if ((event.target as HTMLElement).closest('button, input, [composerHead]')) return;
     this.quill.focus();
   }
 

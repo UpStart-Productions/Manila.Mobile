@@ -9,7 +9,7 @@ import { initials, personColor } from './initials';
   host: { class: 'manila-avatar-stack' },
   template: `
     @for (p of shown; track p.id) {
-      <span class="manila-avatar manila-avatar--sm" [class]="p.avatarUrl ? '' : color(p.name)" [attr.aria-label]="p.name">
+      <span class="manila-avatar manila-avatar--sm" [class]="p.avatarUrl ? '' : color(p.id || p.name)" [attr.aria-label]="p.name">
         @if (p.avatarUrl) { <img [src]="asset(p.avatarUrl)" alt="" /> } @else { {{ initials(p.name) }} }
       </span>
     }

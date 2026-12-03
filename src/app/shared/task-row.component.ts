@@ -31,7 +31,7 @@ import { dueBucket, dueLabel } from '../core/tasks.service';
         </div>
         <div class="manila-table-row__col">
           @if (task.assignee; as a) {
-            <span class="manila-avatar manila-avatar--sm" [class]="a.avatarUrl ? '' : color(a.name)">
+            <span class="manila-avatar manila-avatar--sm" [class]="a.avatarUrl ? '' : color(a.id || a.name)">
               @if (a.avatarUrl) { <img [src]="asset(a.avatarUrl)" alt="" /> } @else { {{ initials(a.name) }} }
             </span>
             <span class="t-ellipsis">{{ a.name }}</span>

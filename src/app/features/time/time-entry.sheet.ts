@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Input, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -8,7 +8,6 @@ import {
   IonButtons,
   IonButton,
   IonContent,
-  IonInput,
   IonTextarea,
   IonToggle,
   IonSpinner,
@@ -28,6 +27,7 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
 /**
  * Add or edit a time entry for a day, Harvest style: project, task, notes and hours.
  * Leave hours empty on today to start a timer instead. Dismisses with role 'saved' after a change.
+ * Does not auto-focus hours — bottom sheet + iOS keyboard would cover the form and scroll dismisses the keyboard.
  */
 @Component({
   selector: 'app-time-entry-sheet',
@@ -40,7 +40,6 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
     IonButtons,
     IonButton,
     IonContent,
-    IonInput,
     IonTextarea,
     PickerFieldComponent,
     IonToggle,
@@ -49,23 +48,33 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
-        <ion-title>{{ entry ? 'Edit time' : 'New time entry' }}</ion-title>
+        <ion-title>{{ dayTitle }}</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content>
-      <div class="manila-section-head">{{ dayLabel }}</div>
+    <ion-content class="manila-surface">
       @if (!isRunning) {
         <div class="manila-card manila-card--pad hours-card">
-          <ion-input #hoursInput class="hours t-numeric" inputmode="decimal" placeholder="0:00" [(ngModel)]="hours" (ionBlur)="normalizeHours()"></ion-input>
-          <span class="t-caption t-faint">Hours, like 1:30 or 1.5</span>
-          <div class="manila-chip-row">
-            @for (p of presets; track p) {
-              <button type="button" class="manila-chip" (click)="addMinutes(p)">+{{ p < 60 ? p + 'm' : p / 60 + 'h' }}</button>
-            }
+          <div class="hours-row">
+            <div class="manila-chip-row hours-row__chips">
+              @for (p of presetButtons; track p.minutes) {
+                <button type="button" class="manila-chip" (click)="addMinutes(p.minutes)">{{ p.label }}</button>
+              }
+            </div>
+            <input
+              class="hours t-numeric"
+              type="text"
+              inputmode="decimal"
+              placeholder="0:00"
+              [(ngModel)]="hours"
+              (blur)="normalizeHours()"
+            />
           </div>
+          @if (!entry && isToday && !hours.trim()) {
+            <p class="t-caption t-faint hours-hint">Leave hours empty to start a timer instead.</p>
+          }
         </div>
       } @else {
         <p class="manila-note">This timer is still running. You can change project, task, and notes; stop the timer to set hours.</p>
@@ -86,9 +95,6 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
         </div>
       </div>
 
-      @if (!entry && isToday && !hours.trim()) {
-        <p class="manila-note">Leave hours empty to start a timer instead.</p>
-      }
       @if (error()) {
         <p class="manila-error">{{ error() }}</p>
       }
@@ -108,31 +114,50 @@ const LAST_PROJECT_KEY = 'manila.time.lastProject';
   `,
   styles: [
     `
-      /* The big hours box, centred like Harvest. */
       .hours-card {
         display: flex;
         flex-direction: column;
+        gap: var(--space-2);
+      }
+      .hours-hint {
+        margin: 0;
+      }
+      /* Preset chips left, hours figure right — one row. */
+      .hours-row {
+        display: flex;
         align-items: center;
+        gap: var(--space-3);
+      }
+      .hours-row__chips {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: flex-start;
+        margin-top: 0;
       }
       .hours {
-        --t-input-size: var(--t-figure-size);
-        --padding-start: 0;
-        --padding-end: 0;
-        max-width: 10rem;
-        text-align: center;
+        flex: 0 0 auto;
+        width: 5.5rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
         font: var(--t-figure);
         color: var(--manila-navy);
+        text-align: end;
+      }
+      /* Tighter than default form-actions; short sheet, save follows billable. */
+      .manila-form-actions {
+        padding-top: var(--space-3);
       }
     `,
   ],
 })
-export class TimeEntrySheet implements OnInit, AfterViewInit {
+export class TimeEntrySheet implements OnInit {
   /** The day to log time on (local date). */
   @Input() day = new Date();
   /** Set to edit an existing entry. */
   @Input() entry?: TimeEntry;
-  @ViewChild('hoursInput') private hoursInput?: IonInput;
-
   private readonly projectsService = inject(ProjectsService);
   private readonly entries = inject(TimeEntriesService);
   private readonly timer = inject(TimerService);
@@ -142,7 +167,11 @@ export class TimeEntrySheet implements OnInit, AfterViewInit {
   readonly projects = signal<Project[]>([]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  readonly presets = [15, 30, 60];
+  readonly presetButtons = [
+    { minutes: 15, label: '+15m' },
+    { minutes: 30, label: '+30m' },
+    { minutes: 60, label: '+1h' },
+  ] as const;
 
   projectId = '';
   projectTaskId = '';
@@ -166,8 +195,10 @@ export class TimeEntrySheet implements OnInit, AfterViewInit {
     return !!this.entry && !this.entry.stoppedAt;
   }
 
-  get dayLabel(): string {
-    return this.day.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  get dayTitle(): string {
+    const weekday = this.day.toLocaleDateString(undefined, { weekday: 'long' });
+    const month = this.day.toLocaleDateString(undefined, { month: 'long' });
+    return `${weekday}, ${month} ${ordinalDay(this.day.getDate())}`;
   }
 
   canSave(): boolean {
@@ -203,10 +234,6 @@ export class TimeEntrySheet implements OnInit, AfterViewInit {
         if (!e) this.applyProjectBillable();
       })
       .catch(() => this.error.set('Your projects did not load.'));
-  }
-
-  ngAfterViewInit(): void {
-    if (!this.entry) setTimeout(() => void this.hoursInput?.setFocus(), 450);
   }
 
   onProject(): void {
@@ -303,4 +330,11 @@ export class TimeEntrySheet implements OnInit, AfterViewInit {
     const p = this.projects().find((x) => x.id === this.projectId);
     if (p) this.billable = p.isBillable;
   }
+}
+
+function ordinalDay(day: number): string {
+  const mod100 = day % 100;
+  const mod10 = day % 10;
+  const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : mod10 === 1 ? 'st' : mod10 === 2 ? 'nd' : mod10 === 3 ? 'rd' : 'th';
+  return `${day}${suffix}`;
 }

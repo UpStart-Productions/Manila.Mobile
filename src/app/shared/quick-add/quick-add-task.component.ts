@@ -58,7 +58,7 @@ import { QuickAddOptions, QuickAddTaskService } from './quick-add-task.service';
       <div class="facts">
         <button type="button" class="manila-row" (click)="pickAssignee()">
           @if (assignee(); as a) {
-            <span class="manila-avatar" [class]="a.avatarUrl ? '' : color(a.name)">
+            <span class="manila-avatar" [class]="a.avatarUrl ? '' : color(a.id || a.name)">
               @if (a.avatarUrl) { <img [src]="asset(a.avatarUrl)" alt="" /> } @else { {{ initials(a.name) }} }
             </span>
             <span class="manila-row__title">{{ a.name }}</span>

@@ -476,19 +476,59 @@ export interface PropertyGuideItem {
   isPrivate: boolean;
 }
 
-/** One message in a property's shared thread between crew and the business. */
-export interface PropertyMessage {
+/** Someone in a property's message topics. */
+export interface PropertyPerson {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  isCrew: boolean;
+  /** Admin, or the role's name (Member, Crew…). */
+  role: string;
+}
+
+/**
+ * A topic in a rental property's messages: a titled thread, like Slack. You only see the topics you started or were
+ * tagged in. Urgent topics stay open until someone resolves them; other topics never need closing.
+ */
+export interface PropertyTopic {
   id: string;
   clientId: string;
+  clientName: string;
+  title: string;
+  urgent: boolean;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
   visit: { id: string; label: string; startAt: string } | null;
-  author: { id: string; name: string; avatarUrl: string | null; isCrew: boolean } | null;
+  createdBy: PropertyPerson | null;
+  participants: PropertyPerson[];
+  lastMessage: { authorName: string | null; preview: string; createdAt: string } | null;
+  lastMessageAt: string;
+  messageCount: number;
+  unread: boolean;
+  /** Messages from others since you last opened it. */
+  unreadCount: number;
+  /** Urgent and not resolved. */
+  needsAttention: boolean;
+  /** You're in it. Admins also see topics they're not in. */
+  inTopic: boolean;
+  taskId: string | null;
+  canManage: boolean;
+}
+
+/** One message in a topic. */
+export interface PropertyMessage {
+  id: string;
+  topicId: string;
+  author: PropertyPerson | null;
   /** HTML (may hold @mentions). */
   body: string;
   photos: string[];
   createdAt: string;
   editedAt: string | null;
-  handledAt: string | null;
-  handledBy: string | null;
-  taskId: string | null;
   canEdit: boolean;
+}
+
+export interface PropertyTopicDetail extends PropertyTopic {
+  messages: PropertyMessage[];
 }

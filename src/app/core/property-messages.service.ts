@@ -1,25 +1,41 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { PropertyMessage } from './models';
+import { PropertyMessage, PropertyTopic, PropertyTopicDetail } from './models';
 
-/** A rental property's shared message thread with the business, and photo uploads for it. */
+/**
+ * A rental property's messages: topics (titled threads). You only see the topics you started or were tagged in.
+ * Starting one means tagging someone with @; @ in a reply brings someone else in.
+ */
 @Injectable({ providedIn: 'root' })
 export class PropertyMessagesService {
   private readonly api = inject(ApiService);
 
-  /** visitId: only that visit's messages. */
-  list(clientId: string, visitId?: string | null): Observable<PropertyMessage[]> {
-    return this.api.get<PropertyMessage[]>(`/stays/properties/${clientId}/messages`, { visitId: visitId ?? undefined });
+  /** Your topics at a property, latest first. visitId: only those about that visit. */
+  topics(clientId: string, visitId?: string | null): Observable<PropertyTopic[]> {
+    return this.api.get<PropertyTopic[]>(`/stays/properties/${clientId}/topics`, { visitId: visitId ?? undefined });
   }
 
-  post(clientId: string, body: { body: string; visitId?: string | null; photos?: string[] }): Observable<PropertyMessage> {
-    return this.api.post<PropertyMessage>(`/stays/properties/${clientId}/messages`, body);
+  /** Opening a topic marks it read. */
+  topic(clientId: string, id: string): Observable<PropertyTopicDetail> {
+    return this.api.get<PropertyTopicDetail>(`/stays/properties/${clientId}/topics/${id}`);
   }
 
-  /** The latest messages from other people at your properties (last 14 days, newest first). */
-  recent(): Observable<(PropertyMessage & { clientName: string })[]> {
-    return this.api.get<(PropertyMessage & { clientName: string })[]>('/stays/messages/recent');
+  create(clientId: string, body: { title: string; body: string; photos?: string[]; visitId?: string | null; urgent?: boolean }): Observable<PropertyTopicDetail> {
+    return this.api.post<PropertyTopicDetail>(`/stays/properties/${clientId}/topics`, body);
+  }
+
+  update(clientId: string, id: string, body: { title?: string; urgent?: boolean; resolved?: boolean }): Observable<PropertyTopicDetail> {
+    return this.api.patch<PropertyTopicDetail>(`/stays/properties/${clientId}/topics/${id}`, body);
+  }
+
+  reply(clientId: string, id: string, body: { body: string; photos?: string[] }): Observable<PropertyMessage> {
+    return this.api.post<PropertyMessage>(`/stays/properties/${clientId}/topics/${id}/messages`, body);
+  }
+
+  /** Your topics at every property. attention: only urgent-open or unread ones (the home screen). */
+  mine(attention = false): Observable<PropertyTopic[]> {
+    return this.api.get<PropertyTopic[]>('/stays/topics/mine', { attention: attention ? '1' : undefined });
   }
 
   /** Upload a photo (from the camera) for a message, as a file (no base64: smaller, under proxy limits); returns its URL. */

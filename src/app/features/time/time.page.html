@@ -1,6 +1,6 @@
 <app-main-header title="Time" [menu]="menu"></app-main-header>
 
-<ion-content>
+<ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
   <app-week-strip
@@ -40,7 +40,7 @@
     } @else if (loading()) {
       <app-skeleton-list [rows]="2" lead="none"></app-skeleton-list>
     } @else if (!dayEntries().length) {
-      <p class="manila-note t-center">No time on this day yet.</p>
+      <p class="manila-note t-center">No time on this day yet. Tap + to add an entry.</p>
     } @else {
       @for (e of dayEntries(); track e.id) {
         <button type="button" class="manila-card entry" (click)="edit(e)">
@@ -66,8 +66,8 @@
       }
     }
   </div>
-
-  <div class="new-entry" slot="fixed">
-    <button type="button" class="manila-btn manila-btn--primary manila-btn--block" (click)="add()"><i-lucide name="plus" [size]="20"></i-lucide>New time entry</button>
-  </div>
 </ion-content>
+
+<button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New time entry" (click)="add()">
+  <i-lucide name="plus" [size]="26"></i-lucide>
+</button>

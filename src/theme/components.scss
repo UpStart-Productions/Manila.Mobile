@@ -544,6 +544,17 @@ ion-item .manila-tile {
   font: var(--t-caption);
 }
 
+/* All messages badge: blue for unread, dark coral when an urgent topic has unread messages. */
+.count-badge.count-badge--info {
+  background: var(--ion-color-primary);
+  color: var(--manila-on-dark);
+}
+
+.count-badge.count-badge--urgent {
+  background: var(--manila-coral-dark);
+  color: var(--manila-on-dark);
+}
+
 .manila-dot {
   display: inline-block;
   flex: 0 0 auto;
@@ -1197,6 +1208,12 @@ app-detail-header .manila-toolbar-actions {
   font: var(--t-secondary);
   font-weight: var(--weight-medium);
 
+  /* The icon sits high against the text's line box: nudge it down to look centered. */
+  i-lucide {
+    position: relative;
+    top: 2px;
+  }
+
   &.is-done {
     border-color: transparent;
     background: var(--manila-success-50);
@@ -1544,8 +1561,25 @@ ion-header.manila-surface ion-toolbar {
 /* Asana-style bottom sheet: white, rounded top, grab handle (Ionic's own handle). */
 /* Asana-style bottom sheet: white, rounded top, grab handle (Ionic's own handle). */
 ion-modal.manila-bottom-sheet {
-  --border-radius: var(--radius-xl);
+  --border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   --background: var(--manila-card);
+}
+
+/* Sheet flush to the bottom: white continues under the keyboard; no rounded bottom lip. */
+ion-modal.manila-bottom-sheet .ion-page {
+  position: relative;
+  background: var(--manila-card);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: inherit;
+    pointer-events: none;
+  }
 }
 
 /* One row in a menu sheet: icon, label, and an optional toggle, badge, value or arrow. */
@@ -3075,4 +3109,91 @@ img.manila-tile {
     justify-self: start;
     pointer-events: none;
   }
+}
+
+/* Property message topics: unread dot, bold unread titles, and the coral edge on an open urgent topic. */
+.manila-unread-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--ion-color-primary);
+}
+
+.manila-row.is-unread .manila-row__title {
+  font-weight: var(--weight-semibold);
+}
+
+.manila-row.is-urgent {
+  box-shadow: inset 3px 0 0 var(--manila-coral-dark);
+}
+
+/* Banner atop an urgent topic: what it is, and Mark resolved. */
+.manila-topic-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--manila-coral-50);
+  color: var(--manila-coral-dark);
+  font: var(--t-body-strong);
+
+  &.is-resolved {
+    background: var(--manila-surface-muted);
+    color: var(--manila-text-muted);
+  }
+
+  span {
+    flex: 1;
+  }
+}
+
+/* New topic: the title field and Urgent flag inside the comment composer's card. */
+.manila-composer-title {
+  display: block;
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--manila-border);
+
+  span {
+    display: block;
+    font: var(--t-caption);
+    color: var(--manila-text-muted);
+  }
+
+  input {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: var(--t-heading);
+    color: var(--manila-navy);
+  }
+}
+
+.manila-icon-btn.is-urgent {
+  color: var(--manila-coral-dark);
+}
+
+.manila-urgent-label {
+  font: var(--t-caption);
+  color: var(--manila-coral-dark);
+}
+
+/* Overlapping avatars without the pill behind them (who's in a message topic, under its time). */
+.manila-avatar-stack.manila-avatar-stack--plain {
+  padding: 0;
+  background: transparent;
+}
+
+/* Right side of a topic row: when, then who's in it. */
+.manila-topic-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex: none;
 }

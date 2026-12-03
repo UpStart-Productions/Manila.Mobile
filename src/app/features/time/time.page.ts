@@ -28,6 +28,7 @@ import {
 } from '../../core/time-entries.service';
 import { apiErrorMessage } from '../../shared/initials';
 import { TimeEntrySheet } from './time-entry.sheet';
+import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { CalendarService } from '../../shared/calendar/calendar.service';
 import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
@@ -255,8 +256,10 @@ export class TimePage implements ViewWillEnter {
     const modal = await this.modals.create({
       component: TimeEntrySheet,
       componentProps: props,
-      presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
+      keyboardClose: false,
+      ...bottomSheet({ height: 1 }),
     });
+    blurOnClose(modal);
     await modal.present();
     const { role } = await modal.onDidDismiss();
     if (role === 'saved') await this.load();

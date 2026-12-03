@@ -7,7 +7,7 @@ import { MainHeaderComponent } from '../../shared/main-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { AuthService } from '../../core/auth.service';
 import { VisitsService } from '../../core/visits.service';
-import { Invoice, PropertyMessage, Visit, VisitDetail, canUseArea, money } from '../../core/models';
+import { Invoice, PropertyTopic, Visit, VisitDetail, canUseArea, money } from '../../core/models';
 import { MoneyService } from '../../core/money.service';
 import { PropertyMessagesService } from '../../core/property-messages.service';
 import { CalendarStay, StaysService } from '../../core/stays.service';
@@ -17,7 +17,7 @@ import { CalendarService } from '../../shared/calendar/calendar.service';
 import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
 import { isoDow, isoToDate, isoWeekStart, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 import { resolveAssetUrl } from '../../core/asset-url.util';
-import { apiErrorMessage, initials } from '../../shared/initials';
+import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { clockLabel, hoursLabel, plannedMinutes, visitDay, visitDayLabel, visitDayTile, visitTime, visitWhen } from './visits.util';
 
 const AHEAD_DAYS = 21;
@@ -132,26 +132,34 @@ const AHEAD_DAYS = 21;
 
         @if (messagesProperty(); as mp) {
           <div class="manila-card">
-            @for (m of messages(); track m.id) {
-              <a class="manila-row" [routerLink]="['/tabs/visits/properties', m.clientId, 'messages']">
-                <span class="manila-avatar manila-avatar--sm">
-                  @if (m.author?.avatarUrl) { <img [src]="resolveAssetUrl(m.author!.avatarUrl)" alt="" /> } @else { {{ initials(m.author?.name) }} }
-                </span>
+            <!-- Urgent topics that aren't resolved stay here until someone resolves them. -->
+            @for (t of messages(); track t.id) {
+              <a class="manila-row is-urgent" [class.is-unread]="t.unread" [routerLink]="['/tabs/visits/properties', t.clientId, 'messages', t.id]">
+                <span class="manila-tile"><i-lucide name="flag" [size]="18"></i-lucide></span>
                 <span class="manila-row__text">
-                  <span class="manila-row__title">{{ m.author?.name || 'Someone' }} · {{ m.clientName }}</span>
-                  <span class="manila-row__sub">{{ preview(m.body) || 'Sent a photo' }}</span>
+                  <span class="manila-row__title">{{ t.title }}</span>
+                  <span class="manila-row__sub">@if (t.lastMessage; as lm) { {{ lm.authorName ? lm.authorName + ': ' : '' }}{{ lm.preview }} }</span>
+                </span>
+                @if (t.unread) { <span class="manila-unread-dot" aria-label="Unread"></span> }
+                <span class="manila-avatar-stack manila-avatar-stack--plain" [attr.aria-label]="'In this topic: ' + topicNames(t)">
+                  @for (p of t.participants.slice(0, 5); track p.id) {
+                    <span class="manila-avatar" [class]="p.avatarUrl ? '' : color(p.id)">
+                      @if (p.avatarUrl) { <img [src]="resolveAssetUrl(p.avatarUrl)" alt="" /> } @else { {{ initials(p.name) }} }
+                    </span>
+                  }
+                  @if (t.participants.length > 5) { <span class="manila-avatar manila-avatar--more">+{{ t.participants.length - 5 }}</span> }
                 </span>
               </a>
             }
-            <!-- Always a way in to the thread, even when nobody has written lately. -->
+            <!-- Always a way in to the property's messages, even when nothing needs you. -->
             <a class="manila-row" [routerLink]="['/tabs/visits/properties', mp.id, 'messages']">
               <span class="manila-tile"><i-lucide name="message-square" [size]="18"></i-lucide></span>
               <span class="manila-row__text">
-                <span class="manila-row__title">Message</span>
+                <span class="manila-row__title">All messages</span>
                 <span class="manila-row__sub">{{ mp.name }}</span>
               </span>
               @if (messageUnreadCount() > 0) {
-                <span class="count-badge">{{ messageUnreadCount() > 99 ? '99+' : messageUnreadCount() }}</span>
+                <span class="count-badge" [class.count-badge--info]="!unreadUrgent()" [class.count-badge--urgent]="unreadUrgent()">{{ messageUnreadCount() > 99 ? '99+' : messageUnreadCount() }}</span>
               }
               <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
             </a>
@@ -253,13 +261,21 @@ export class VisitsPage {
   readonly nextDetail = signal<VisitDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly messages = signal<(PropertyMessage & { clientName: string })[]>([]);
+  /** Your topics that need you: urgent and not resolved, or with unread messages. */
+  readonly attentionTopics = signal<PropertyTopic[]>([]);
+  /** Home lists every urgent topic that isn't resolved. */
+  readonly messages = computed(() => this.attentionTopics().filter((t) => t.needsAttention));
   readonly weekStays = signal<CalendarStay[]>([]);
   readonly weekStart = signal(isoWeekStart());
   readonly weekSelected = signal(todayKey());
   readonly ready = signal<number | null>(null);
   readonly unpaid = signal<Invoice[]>([]);
   readonly initials = initials;
+  readonly color = personColor;
+
+  topicNames(t: PropertyTopic): string {
+    return t.participants.map((p) => p.name).join(', ');
+  }
   readonly money = money;
   readonly showMoney = computed(() => this.ready() != null || this.unpaid().length > 0);
 
@@ -304,11 +320,16 @@ export class VisitsPage {
     const name = this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? '';
     return { id, name };
   });
-  /** Recent posts from others at the home property thread (API: last 14 days). */
+  /** Unread messages in all your topics at that property (the All messages badge). */
   readonly messageUnreadCount = computed(() => {
     const id = this.messagesProperty()?.id;
     if (!id) return 0;
-    return this.messages().filter((m) => m.clientId === id).length;
+    return this.attentionTopics().filter((t) => t.clientId === id).reduce((n, t) => n + t.unreadCount, 0);
+  });
+  /** Some of those unread messages are in an urgent topic: the badge turns dark coral. */
+  readonly unreadUrgent = computed(() => {
+    const id = this.messagesProperty()?.id;
+    return this.attentionTopics().some((t) => t.clientId === id && t.urgent && t.unreadCount > 0);
   });
   /** The property the week strip shows: your next visit's, else the first one booked. */
   private readonly weekPropertyId = computed(() => this.mine()[0]?.clientId ?? this.weekStays()[0]?.clientId ?? null);
@@ -348,6 +369,13 @@ export class VisitsPage {
 
   constructor() {
     void this.load();
+  }
+
+  /** Back on home (from a topic, say): refresh messages, stays and money so read and resolved topics update. */
+  private entered = false;
+  ionViewWillEnter(): void {
+    if (this.entered) void this.loadHomeExtras();
+    this.entered = true;
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
@@ -428,9 +456,9 @@ export class VisitsPage {
   private async loadHomeExtras(): Promise<void> {
     const user = this.auth.currentUser();
     await Promise.all([
-      firstValueFrom(this.messagesService.recent())
-        .then((list) => this.messages.set(list.slice(0, 3)))
-        .catch(() => this.messages.set([])),
+      firstValueFrom(this.messagesService.mine(true))
+        .then((list) => this.attentionTopics.set([...list.filter((t) => t.needsAttention), ...list.filter((t) => !t.needsAttention)]))
+        .catch(() => this.attentionTopics.set([])),
       this.loadWeekStays(),
       ...(canUseArea(user, 'invoices')
         ? [

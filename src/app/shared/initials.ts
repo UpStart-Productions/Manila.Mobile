@@ -15,11 +15,15 @@ export function apiErrorMessage(err: unknown, what: string): string {
   return `We could not load ${what}. Pull down to try again.`;
 }
 
-/** A stable avatar colour class (1–6) for a person, from their name or email. */
+/**
+ * A stable avatar colour class (1–6) for a person. Same hash and palette as the web app (avatarPalette in the admin's
+ * tm-format.util.ts), so pass the person's id when there is one and they get the same colour in both.
+ */
 export function personColor(key: string | null | undefined): string {
-  let h = 0;
-  for (const ch of key ?? '') h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return `manila-avatar--c${(Math.abs(h) % 6) + 1}`;
+  const k = key ?? '';
+  let hash = 0;
+  for (let i = 0; i < k.length; i += 1) hash = (hash + k.charCodeAt(i) * (i + 1)) % 6;
+  return `manila-avatar--c${hash + 1}`;
 }
 
 /** Light version of a project colour for the header band (mixed with white). */
