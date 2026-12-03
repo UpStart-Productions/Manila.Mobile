@@ -25,30 +25,9 @@ import { PickerService } from './picker.service';
   `,
   styles: [
     `
-      /* Label left, chosen value right, like an iOS settings row. */
+      /* Row layout: theme picker-field grid / action flex. */
       :host {
-        gap: var(--space-2);
         -webkit-tap-highlight-color: transparent;
-      }
-      :host:not(.picker-field--action) .manila-field__label {
-        margin-right: auto;
-      }
-      .picker-field__value {
-        min-width: 0;
-        text-align: right;
-      }
-      :host.picker-field--action {
-        justify-content: flex-start;
-        gap: var(--space-3);
-      }
-      :host.picker-field--action .picker-field__value {
-        flex: 1;
-        text-align: left;
-      }
-      .picker-field__action {
-        flex: 0 0 auto;
-        margin-left: auto;
-        font-weight: var(--weight-medium);
       }
     `,
   ],

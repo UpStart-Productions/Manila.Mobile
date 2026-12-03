@@ -3,24 +3,17 @@
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
-  <!-- Harvest style: date pill, week arrows, then the seven days. -->
-  <div class="week-nav">
-    <button type="button" class="manila-chip manila-chip--outline day-pill" (click)="goToday()">{{ dayPill() }}</button>
-    <span class="week-arrows">
-      <button type="button" class="manila-icon-btn" aria-label="Previous week" (click)="shiftWeek(-1)"><i-lucide name="chevron-left" [size]="22"></i-lucide></button>
-      <button type="button" class="manila-icon-btn" aria-label="Next week" (click)="shiftWeek(1)" [disabled]="isThisWeek()"><i-lucide name="chevron-right" [size]="22"></i-lucide></button>
-    </span>
-  </div>
-
-  <div class="strip">
-    @for (d of days(); track d.date.getTime()) {
-      <button type="button" class="day" [class.selected]="d.isSelected" [class.today]="d.isToday" (click)="select(d.date)">
-        <span class="t-caption day-dow">{{ d.dow }}</span>
-        <span class="t-heading day-num">{{ d.num }}</span>
-        <span class="t-caption t-numeric day-total">{{ formatMinutes(d.total) }}</span>
-      </button>
-    }
-  </div>
+  <app-week-strip
+    [calendar]="true"
+    [rangeLabel]="stripWeekRange()"
+    [days]="stripDays()"
+    [nextDisabled]="isThisWeek()"
+    (goToday)="goToday()"
+    (openCalendar)="pickWeekFromCalendar()"
+    (prevWeek)="shiftWeek(-1)"
+    (nextWeek)="shiftWeek(1)"
+    (daySelect)="selectDay($event)"
+  ></app-week-strip>
 
   <div class="day-body" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
     <div class="week-head">

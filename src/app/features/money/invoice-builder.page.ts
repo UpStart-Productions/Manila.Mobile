@@ -1,72 +1,97 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonButton, IonContent, IonInput, IonLabel, IonSegment, IonSegmentButton, IonSpinner, IonToggle, ViewDidEnter } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonButton,
+  IonContent,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonIcon,
+  IonLabel,
+  IonList,
+  IonSegment,
+  IonSegmentButton,
+  IonSpinner,
+  ViewDidEnter,
+} from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { DateFieldComponent } from '../../shared/sheets/date-field.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
-import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
 import { AuthService } from '../../core/auth.service';
 import { AccountsService } from '../../core/accounts.service';
 import { MoneyService } from '../../core/money.service';
 import { Account, InvoiceBillTo, InvoiceLinePayload, InvoicePreview, InvoicePreviewLine, canUseArea, money } from '../../core/models';
 import { shellFor } from '../../core/shell';
 import { apiErrorMessage } from '../../shared/initials';
-import { ALL_UNBILLED_FROM, localToday } from './invoice.util';
-
-type ExtraLine = { id: number; description: string; amount: number | null };
+import { ALL_UNBILLED_FROM, invoiceWorkLineDate, invoiceWorkLineDetail, localToday } from './invoice.util';
 
 /**
  * The one invoice builder in the app, for everyone:
  *  - TENANT: a person bills the business for their own work (crew, contractors). Their unbilled time and reimbursable
- *    expenses, plus any line they add. Flat-fee visits come in as 1 × the flat pay.
+ *    expenses. Flat-fee visits come in as 1 × the flat pay.
  *  - CLIENT: the business bills a client from the team's billable time and the client's billable expenses.
- * Pick the work (everything through today, or a date range), untick what shouldn't go on it, add lines, save.
+ * Pick the work (everything through today, or a date range), swipe to remove lines that shouldn't go on it, save.
  * Sending happens on the invoice's own screen, with one confirmation.
  */
 @Component({
   selector: 'app-invoice-builder',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonContent, IonSegment, IonSegmentButton, IonLabel, IonInput, IonToggle, IonButton, IonSpinner],
+  imports: [
+    LucideAngularModule,
+    DetailHeaderComponent,
+    PickerFieldComponent,
+    DateFieldComponent,
+    IonContent,
+    IonSegment,
+    IonSegmentButton,
+    IonLabel,
+    IonList,
+    IonItem,
+    IonItemSliding,
+    IonItemOptions,
+    IonItemOption,
+    IonIcon,
+    IonButton,
+    IonSpinner,
+  ],
   template: `
     <app-detail-header [backHref]="backHref()" title="New invoice"></app-detail-header>
     <ion-content class="manila-list-content">
-      <div class="manila-card manila-card--pad manila-form">
-        @if (canChooseBillTo()) {
+      @if (canChooseBillTo()) {
+        <div class="manila-card manila-card--pad manila-form">
           <div class="manila-field">
             <span class="manila-field__label">Bill to</span>
-            <div class="manila-segment">
+            <div class="manila-segment manila-segment--inset">
               <ion-segment [value]="billTo()" (ionChange)="setBillTo($any($event).detail.value)">
                 <ion-segment-button value="CLIENT"><ion-label>A client</ion-label></ion-segment-button>
                 <ion-segment-button value="TENANT"><ion-label>The business</ion-label></ion-segment-button>
               </ion-segment>
             </div>
           </div>
-        }
-        @if (billTo() === 'CLIENT') {
-          <app-picker-field label="Client" title="Bill which client?" [options]="clientOptions()" [value]="clientId()" (valueChange)="setClient($event)"></app-picker-field>
-        }
-        <div class="manila-field">
-          <span class="manila-field__label">Work to include</span>
-          <div class="manila-segment">
-            <ion-segment [value]="range()" (ionChange)="setRange($any($event).detail.value)">
-              <ion-segment-button value="all"><ion-label>Through today</ion-label></ion-segment-button>
-              <ion-segment-button value="custom"><ion-label>Date range</ion-label></ion-segment-button>
-            </ion-segment>
-          </div>
         </div>
-        @if (range() === 'custom') {
-          <label class="manila-field">
-            <span class="manila-field__label">From</span>
-            <ion-input type="date" [value]="from()" (ionChange)="from.set($any($event).detail.value); load()"></ion-input>
-          </label>
-          <label class="manila-field">
-            <span class="manila-field__label">To</span>
-            <ion-input type="date" [value]="to()" (ionChange)="to.set($any($event).detail.value); load()"></ion-input>
-          </label>
-        }
+      }
+      @if (billTo() === 'CLIENT') {
+        <div class="manila-page-pad">
+          <app-picker-field label="Client" title="Bill which client?" [options]="clientOptions()" [value]="clientId()" (valueChange)="setClient($event)"></app-picker-field>
+        </div>
+      }
+
+      <div class="manila-segment">
+        <ion-segment [value]="range()" (ionChange)="setRange($any($event).detail.value)">
+          <ion-segment-button value="all"><ion-label>Through today</ion-label></ion-segment-button>
+          <ion-segment-button value="custom"><ion-label>Date range</ion-label></ion-segment-button>
+        </ion-segment>
       </div>
+      @if (range() === 'custom') {
+        <div class="manila-page-pad invoice-builder-dates">
+          <app-date-field label="From" [value]="from()" (valueChange)="setFrom($event)"></app-date-field>
+          <app-date-field label="To" [value]="to()" (valueChange)="setTo($event)"></app-date-field>
+        </div>
+      }
 
       @if (loading()) {
         <div class="manila-state"><ion-spinner name="crescent"></ion-spinner></div>
@@ -77,35 +102,53 @@ type ExtraLine = { id: number; description: string; amount: number | null };
           <p class="manila-error">{{ p.missingRates.length }} time {{ p.missingRates.length === 1 ? 'entry has' : 'entries have' }} no rate, so {{ p.missingRates.length === 1 ? 'it is' : 'they are' }} left off. {{ billTo() === 'TENANT' ? 'Ask the business to set your rate.' : 'Set a rate in Manila on the web.' }}</p>
         }
         @if (workLines().length) {
-          <div class="manila-section-head">Work <span class="count-badge">{{ workLines().length }}</span></div>
-          <div class="manila-card">
-            @for (l of workLines(); track lineKey(l)) {
-              <label class="manila-row">
-                <span class="manila-row__text">
-                  <span class="manila-row__title t-pre">{{ firstLine(l.description) }}</span>
-                  <span class="manila-row__sub">{{ l.quantity }} × {{ money(l.unitPrice) }} · {{ money(l.amount) }}</span>
-                </span>
-                <ion-toggle [checked]="included(l)" (ionChange)="include(l, $any($event).detail.checked)" [attr.aria-label]="'Include ' + firstLine(l.description)"></ion-toggle>
-              </label>
+          <div class="manila-section-head">Work <span class="count-badge">{{ visibleWorkLines().length }}</span></div>
+          <ion-list class="invoice-builder-lines" lines="full" [inset]="true">
+            @for (l of visibleWorkLines(); track lineKey(l)) {
+              <ion-item-sliding>
+                <ion-item lines="full" [detail]="false">
+                  <ion-label class="ion-text-wrap manila-row--stacked">
+                    <div class="manila-row__head">
+                      <span class="manila-row__head-lead t-body-strong">{{ invoiceWorkLineDate(l) }}</span>
+                      <span class="manila-row__value t-numeric">{{ money(l.amount) }}</span>
+                    </div>
+                    <p class="manila-row__body t-secondary">{{ invoiceWorkLineDetail(l, money) }}</p>
+                  </ion-label>
+                </ion-item>
+                <ion-item-options slot="end">
+                  <ion-item-option class="manila-item-option--dismiss" aria-label="Remove from invoice" (click)="askRemoveLine(l, $event)">
+                    <ion-icon slot="icon-only" name="close"></ion-icon>
+                  </ion-item-option>
+                </ion-item-options>
+              </ion-item-sliding>
             }
-          </div>
+          </ion-list>
         }
         @if (p.expenses.length) {
-          <div class="manila-section-head">Expenses <span class="count-badge">{{ p.expenses.length }}</span></div>
-          <div class="manila-card">
-            @for (l of p.expenses; track lineKey(l)) {
-              <label class="manila-row">
-                <span class="manila-row__text">
-                  <span class="manila-row__title">{{ firstLine(l.description) }}</span>
-                  <span class="manila-row__sub">{{ money(l.amount) }}</span>
-                </span>
-                <ion-toggle [checked]="included(l)" (ionChange)="include(l, $any($event).detail.checked)" [attr.aria-label]="'Include ' + firstLine(l.description)"></ion-toggle>
-              </label>
+          <div class="manila-section-head">Expenses <span class="count-badge">{{ visibleExpenses().length }}</span></div>
+          <ion-list class="invoice-builder-lines" lines="full" [inset]="true">
+            @for (l of visibleExpenses(); track lineKey(l)) {
+              <ion-item-sliding>
+                <ion-item lines="full" [detail]="false">
+                  <ion-label class="ion-text-wrap manila-row--stacked">
+                    <div class="manila-row__head">
+                      <span class="manila-row__head-lead t-body-strong">{{ invoiceWorkLineDate(l) }}</span>
+                      <span class="manila-row__value t-numeric">{{ money(l.amount) }}</span>
+                    </div>
+                    <p class="manila-row__body t-secondary">{{ invoiceWorkLineDetail(l, money) }}</p>
+                  </ion-label>
+                </ion-item>
+                <ion-item-options slot="end">
+                  <ion-item-option class="manila-item-option--dismiss" aria-label="Remove from invoice" (click)="askRemoveLine(l, $event)">
+                    <ion-icon slot="icon-only" name="close"></ion-icon>
+                  </ion-item-option>
+                </ion-item-options>
+              </ion-item-sliding>
             }
-          </div>
+          </ion-list>
         }
         @if (!workLines().length && !p.expenses.length) {
-          <p class="manila-note">No unbilled work or expenses {{ range() === 'all' ? 'yet' : 'in these dates' }}. You can still add lines below.</p>
+          <p class="manila-note">No unbilled work or expenses {{ range() === 'all' ? 'yet' : 'in these dates' }}.</p>
         }
       }
 
@@ -117,30 +160,12 @@ type ExtraLine = { id: number; description: string; amount: number | null };
         </div>
       }
 
-      <div class="manila-section-head">Other lines</div>
-      @for (x of extras(); track x.id) {
-        <div class="manila-card manila-card--pad manila-form">
-          <label class="manila-field">
-            <span class="manila-field__label">What for</span>
-            <ion-input placeholder="Coffee pods" autocapitalize="sentences" [(ngModel)]="x.description" (ionInput)="touch()"></ion-input>
-          </label>
-          <label class="manila-field">
-            <span class="manila-field__label">Amount</span>
-            <app-currency-input [(ngModel)]="x.amount" (ngModelChange)="touch()"></app-currency-input>
-          </label>
-          <button type="button" class="manila-btn manila-btn--text" (click)="removeExtra(x.id)">Remove line</button>
-        </div>
-      }
-      <div class="manila-page-pad">
-        <button type="button" class="manila-btn manila-btn--soft manila-btn--block" (click)="addExtra()">
-          <i-lucide name="plus" [size]="18"></i-lucide>Add a line
-        </button>
-      </div>
-
-      <div class="manila-card">
-        <div class="manila-row manila-row--total">
-          <span class="manila-row__text manila-row__title">Total</span>
-          <span class="manila-row__value">{{ money(total()) }}</span>
+      <div class="invoice-builder-total">
+        <div class="manila-card">
+          <div class="manila-row manila-row--total">
+            <span class="manila-row__text manila-row__title">Total</span>
+            <span class="manila-row__value t-numeric">{{ money(total()) }}</span>
+          </div>
         </div>
       </div>
 
@@ -154,6 +179,25 @@ type ExtraLine = { id: number; description: string; amount: number | null };
       </div>
     </ion-content>
   `,
+  styles: [
+    `
+      /* Gap below Log expense; layout-only. */
+      .invoice-builder-total {
+        margin-top: var(--space-4);
+      }
+      .invoice-builder-dates {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding-top: 0;
+      }
+      /* Inset sliding list: gap under section title (layout-only). */
+      .invoice-builder-lines {
+        margin-top: 0;
+        margin-bottom: var(--space-3);
+      }
+    `,
+  ],
 })
 export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   private readonly moneyService = inject(MoneyService);
@@ -161,8 +205,11 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly alerts = inject(AlertController);
 
   readonly money = money;
+  readonly invoiceWorkLineDate = invoiceWorkLineDate;
+  readonly invoiceWorkLineDetail = invoiceWorkLineDetail;
 
   private readonly isCrew = computed(() => shellFor(this.auth.currentUser()) === 'crew');
   /** Crew always bill the business; others pick when they can reach clients. */
@@ -183,27 +230,24 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-  readonly extras = signal<ExtraLine[]>([]);
-  /** Lines the person unticked (keyed by their time entry or expense ids). */
+  /** Lines removed from this invoice only (keyed by time entry or expense ids). */
   private readonly excluded = signal<Set<string>>(new Set());
-  private readonly version = signal(0);
-  private nextExtraId = 1;
 
   readonly workLines = computed(() => (this.preview()?.projects ?? []).reduce<InvoicePreviewLine[]>((all, p) => all.concat(p.lines), []));
 
+  readonly visibleWorkLines = computed(() => this.workLines().filter((l) => !this.excluded().has(this.lineKey(l))));
+
+  readonly visibleExpenses = computed(() => (this.preview()?.expenses ?? []).filter((l) => !this.excluded().has(this.lineKey(l))));
+
   readonly total = computed(() => {
-    this.version();
     const p = this.preview();
     const picked = [...this.workLines(), ...(p?.expenses ?? [])].filter((l) => !this.excluded().has(this.lineKey(l)));
-    const sum = picked.reduce((s, l) => s + l.amount, 0) + this.extras().reduce((s, x) => s + (x.amount ?? 0), 0);
-    return Math.round(sum * 100) / 100;
+    return Math.round(picked.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   });
 
   readonly canSave = computed(() => {
-    this.version();
     if (this.billTo() === 'CLIENT' && !this.clientId()) return false;
-    const picked = [...this.workLines(), ...(this.preview()?.expenses ?? [])].some((l) => !this.excluded().has(this.lineKey(l)));
-    return picked || this.extras().some((x) => x.description.trim() && (x.amount ?? 0) > 0);
+    return [...this.workLines(), ...(this.preview()?.expenses ?? [])].some((l) => !this.excluded().has(this.lineKey(l)));
   });
 
   ngOnInit(): void {
@@ -238,36 +282,40 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
     void this.load();
   }
 
+  setFrom(value: string): void {
+    if (!value) return;
+    this.from.set(value);
+    void this.load();
+  }
+
+  setTo(value: string): void {
+    if (!value) return;
+    this.to.set(value);
+    void this.load();
+  }
+
   lineKey(l: InvoicePreviewLine): string {
     return [...l.timeEntryIds, ...(l.expenseIds ?? [])].join(',') || l.description;
   }
 
-  firstLine(text: string): string {
-    return text.split('\n')[0];
-  }
-
-  included(l: InvoicePreviewLine): boolean {
-    return !this.excluded().has(this.lineKey(l));
-  }
-
-  include(l: InvoicePreviewLine, on: boolean): void {
-    const next = new Set(this.excluded());
-    if (on) next.delete(this.lineKey(l));
-    else next.add(this.lineKey(l));
-    this.excluded.set(next);
-  }
-
-  addExtra(): void {
-    this.extras.update((list) => [...list, { id: this.nextExtraId++, description: '', amount: null }]);
-  }
-
-  removeExtra(id: number): void {
-    this.extras.update((list) => list.filter((x) => x.id !== id));
-  }
-
-  /** ngModel edits inside extras don't change the signal itself; bump so totals recompute. */
-  touch(): void {
-    this.version.update((n) => n + 1);
+  async askRemoveLine(l: InvoicePreviewLine, event: Event): Promise<void> {
+    event.stopPropagation();
+    const alert = await this.alerts.create({
+      header: 'Remove from this invoice?',
+      message: 'This does not delete the work or expense. It stays unbilled and you can add it to another invoice later.',
+      buttons: [
+        { text: 'Keep', role: 'cancel' },
+        {
+          text: 'Remove',
+          handler: () => {
+            const next = new Set(this.excluded());
+            next.add(this.lineKey(l));
+            this.excluded.set(next);
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   logExpense(): void {
@@ -308,12 +356,7 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
         expenseIds: l.expenseIds?.length ? l.expenseIds : undefined,
       });
     }
-    for (const x of this.extras()) {
-      if (!x.description.trim() && !x.amount) continue;
-      if (!x.description.trim() || !x.amount || x.amount <= 0) return this.error.set('Give each added line what it’s for and an amount.');
-      lines.push({ description: x.description.trim(), quantity: 1, unitPrice: x.amount });
-    }
-    if (!lines.length) return this.error.set('Pick something to invoice, or add a line.');
+    if (!lines.length) return this.error.set('Pick work or expenses to include on the invoice.');
     lines.forEach((l, i) => (l.sortOrder = i));
     this.error.set(null);
     this.saving.set(true);

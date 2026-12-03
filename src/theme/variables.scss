@@ -80,6 +80,12 @@
   --manila-input-border: #cfdde8;
   --manila-disabled: #c7d6e2;
 
+  /** Rental calendar: guest nights, owner stays, blocks, and the coral line on same-day turnovers. **/
+  --manila-cal-guest: var(--manila-ocean-100);
+  --manila-cal-owner: #fde9b8;
+  --manila-cal-block: #dfe5ea;
+  --manila-cal-turn: var(--manila-coral-dark);
+
   --ion-font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /** Spacing (4px steps). Use these for margins, padding and gaps. **/
@@ -107,6 +113,9 @@
 
   /** Control sizes **/
   --size-icon-btn: 2.5rem;
+  /** Round calendar day circles (plain + rental month). */
+  --manila-cal-day-size: 2.125rem;
+  --manila-cal-legend-size: 1.375rem;
   --size-fab: 3rem;
   /** Matches tabs.page floating bar; FAB uses this so drill-ins align with Money / Expenses. */
   --manila-tab-bar-pill-height: calc(3.5rem - 2px);
@@ -131,6 +140,8 @@
   --size-control: 3rem;
   /** Top/bottom inset on `ion-label` inside `ion-list` rows (replaces Ionic’s 10px defaults). */
   --manila-list-item-pad-y: var(--space-3);
+  /** Fixed label column on app-date-field / app-picker-field rows so values line up. */
+  --manila-picker-label-width: 4.5rem;
 
   /** Default Lucide [size] elsewhere: 16, 18, 20, 22, 26. Square leads use --size-icon-in-* in the theme. */
 

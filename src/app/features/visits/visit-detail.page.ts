@@ -151,13 +151,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
         @if (error()) {
           <p class="manila-error">{{ error() }}</p>
         }
-        @if (v.canClaim) {
-          <div class="manila-page-pad manila-form-actions">
-            <ion-button expand="block" [disabled]="busy()" (click)="claim()">
-              @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Claim this visit }
-            </ion-button>
-          </div>
-        } @else if (canMarkDone()) {
+        @if (canMarkDone()) {
           <div class="manila-page-pad manila-form-actions">
             <ion-button expand="block" [disabled]="busy()" (click)="markDone()">
               @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Mark done }
@@ -244,19 +238,6 @@ export class VisitDetailPage {
   mapsUrl(address: string): string {
     const q = encodeURIComponent(address);
     return Capacitor.getPlatform() === 'ios' ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`;
-  }
-
-  async claim(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      this.visit.set(await this.visitsService.claimWithOccupancy(this.id));
-      await this.toast('This visit is yours.');
-    } catch (err) {
-      this.error.set(this.message(err));
-    } finally {
-      this.busy.set(false);
-    }
   }
 
   /** Flat fee: confirm (hours and pay are set). By the hour: ask how many hours, starting at the plan. */

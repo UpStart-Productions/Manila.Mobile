@@ -17,6 +17,7 @@ import { MoneyService } from '../../core/money.service';
 import { AuthService } from '../../core/auth.service';
 import { Expense, Invoice, money, toNumber } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
+import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
 
 type View = 'invoices' | 'expenses';
 
@@ -32,6 +33,8 @@ export class MoneyPage implements ViewWillEnter {
   private readonly router = inject(Router);
 
   readonly money = money;
+  readonly invoiceStatusChipClass = invoiceStatusChipClass;
+  readonly invoiceStatusListLabel = invoiceStatusListLabel;
   readonly view = signal<View>('invoices');
   readonly invoices = signal<Invoice[]>([]);
   readonly expenses = signal<Expense[]>([]);
@@ -41,7 +44,7 @@ export class MoneyPage implements ViewWillEnter {
 
   readonly outstanding = computed(() => this.invoices().filter((i) => i.status === 'SENT'));
   readonly owed = computed(() => this.outstanding().reduce((s, i) => s + toNumber(i.total) - toNumber(i.amountPaid), 0));
-  readonly overdue = computed(() => this.outstanding().filter((i) => isOverdue(i)));
+  readonly overdue = computed(() => this.outstanding().filter((i) => invoiceIsOverdue(i)));
   readonly drafts = computed(() => this.invoices().filter((i) => i.status === 'DRAFT'));
   readonly paid = computed(() =>
     this.invoices()
@@ -85,10 +88,10 @@ export class MoneyPage implements ViewWillEnter {
     if (i.status === 'PAID') return `Paid ${shortDate(i.paidAt)}`;
     if (i.status === 'DRAFT') return 'Draft';
     if (!i.dueDate) return 'Sent';
-    return isOverdue(i) ? `Overdue since ${shortDate(i.dueDate)}` : `Due ${shortDate(i.dueDate)}`;
+    return invoiceIsOverdue(i) ? `Overdue since ${shortDate(i.dueDate)}` : `Due ${shortDate(i.dueDate)}`;
   }
 
-  isOverdue = isOverdue;
+  isOverdue = invoiceIsOverdue;
   isText = (v: unknown): v is string => typeof v === 'string' && !!v;
 
   private async load(): Promise<void> {
@@ -110,10 +113,6 @@ export class MoneyPage implements ViewWillEnter {
     ]);
     this.loaded.set(true);
   }
-}
-
-function isOverdue(i: Invoice): boolean {
-  return i.status === 'SENT' && !!i.dueDate && new Date(i.dueDate).getTime() < Date.now() - 86400000;
 }
 
 function shortDate(iso: string | null): string {

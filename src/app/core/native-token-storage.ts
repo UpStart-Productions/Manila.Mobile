@@ -45,3 +45,12 @@ export class NativeTokenStorage implements KeyValueStorageInterface {
 export function useNativeTokenStorage(setStorage: (s: KeyValueStorageInterface) => void): void {
   if (Capacitor.isNativePlatform()) setStorage(new NativeTokenStorage());
 }
+
+/** Reads a value from wherever Amplify keeps the tokens (Preferences on the phone, localStorage in the browser), without any network call. */
+export async function readTokenStorage(key: string): Promise<string | null> {
+  if (Capacitor.isNativePlatform()) {
+    const { value } = await Preferences.get({ key });
+    if (value != null) return value;
+  }
+  return localStorage.getItem(key);
+}

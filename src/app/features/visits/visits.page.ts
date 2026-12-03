@@ -7,20 +7,29 @@ import { MainHeaderComponent } from '../../shared/main-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { AuthService } from '../../core/auth.service';
 import { VisitsService } from '../../core/visits.service';
-import { Visit, VisitDetail } from '../../core/models';
+import { Invoice, PropertyMessage, Visit, VisitDetail, canUseArea, money } from '../../core/models';
+import { MoneyService } from '../../core/money.service';
+import { PropertyMessagesService } from '../../core/property-messages.service';
+import { CalendarStay, StaysService } from '../../core/stays.service';
+import { ALL_UNBILLED_FROM, localToday } from '../money/invoice.util';
+import { CalDay, addDays, calDayAria, calStayClass, calendarDays, todayKey } from './calendar.util';
+import { CalendarService } from '../../shared/calendar/calendar.service';
+import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
+import { isoDow, isoToDate, isoWeekStart, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 import { resolveAssetUrl } from '../../core/asset-url.util';
-import { apiErrorMessage } from '../../shared/initials';
+import { apiErrorMessage, initials } from '../../shared/initials';
 import { clockLabel, hoursLabel, plannedMinutes, visitDay, visitDayLabel, visitDayTile, visitTime, visitWhen } from './visits.util';
 
 const AHEAD_DAYS = 21;
 
 /**
- * The crew's home: today's visits (the next one as a big card with the property photo), what's coming
- * up, and open visits at their properties they can claim. Replaces the Schedule placeholder.
+ * The crew's home. Each section hides when empty: today's visits (the next one as a big card with the property photo),
+ * week rental calendar at top, recent messages, today's visits, and money (ready to invoice,
+ * sent but unpaid).
  */
 @Component({
   selector: 'app-visits',
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, IonContent, IonRefresher, IonRefresherContent, IonSpinner],
+  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, WeekStripComponent, IonContent, IonRefresher, IonRefresherContent],
   template: `
     <app-main-header title="Visits"></app-main-header>
     <ion-content class="manila-list-content">
@@ -35,7 +44,25 @@ const AHEAD_DAYS = 21;
           <p>{{ error() }}</p>
         </div>
       } @else {
-        @if (next(); as v) {
+        @if (week().length) {
+          <div class="week-strip-top">
+            @if (weekProperty(); as wp) {
+              <p class="t-caption t-muted week-label manila-page-pad">{{ wp }}</p>
+            }
+            <app-week-strip
+              [calendar]="true"
+              [rangeLabel]="stripWeekRange()"
+              [days]="weekStripDays()"
+              (goToday)="goWeekToday()"
+              (openCalendar)="pickWeekFromCalendar()"
+              (prevWeek)="shiftWeek(-1)"
+              (nextWeek)="shiftWeek(1)"
+              (daySelect)="pickWeekDay($event)"
+            ></app-week-strip>
+          </div>
+        }
+
+        @if (weekContainsToday() && next(); as v) {
           <div class="manila-section-head">{{ visitDayLabel(v.startAt, v.timezone) }}</div>
           <a class="manila-card next-visit" [routerLink]="['/tabs/visits', v.id]">
             @if (nextDetail()?.property; as prop) {
@@ -66,7 +93,7 @@ const AHEAD_DAYS = 21;
           </a>
         }
 
-        @if (today().length) {
+        @if (weekContainsToday() && today().length) {
           <div class="manila-section-head">{{ next() ? 'Also today' : 'Today' }}</div>
           <div class="manila-card">
             @for (v of today(); track v.id) {
@@ -86,10 +113,9 @@ const AHEAD_DAYS = 21;
           </div>
         }
 
-        @if (upcoming().length) {
-          <div class="manila-section-head">Coming up</div>
+        @if (weekVisitsList().length) {
           <div class="manila-card">
-            @for (v of upcoming(); track v.id) {
+            @for (v of weekVisitsList(); track v.id) {
               <a class="manila-row" [routerLink]="['/tabs/visits', v.id]">
                 <span class="manila-tile manila-tile--date">
                   <span>{{ visitDayTile(v.startAt, v.timezone).weekday }}</span><span>{{ visitDayTile(v.startAt, v.timezone).day }}</span>
@@ -104,27 +130,66 @@ const AHEAD_DAYS = 21;
           </div>
         }
 
-        @if (open().length) {
-          <div class="manila-section-head">Open to claim <span class="count-badge">{{ open().length }}</span></div>
+        @if (messagesProperty(); as mp) {
           <div class="manila-card">
-            @for (v of open(); track v.id) {
-              <div class="manila-row">
-                <a class="manila-tile manila-tile--date manila-tile--open" [routerLink]="['/tabs/visits', v.id]" [attr.aria-label]="'Open ' + v.visitType.name">
-                  <span>{{ visitDayTile(v.startAt, v.timezone).weekday }}</span><span>{{ visitDayTile(v.startAt, v.timezone).day }}</span>
-                </a>
-                <a class="manila-row__text" [routerLink]="['/tabs/visits', v.id]">
-                  <span class="manila-row__title">{{ v.visitType.name }}</span>
-                  <span class="manila-row__sub">{{ v.clientName }} · {{ visitDayLabel(v.startAt, v.timezone) }}{{ v.allDay ? '' : ', ' + visitTime(v.startAt, v.timezone) }}</span>
-                </a>
-                <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="claiming() === v.id" (click)="claim(v)">
-                  @if (claiming() === v.id) { <ion-spinner name="crescent"></ion-spinner> } @else { Claim }
-                </button>
-              </div>
+            @for (m of messages(); track m.id) {
+              <a class="manila-row" [routerLink]="['/tabs/visits/properties', m.clientId, 'messages']">
+                <span class="manila-avatar manila-avatar--sm">
+                  @if (m.author?.avatarUrl) { <img [src]="resolveAssetUrl(m.author!.avatarUrl)" alt="" /> } @else { {{ initials(m.author?.name) }} }
+                </span>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">{{ m.author?.name || 'Someone' }} · {{ m.clientName }}</span>
+                  <span class="manila-row__sub">{{ preview(m.body) || 'Sent a photo' }}</span>
+                </span>
+              </a>
+            }
+            <!-- Always a way in to the thread, even when nobody has written lately. -->
+            <a class="manila-row" [routerLink]="['/tabs/visits/properties', mp.id, 'messages']">
+              <span class="manila-tile"><i-lucide name="message-square" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">Message</span>
+                <span class="manila-row__sub">{{ mp.name }}</span>
+              </span>
+              @if (messageUnreadCount() > 0) {
+                <span class="count-badge">{{ messageUnreadCount() > 99 ? '99+' : messageUnreadCount() }}</span>
+              }
+              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+            </a>
+          </div>
+        }
+
+        @if (showMoney()) {
+          <div class="manila-card">
+            @if (ready(); as r) {
+              <a class="manila-row" routerLink="/tabs/invoices/new" [queryParams]="{ billTo: 'TENANT' }">
+                <span class="manila-tile"><i-lucide name="receipt" [size]="18"></i-lucide></span>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">Ready to invoice: {{ money(r) }}</span>
+                  <span class="manila-row__sub">Create an invoice to the business</span>
+                </span>
+                <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+              </a>
+            }
+            @for (i of unpaid(); track i.id) {
+              <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
+                <span class="manila-tile manila-tile--muted"><i-lucide name="file-text" [size]="18"></i-lucide></span>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">Invoice {{ i.displayNumber }}: {{ money(i.total) }}</span>
+                  <span class="manila-row__sub">Sent {{ shortDate(i.sentAt ?? i.issueDate) }}, not paid yet</span>
+                </span>
+                <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+              </a>
             }
           </div>
         }
 
-        @if (!next() && !today().length && !upcoming().length && !open().length) {
+        @if (
+          !week().length &&
+          !messagesProperty() &&
+          !showMoney() &&
+          !weekVisitsList().length &&
+          !(weekContainsToday() && (next() || today().length))
+        ) {
           <div class="manila-state">
             <div class="manila-state-icon"><i-lucide name="calendar-check" [size]="26"></i-lucide></div>
             <h2>No visits coming up</h2>
@@ -149,6 +214,15 @@ const AHEAD_DAYS = 21;
         gap: var(--space-3);
         padding: var(--space-4);
       }
+      /* Week calendar flush to top of content; messages and visits follow. */
+      .week-strip-top {
+        padding-top: var(--space-2);
+        padding-bottom: 0;
+        margin-bottom: var(--space-4);
+      }
+      .week-label {
+        margin: 0 0 var(--space-2);
+      }
       .next-visit__body .manila-facts {
         align-self: stretch;
         padding-top: var(--space-3);
@@ -161,6 +235,10 @@ export class VisitsPage {
   private readonly visitsService = inject(VisitsService);
   private readonly auth = inject(AuthService);
   private readonly toasts = inject(ToastController);
+  private readonly calendar = inject(CalendarService);
+  private readonly messagesService = inject(PropertyMessagesService);
+  private readonly staysService = inject(StaysService);
+  private readonly moneyService = inject(MoneyService);
 
   readonly visitDayLabel = visitDayLabel;
   readonly visitDayTile = visitDayTile;
@@ -175,7 +253,15 @@ export class VisitsPage {
   readonly nextDetail = signal<VisitDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly claiming = signal<string | null>(null);
+  readonly messages = signal<(PropertyMessage & { clientName: string })[]>([]);
+  readonly weekStays = signal<CalendarStay[]>([]);
+  readonly weekStart = signal(isoWeekStart());
+  readonly weekSelected = signal(todayKey());
+  readonly ready = signal<number | null>(null);
+  readonly unpaid = signal<Invoice[]>([]);
+  readonly initials = initials;
+  readonly money = money;
+  readonly showMoney = computed(() => this.ready() != null || this.unpaid().length > 0);
 
   private readonly mine = computed(() => {
     const me = this.auth.currentUser()?.id;
@@ -186,8 +272,79 @@ export class VisitsPage {
   readonly next = computed(() => this.mine().find((v) => this.isToday(v) && v.status !== 'COMPLETED') ?? null);
   /** Today's other visits, done ones included. */
   readonly today = computed(() => this.mine().filter((v) => this.isToday(v) && v.id !== this.next()?.id));
-  readonly upcoming = computed(() => this.mine().filter((v) => !this.isToday(v) && new Date(v.startAt).getTime() > Date.now()));
-  readonly open = computed(() => this.visits().filter((v) => !v.teamMember && v.status === 'SCHEDULED' && new Date(v.endAt).getTime() > Date.now()));
+  readonly weekContainsToday = computed(() => {
+    const start = this.weekStart();
+    const end = addDays(start, 6);
+    const t = todayKey();
+    return t >= start && t <= end;
+  });
+  readonly weekVisits = computed(() => {
+    const start = this.weekStart();
+    const end = addDays(start, 6);
+    return this.mine()
+      .filter((v) => {
+        const day = visitDay(v.startAt, v.timezone);
+        return day >= start && day <= end;
+      })
+      .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+  });
+  /** Visits in the visible strip week; today hero rows are excluded when this week is the current week. */
+  readonly weekVisitsList = computed(() => {
+    const all = this.weekVisits();
+    if (!this.weekContainsToday()) return all;
+    const nextId = this.next()?.id;
+    return all.filter((v) => v.id !== nextId && !this.isToday(v));
+  });
+  /** The property whose thread the Messages section opens: the latest message's, else the week strip's. */
+  readonly messagesProperty = computed(() => {
+    const m = this.messages()[0];
+    if (m) return { id: m.clientId, name: m.clientName };
+    const id = this.weekPropertyId();
+    if (!id) return null;
+    const name = this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? '';
+    return { id, name };
+  });
+  /** Recent posts from others at the home property thread (API: last 14 days). */
+  readonly messageUnreadCount = computed(() => {
+    const id = this.messagesProperty()?.id;
+    if (!id) return 0;
+    return this.messages().filter((m) => m.clientId === id).length;
+  });
+  /** The property the week strip shows: your next visit's, else the first one booked. */
+  private readonly weekPropertyId = computed(() => this.mine()[0]?.clientId ?? this.weekStays()[0]?.clientId ?? null);
+  readonly weekProperty = computed(() => {
+    const ids = new Set([...this.weekStays().map((s) => s.clientId), ...this.mine().map((v) => v.clientId)]);
+    if (ids.size < 2) return null;
+    const id = this.weekPropertyId();
+    return this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? null;
+  });
+  /** The visible Monday–Sunday rental calendar week. Hidden when there's no property to show. */
+  readonly week = computed<CalDay[]>(() => {
+    const id = this.weekPropertyId();
+    if (!id) return [];
+    const start = this.weekStart();
+    return calendarDays(
+      Array.from({ length: 7 }, (_, i) => addDays(start, i)),
+      this.weekStays().filter((s) => s.clientId === id),
+      this.mine().filter((v) => v.clientId === id),
+    );
+  });
+
+  readonly stripWeekRange = computed(() => weekRangeLabel(this.weekStart()));
+
+  readonly weekStripDays = computed(() => {
+    const selected = this.weekSelected();
+    return this.week().map((d) => ({
+      id: d.date,
+      dow: isoDow(d.date),
+      num: d.day,
+      isToday: d.isToday,
+      isSelected: d.date === selected,
+      stayClass: `manila-cal-stay ${calStayClass(d)}`.trim(),
+      showDot: d.visits.length > 0,
+      ariaLabel: calDayAria(d),
+    }));
+  });
 
   constructor() {
     void this.load();
@@ -204,17 +361,46 @@ export class VisitsPage {
     return `${clockLabel(time)} ${day}`;
   }
 
-  async claim(v: Visit): Promise<void> {
-    this.claiming.set(v.id);
-    try {
-      await firstValueFrom(this.visitsService.claim(v.id));
-      await this.toast(`${v.visitType.name} is yours.`);
-      await this.load(false);
-    } catch (err) {
-      await this.toast((err as { error?: { message?: string } })?.error?.message ?? 'That did not work. Try again.');
-    } finally {
-      this.claiming.set(null);
+  async pickWeekFromCalendar(): Promise<void> {
+    const iso = await this.calendar.pick({ rental: true, tapSelect: true, purpose: 'week' });
+    if (iso) this.goToWeek(iso);
+  }
+
+  goWeekToday(): void {
+    this.weekStart.set(isoWeekStart());
+    this.weekSelected.set(todayKey());
+    void this.load(false);
+  }
+
+  shiftWeek(n: number): void {
+    const start = addDays(this.weekStart(), n * 7);
+    const end = addDays(start, 6);
+    this.weekStart.set(start);
+    const sel = this.weekSelected();
+    const today = todayKey();
+    if (sel < start || sel > end) {
+      this.weekSelected.set(today >= start && today <= end ? today : start);
     }
+    void this.load(false);
+  }
+
+  pickWeekDay(iso: string): void {
+    this.weekSelected.set(iso);
+  }
+
+  private goToWeek(iso: string): void {
+    this.weekStart.set(isoWeekStart(isoToDate(iso)));
+    this.weekSelected.set(iso);
+    void this.load(false);
+  }
+
+  /** First line of a message, as text. */
+  preview(html: string): string {
+    return html.replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li)>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 120);
+  }
+
+  shortDate(iso: string): string {
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
   private async load(showSpinner = true): Promise<void> {
@@ -222,16 +408,45 @@ export class VisitsPage {
     this.error.set(null);
     const from = new Date();
     from.setHours(0, 0, 0, 0);
-    const to = new Date(from.getTime() + AHEAD_DAYS * 86400000);
+    const weekEnd = isoToDate(addDays(this.weekStart(), 6));
+    weekEnd.setHours(23, 59, 59, 999);
+    const aheadEnd = new Date(from.getTime() + AHEAD_DAYS * 86400000);
+    const to = weekEnd > aheadEnd ? weekEnd : aheadEnd;
     try {
       this.visits.set(await firstValueFrom(this.visitsService.list(from, to)));
       const next = this.next();
       this.nextDetail.set(next ? await this.visitsService.getWithOccupancy(next.id).catch(() => null) : null);
+      void this.loadHomeExtras();
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'your visits'));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Messages, the week's stays and money: each section just stays hidden if its part doesn't load. */
+  private async loadHomeExtras(): Promise<void> {
+    const user = this.auth.currentUser();
+    await Promise.all([
+      firstValueFrom(this.messagesService.recent())
+        .then((list) => this.messages.set(list.slice(0, 3)))
+        .catch(() => this.messages.set([])),
+      this.loadWeekStays(),
+      ...(canUseArea(user, 'invoices')
+        ? [
+            firstValueFrom(this.moneyService.invoicePreview('TENANT', ALL_UNBILLED_FROM, localToday()))
+              .then((p) => this.ready.set(p.canGenerate && p.subtotal > 0 ? p.subtotal : null))
+              .catch(() => this.ready.set(null)),
+            firstValueFrom(this.moneyService.invoices())
+              .then((list) =>
+                this.unpaid.set(
+                  list.filter((i) => i.status === 'SENT' && !i.clientId && (i as Invoice & { createdBy?: { id: string } | null }).createdBy?.id === user?.id),
+                ),
+              )
+              .catch(() => this.unpaid.set([])),
+          ]
+        : []),
+    ]);
   }
 
   private isToday(v: Visit): boolean {
@@ -240,6 +455,16 @@ export class VisitsPage {
 
   private todayLocal(): string {
     return visitDay(new Date().toISOString());
+  }
+
+  private async loadWeekStays(): Promise<void> {
+    const start = this.weekStart();
+    const end = addDays(start, 6);
+    try {
+      this.weekStays.set(await firstValueFrom(this.staysService.list(start, end)));
+    } catch {
+      this.weekStays.set([]);
+    }
   }
 
   private async toast(message: string): Promise<void> {

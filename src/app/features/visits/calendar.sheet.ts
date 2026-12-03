@@ -1,0 +1,2 @@
+/** @deprecated Use `ManilaCalendarSheet` via `CalendarService`. Kept for lazy-import path stability. */
+export { ManilaCalendarSheet as CalendarSheet } from '../../shared/calendar/manila-calendar.sheet';

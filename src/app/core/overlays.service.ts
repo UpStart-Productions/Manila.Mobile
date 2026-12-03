@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ModalController } from '@ionic/angular/standalone';
 import { blurOnClose, bottomSheet, keyboardSyncedEnter } from '../shared/sheets/bottom-sheet';
+import { CalendarService } from '../shared/calendar/calendar.service';
 import { QuickAddTaskService } from '../shared/quick-add/quick-add-task.service';
 import { SearchPage } from '../features/search/search.page';
 import type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.component';
@@ -12,6 +13,7 @@ export type { MenuItem, MenuSheetOptions } from '../shared/sheets/menu-sheet.com
 export class OverlaysService {
   private readonly modals = inject(ModalController);
   private readonly quickAdd = inject(QuickAddTaskService);
+  private readonly calendar = inject(CalendarService);
 
   constructor() {
     // Load the sheets in the background after start-up, so the first tap opens one instantly
@@ -19,7 +21,7 @@ export class OverlaysService {
     setTimeout(() => {
       void import('../shared/sheets/menu-sheet.component');
       void import('../shared/sheets/picker-sheet.component');
-      void import('../shared/sheets/date-sheet.component');
+      void import('../shared/calendar/manila-calendar.sheet');
       void import('../features/people/person-detail.sheet');
     }, 1500);
   }
@@ -40,6 +42,13 @@ export class OverlaysService {
     const { NotificationsSheet } = await import('../features/notifications/notifications.sheet');
     const modal = await this.modals.create({ component: NotificationsSheet });
     await modal.present();
+  }
+
+  /** Rental booking calendar (same sheet as Time; `rental` input). pickWeek: tap a day returns yyyy-mm-dd. */
+  async openCalendar(opts: { pickWeek?: boolean } = {}): Promise<string | undefined> {
+    const pickWeek = opts.pickWeek ?? false;
+    const iso = await this.calendar.pick({ rental: true, pickWeek, tapSelect: pickWeek });
+    return typeof iso === 'string' ? iso : undefined;
   }
 
   /** `send` goes to Mani right away; `draft` only fills the message box. */

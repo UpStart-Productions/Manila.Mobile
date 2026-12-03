@@ -10,13 +10,30 @@ export interface StayOccupancyRow {
   kind: string;
 }
 
-/** Rental stays overlapping a day at one property. */
+/** A stay on the rental calendar (GET /stays; crew never get guest names). */
+export interface CalendarStay extends StayOccupancyRow {
+  id: string;
+  clientId: string;
+  clientName: string;
+  kind: 'GUEST' | 'OWNER' | 'BLOCK';
+  checkInTime: string;
+  checkOutTime: string;
+  adults: number | null;
+  children: number | null;
+}
+
+/** Rental stays at the properties the person works at. */
 @Injectable({ providedIn: 'root' })
 export class StaysService {
   private readonly api = inject(ApiService);
 
   listForDay(clientId: string, day: string): Observable<StayOccupancyRow[]> {
     return this.api.get<StayOccupancyRow[]>('/stays', { from: day, to: day, clientId });
+  }
+
+  /** Stays overlapping from–to (local "YYYY-MM-DD"), every property or one. */
+  list(from: string, to: string, clientId?: string | null): Observable<CalendarStay[]> {
+    return this.api.get<CalendarStay[]>('/stays', { from, to, clientId: clientId ?? undefined });
   }
 }
 

@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../shared/initials';
 import { AuthService } from '../../core/auth.service';
 import { MoneyService } from '../../core/money.service';
 import { shellFor } from '../../core/shell';
+import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
 
 interface InvoiceDetail extends Invoice {
   billTo?: 'CLIENT' | 'TENANT';
@@ -33,7 +34,7 @@ interface InvoiceDetail extends Invoice {
           <span class="t-secondary t-muted">{{ i.displayNumber }}</span>
           <h1 class="t-numeric">{{ money(i.total) }}</h1>
           <div class="manila-chip-row">
-            <span class="manila-chip" [class.manila-chip--alert]="overdue()">{{ statusLabel() }}</span>
+            <span class="manila-chip manila-chip--invoice" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
             @if (i.client && !isCrew) {
               <a class="manila-chip" [routerLink]="['/tabs/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
             } @else if (i.billToName) {
@@ -104,15 +105,11 @@ export class InvoiceDetailPage {
 
   readonly overdue = computed(() => {
     const i = this.invoice();
-    return !!i && i.status === 'SENT' && !!i.dueDate && new Date(i.dueDate).getTime() < Date.now() - 86400000;
+    return !!i && invoiceIsOverdue(i);
   });
 
-  readonly statusLabel = computed(() => {
-    const i = this.invoice();
-    if (!i) return '';
-    if (this.overdue()) return 'Overdue';
-    return { DRAFT: i.billTo === 'TENANT' ? 'Not sent' : 'Draft', SENT: 'Sent', PAID: 'Paid', VOID: 'Void' }[i.status];
-  });
+  readonly invoiceStatusListLabel = invoiceStatusListLabel;
+  readonly invoiceStatusChipClass = invoiceStatusChipClass;
 
   constructor() {
     firstValueFrom(this.api.get<InvoiceDetail>(`/invoices/${this.id}`))

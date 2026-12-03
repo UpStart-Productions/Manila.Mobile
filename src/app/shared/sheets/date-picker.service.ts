@@ -1,21 +1,18 @@
 import { Injectable, inject } from '@angular/core';
-import { ModalController } from '@ionic/angular/standalone';
-import { bottomSheet } from './bottom-sheet';
+import { CalendarService } from '../calendar/calendar.service';
 
-/** Opens the shared date sheet. Resolves with yyyy-mm-dd, null when the date is removed, or undefined when cancelled. */
+/** Opens the shared calendar (plain bottom sheet). Resolves yyyy-mm-dd, null when removed, undefined when cancelled. */
 @Injectable({ providedIn: 'root' })
 export class DatePickerService {
-  private readonly modals = inject(ModalController);
+  private readonly calendar = inject(CalendarService);
 
   async pick(value: string | null | undefined, opts: { allowRemove?: boolean } = {}): Promise<string | null | undefined> {
-    const { DateSheetComponent } = await import('./date-sheet.component');
-    const modal = await this.modals.create({
-      component: DateSheetComponent,
-      componentProps: { value: value ?? null, allowRemove: opts.allowRemove ?? !!value },
-      ...bottomSheet(),
+    return this.calendar.pick({
+      value: value ?? null,
+      purpose: 'due',
+      allowRemove: opts.allowRemove ?? !!value,
+      quickPicks: true,
+      tapSelect: false,
     });
-    await modal.present();
-    const { data, role } = await modal.onDidDismiss<{ value: string | null }>();
-    return role === 'select' ? (data?.value ?? null) : undefined;
   }
 }

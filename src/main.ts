@@ -88,9 +88,9 @@ import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { authInterceptor } from './app/core/auth.interceptor';
 import { addIcons } from 'ionicons';
-import { trash } from 'ionicons/icons';
+import { close, trash } from 'ionicons/icons';
 
-addIcons({ trash });
+addIcons({ close, trash });
 
 bootstrapApplication(AppComponent, {
   providers: [

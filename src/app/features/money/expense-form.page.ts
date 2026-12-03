@@ -12,6 +12,7 @@ import { MoneyService } from '../../core/money.service';
 import { ProjectsService } from '../../core/projects.service';
 import { CapturedReceipt, ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
 import { ExpenseCategory, Project } from '../../core/models';
+import { DateFieldComponent } from '../../shared/sheets/date-field.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
 import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
@@ -29,6 +30,7 @@ import { CurrencyInputComponent } from '../../shared/fields/currency-input.compo
     IonSpinner,
     IonButton,
     PickerFieldComponent,
+    DateFieldComponent,
     CurrencyInputComponent,
   ],
   template: `
@@ -54,10 +56,7 @@ import { CurrencyInputComponent } from '../../shared/fields/currency-input.compo
           <span class="manila-field__label">What was it for?</span>
           <ion-input placeholder="Lunch with Harbor Coffee" [(ngModel)]="description" autocapitalize="sentences"></ion-input>
         </label>
-        <label class="manila-field">
-          <span class="manila-field__label">Date</span>
-          <ion-input type="date" [(ngModel)]="incurredOn"></ion-input>
-        </label>
+        <app-date-field label="Date" [value]="incurredOn" (valueChange)="incurredOn = $event"></app-date-field>
         <app-picker-field label="Category" [options]="categoryOptions()" [value]="category" (valueChange)="category = $event"></app-picker-field>
         <!-- Crew only bill their own invoice to the business: always reimbursed, no projects or clients. -->
         @if (!isCrew) {

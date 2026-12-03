@@ -13,7 +13,7 @@ import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito';
 import { decodeJWT } from '@aws-amplify/core';
 import { environment } from '../../environments/environment';
 import { signInWithGoogleNative } from './google-sign-in';
-import { useNativeTokenStorage } from './native-token-storage';
+import { readTokenStorage, useNativeTokenStorage } from './native-token-storage';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CurrentUser } from './models';
@@ -76,12 +76,55 @@ export class AuthService {
         return;
       } catch (err) {
         console.warn('[auth] session restore failed', (err as Error)?.name, (err as Error)?.message);
-        if (isSessionRejected(err) || (err as Error)?.name === 'TimeoutError' || attempt === 2) break;
+        if (isSessionRejected(err)) break;
+        if ((err as Error)?.name === 'TimeoutError' || attempt === 2) {
+          // Slow or no network. The saved session is still good; stay signed in and let requests retry.
+          if (await this.hasStoredSession()) {
+            this.state.set('authenticated');
+            void this.loadCurrentUser().then(() => this.syncTenantWorkspaces()).catch(() => undefined);
+            return;
+          }
+          break;
+        }
         await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
       }
     }
     this.cachedIdToken = null;
     this.state.set('unauthenticated');
+  }
+
+  /**
+   * True while Amplify still holds a refresh token. Amplify only deletes it when Cognito rejects it
+   * (expired, revoked, user disabled), never on network or service errors, so this is the one
+   * test for "really signed out".
+   */
+  async hasStoredSession(): Promise<boolean> {
+    const prefix = `CognitoIdentityServiceProvider.${environment.cognito.userPoolClientId}`;
+    try {
+      const user = await readTokenStorage(`${prefix}.LastAuthUser`);
+      if (!user) return false;
+      return !!(await readTokenStorage(`${prefix}.${user}.refreshToken`));
+    } catch {
+      return true; // can't read storage: never treat that as a sign-out
+    }
+  }
+
+  /**
+   * After a 401: get a fresh token. 'refreshed' = retry the call; 'rejected' = Cognito refused the
+   * refresh token (the only case that signs out); 'transient' = network/service trouble, stay signed in.
+   */
+  async recoverFromUnauthorized(): Promise<'refreshed' | 'rejected' | 'transient'> {
+    try {
+      const session = await fetchAuthSession({ forceRefresh: true });
+      const idToken = session.tokens?.idToken?.toString() ?? null;
+      if (idToken) {
+        this.cachedIdToken = idToken;
+        return 'refreshed';
+      }
+    } catch {
+      /* fall through to the storage check */
+    }
+    return (await this.hasStoredSession()) ? 'transient' : 'rejected';
   }
 
   async signInWithPassword(
@@ -163,7 +206,9 @@ export class AuthService {
     this.cachedIdToken = null;
     this.currentUser.set(null);
     try {
-      await signOut({ global: true });
+      // This device only. A global sign-out revokes every refresh token for the user, which
+      // logged the web app out too. Only an explicit Log out on that device should end its session.
+      await signOut();
     } catch {
       /* ignore — still clear local state below */
     }

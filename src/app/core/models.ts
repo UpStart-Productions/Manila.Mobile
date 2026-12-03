@@ -443,6 +443,8 @@ export interface InvoicePreviewLine {
   timeEntryIds: string[];
   expenseIds?: string[];
   startedAt: string;
+  /** hour = logged time; unit = flat per visit (payUnits) or expense. */
+  measure?: 'hour' | 'unit';
 }
 
 export interface InvoicePreview {

@@ -139,6 +139,11 @@
     --background: transparent;
     --border-color: var(--manila-border);
   }
+
+  /* Sliding rows in a card need an opaque item fill or the row and label desync on close. */
+  ion-item-sliding ion-item {
+    --background: var(--manila-card);
+  }
 }
 
 /*
@@ -180,9 +185,25 @@ ion-item-sliding ion-item {
   --background: var(--manila-card);
 }
 
+ion-item-sliding ion-label.ion-text-wrap {
+  overflow: visible;
+  white-space: normal;
+}
+
 ion-item-option ion-icon[slot='icon-only'] {
   width: var(--size-icon-in-tile);
   height: var(--size-icon-in-tile);
+}
+
+/* Swipe dismiss (invoice remove, etc.): small ×, not danger red. */
+ion-item-option.manila-item-option--dismiss {
+  --background: var(--manila-surface-muted);
+  --color: var(--manila-navy);
+
+  ion-icon[slot='icon-only'] {
+    width: var(--size-icon-in-quick);
+    height: var(--size-icon-in-quick);
+  }
 }
 
 ion-list ion-item {
@@ -271,6 +292,35 @@ ion-list app-task-row ion-item {
   font: var(--t-body-strong);
   font-variant-numeric: tabular-nums;
   color: var(--manila-navy);
+}
+
+/* Date + amount on one line; description wraps full width below (invoice builder). */
+.manila-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+
+  .manila-row__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .manila-row__head-lead {
+    flex: 1;
+    min-width: 0;
+    color: var(--manila-navy);
+  }
+
+  .manila-row__body {
+    width: 100%;
+    margin: 0;
+    color: var(--manila-text-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Title/sub inside an Ionic ion-label: the extra scope beats Ionic's own grey <p> colour. */
@@ -436,6 +486,49 @@ ion-item .manila-tile {
     background: var(--manila-coral-50);
     color: var(--manila-coral-dark);
   }
+
+  /* Invoice list + detail: compact status (Not sent / Sent / Paid / Overdue). */
+  &.manila-chip--invoice {
+    padding: 0 var(--space-2);
+    font: var(--t-caption);
+  }
+
+  &.manila-chip--invoice-draft {
+    background: var(--manila-warn-bg);
+    color: var(--manila-warn-fg);
+  }
+
+  &.manila-chip--invoice-sent {
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+  }
+
+  &.manila-chip--invoice-overdue {
+    background: var(--manila-coral-50);
+    color: var(--manila-coral-dark);
+  }
+
+  &.manila-chip--invoice-paid {
+    background: var(--manila-success-50);
+    color: var(--ion-color-success);
+  }
+
+  &.manila-chip--invoice-void {
+    background: var(--manila-surface-muted);
+    color: var(--manila-text-muted);
+  }
+}
+
+/* Chip + date on invoice list rows. */
+.manila-row__sub.manila-invoice-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
 }
 
 .count-badge {
@@ -714,6 +807,43 @@ ion-item .manila-tile {
 
   .manila-field-hint {
     margin: var(--space-1) 0 0;
+  }
+}
+
+/* app-date-field / app-picker-field: label column + value column (From/To dates align). */
+.manila-field.picker-field:not(.picker-field--action) {
+  display: grid;
+  grid-template-columns: var(--manila-picker-label-width) 1fr auto;
+  column-gap: var(--space-2);
+  align-items: center;
+
+  .manila-field__label {
+    margin: 0;
+  }
+
+  .picker-field__value {
+    min-width: 0;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+.manila-field.picker-field.picker-field--action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+
+  .picker-field__value {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .picker-field__action {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-weight: var(--weight-medium);
   }
 }
 
@@ -1141,6 +1271,10 @@ app-detail-header.manila-detail-large-title ion-title.manila-detail-title-hit {
   ion-segment {
     width: 100%;
   }
+
+  &.manila-segment--inset {
+    padding: 0;
+  }
 }
 
 /* Skeleton lines for a loading hero (title + subtitle). */
@@ -1280,9 +1414,21 @@ ion-header.manila-surface ion-toolbar {
   }
 }
 
-/* Tinted summary row at the end of a card (invoice total). */
+/* Invoice total (distinct from soft buttons; larger label + amount). */
 .manila-row.manila-row--total {
-  background: var(--manila-ocean-50);
+  padding: var(--space-4) var(--space-5);
+  background: transparent;
+
+  .manila-row__title {
+    font: var(--t-heading);
+    color: var(--manila-navy-text);
+  }
+
+  .manila-row__value {
+    font: var(--t-figure);
+    font-variant-numeric: tabular-nums;
+    color: var(--manila-navy);
+  }
 }
 
 /* The app's search box look: on a button that opens search, or (.manila-search-box) around a
@@ -2539,4 +2685,394 @@ html.keyboard-open {
 /* A photo used as a row's lead (property guide entries). */
 img.manila-tile {
   object-fit: cover;
+}
+
+// ── Week strip (Time + Visits Coming up) ───────────────────────────────────
+
+/* Turnover day: coral diagonal crosses the date — keep the num readable on month grid + week strip. */
+@mixin manila-cal-turnover-num {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  -webkit-text-stroke: 1px var(--manila-card);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 2px var(--manila-card),
+    0 0 4px var(--manila-card),
+    0 0 6px var(--manila-card),
+    0 1px 2px var(--manila-card);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.35em;
+    height: 1.35em;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--manila-card);
+    z-index: -1;
+    box-shadow: 0 0 0 1px var(--manila-card), 0 0 4px var(--manila-card);
+  }
+}
+
+@mixin manila-cal-stay-halves {
+  &.l-guest { --cal-l: var(--manila-cal-guest); }
+  &.r-guest { --cal-r: var(--manila-cal-guest); }
+  &.l-owner { --cal-l: var(--manila-cal-owner); }
+  &.r-owner { --cal-r: var(--manila-cal-owner); }
+  &.l-block { --cal-l: var(--manila-cal-block); }
+  &.r-block { --cal-r: var(--manila-cal-block); }
+
+  &.is-turn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom right,
+      transparent calc(50% - 1.5px),
+      var(--manila-cal-turn) calc(50% - 1.5px),
+      var(--manila-cal-turn) calc(50% + 1.5px),
+      transparent calc(50% + 1.5px)
+    );
+  }
+
+  &.is-other-month {
+    opacity: 0.35;
+  }
+}
+
+.manila-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
+}
+
+.manila-week-nav__start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.manila-week-nav__pill {
+  font: var(--t-body);
+  color: var(--manila-navy);
+}
+
+.manila-week-nav__range {
+  white-space: nowrap;
+}
+
+.manila-week-nav__arrows {
+  display: flex;
+}
+
+/* Seven columns: DOW / date circle / hours or visit dot. */
+.manila-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--manila-border);
+}
+
+.manila-week-strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--manila-navy);
+  -webkit-tap-highlight-color: transparent;
+
+  .manila-week-strip__dow,
+  .manila-week-strip__footer {
+    color: var(--manila-text-muted);
+  }
+
+  .manila-week-strip__num {
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  &.is-today .manila-week-strip__num:not(.manila-cal-stay) {
+    color: var(--manila-coral-dark);
+  }
+
+  &.is-selected {
+    .manila-week-strip__num:not(.manila-cal-stay) {
+      background: var(--manila-coral);
+      color: var(--manila-on-dark);
+    }
+
+    .manila-week-strip__dow,
+    .manila-week-strip__footer {
+      color: var(--manila-coral-dark);
+    }
+  }
+
+  &.is-selected .manila-week-strip__num.manila-cal-stay {
+    border-color: var(--manila-coral);
+  }
+
+  &.is-today:not(.is-selected) .manila-week-strip__num.manila-cal-stay {
+    border-color: var(--manila-coral);
+  }
+}
+
+/* Rental stay halves on the week-strip date circle (see mixin with .manila-cal-day below). */
+.manila-week-strip__num.manila-cal-stay {
+  position: relative;
+  border: 1px solid var(--manila-border);
+  background: linear-gradient(to bottom right, var(--cal-l, var(--manila-card)) 50%, var(--cal-r, var(--manila-card)) 50%);
+  @include manila-cal-stay-halves;
+
+  .manila-week-strip__num-digit {
+    position: relative;
+    z-index: 1;
+    line-height: 1;
+  }
+
+  &.is-turn {
+    isolation: isolate;
+
+    .manila-week-strip__num-digit {
+      @include manila-cal-turnover-num;
+    }
+  }
+}
+
+.manila-week-strip__dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+}
+
+// ── Rental calendar (month view) ───────────────────────────────────────────
+
+/* Seven columns of day squares. */
+.manila-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.manila-cal-weekday {
+  font: var(--t-caption);
+  color: var(--manila-text-muted);
+  text-align: center;
+}
+
+/* Plain date sheet: round day cells (app-manila-calendar-grid variant="round"). */
+.manila-cal.manila-cal--round {
+  row-gap: var(--space-1);
+  justify-items: center;
+  align-items: center;
+}
+
+.manila-cal-round-day {
+  width: var(--manila-cal-day-size);
+  height: var(--manila-cal-day-size);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--manila-navy);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-past {
+    color: var(--manila-text-faint);
+  }
+
+  &.is-other-month {
+    opacity: 0.35;
+  }
+
+  &:not(.manila-cal-stay) {
+    &.is-today {
+      border-color: var(--ion-color-primary);
+    }
+
+    &.is-selected {
+      border-color: var(--ion-color-primary);
+      background: var(--ion-color-primary);
+      color: var(--manila-on-dark);
+    }
+  }
+}
+
+.manila-rental-calendar-sheet {
+  padding: var(--space-3) var(--space-5) calc(var(--space-4) + var(--ion-safe-area-bottom, 0px));
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.manila-rental-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.manila-rental-calendar-day {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--manila-border);
+}
+
+/* Rental stays on round cells (week strip + full month). */
+.manila-cal-round-day.manila-cal-stay {
+  position: relative;
+  border: 1px solid var(--manila-border);
+  background: linear-gradient(to bottom right, var(--cal-l, var(--manila-card)) 50%, var(--cal-r, var(--manila-card)) 50%);
+  @include manila-cal-stay-halves;
+
+  .manila-cal-round-day__num {
+    position: relative;
+    z-index: 1;
+    font: var(--t-body-strong);
+    line-height: 1;
+  }
+
+  &.is-turn .manila-cal-round-day__num {
+    @include manila-cal-turnover-num;
+  }
+
+  /* Check-out or turnover: dark coral ring (1px, same as other stay cells). */
+  &.is-checkout {
+    border-color: var(--manila-coral-dark);
+  }
+
+  &.is-today:not(.is-selected) {
+    border-color: var(--manila-coral);
+  }
+
+  &.is-selected {
+    border-color: var(--manila-coral);
+  }
+}
+
+.manila-calendar-quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+
+  .manila-btn {
+    padding: 0;
+    border-color: transparent;
+    background: var(--manila-surface-header);
+    color: var(--manila-navy-text);
+  }
+
+  .manila-btn.is-on {
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+  }
+}
+
+.manila-calendar-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--manila-navy-text);
+}
+
+.manila-calendar-footer {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+
+  .manila-btn {
+    flex: 1;
+  }
+}
+
+/*
+ * One day. The square is split on its diagonal (bottom-left to top-right): the upper-left half is the stay
+ * checking out (or the night before), the lower-right half the stay checking in (or the night after). A full
+ * night fills both; a check-in day only the right; a check-out day only the left. Same-day turnovers get a
+ * coral line on the diagonal: the days a cleaner scans for.
+ */
+.manila-cal-day {
+  @include manila-cal-stay-halves;
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(to bottom right, var(--cal-l, var(--manila-card)) 50%, var(--cal-r, var(--manila-card)) 50%);
+  color: var(--manila-navy-text);
+  font: var(--t-secondary);
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-today {
+    border-color: var(--ion-color-primary);
+    border-width: 2px;
+  }
+
+  &.is-selected {
+    box-shadow: 0 0 0 2px var(--manila-navy);
+  }
+
+  .manila-cal-day__num {
+    position: relative;
+    z-index: 1;
+    font: var(--t-body-strong);
+  }
+
+  /* A visit of yours that day. */
+  .manila-cal-day__dot {
+    position: relative;
+    z-index: 1;
+    width: var(--space-2);
+    height: var(--space-2);
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--ion-color-primary);
+  }
+}
+
+/* Key under the calendar — swatch column aligns across rows (display: contents per item). */
+.manila-cal-legend {
+  display: grid;
+  grid-template-columns: var(--manila-cal-legend-size) max-content var(--manila-cal-legend-size) max-content;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-5);
+  margin-left: calc(var(--space-2) + var(--space-1) - 0.1875rem);
+  font: var(--t-caption);
+  color: var(--manila-text-muted);
+
+  .manila-cal-legend__item {
+    display: contents;
+  }
+
+  .manila-cal-legend-swatch {
+    width: var(--manila-cal-legend-size);
+    height: var(--manila-cal-legend-size);
+    justify-self: start;
+    pointer-events: none;
+  }
 }

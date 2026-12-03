@@ -42,9 +42,14 @@
             <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
               <span class="manila-row__text">
                 <span class="manila-row__title">{{ i.client?.name || 'No account' }}</span>
-                <span class="manila-row__sub" [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
+                <span class="manila-row__sub manila-invoice-row-meta">
+                  <span class="manila-chip manila-chip--invoice" [class]="invoiceStatusChipClass(i.status, isOverdue(i))">
+                    {{ invoiceStatusListLabel(i) }}
+                  </span>
+                  <span [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
+                </span>
               </span>
-              <span class="manila-row__value">{{ money(i.total) }}</span>
+              <span class="manila-row__value t-numeric">{{ money(i.total) }}</span>
             </a>
           }
         }

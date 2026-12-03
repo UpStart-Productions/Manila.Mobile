@@ -29,13 +29,16 @@ import {
 import { apiErrorMessage } from '../../shared/initials';
 import { TimeEntrySheet } from './time-entry.sheet';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
+import { CalendarService } from '../../shared/calendar/calendar.service';
+import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
+import { isoToDate, localIsoDate, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 
 /** Time, Harvest style: a week strip to move through weeks and days, that day's entries, and + to add time. */
 @Component({
   selector: 'app-time',
   templateUrl: 'time.page.html',
   styleUrls: ['time.page.scss'],
-  imports: [SkeletonListComponent, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonButton],
+  imports: [SkeletonListComponent, WeekStripComponent, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonButton],
 })
 export class TimePage implements ViewWillEnter {
   readonly timer = inject(TimerService);
@@ -43,6 +46,7 @@ export class TimePage implements ViewWillEnter {
   private readonly auth = inject(AuthService);
   private readonly modals = inject(ModalController);
   private readonly toasts = inject(ToastController);
+  private readonly calendar = inject(CalendarService);
   readonly router = inject(Router);
 
   readonly formatMinutes = formatMinutes;
@@ -76,19 +80,8 @@ export class TimePage implements ViewWillEnter {
     });
   });
 
-  readonly weekLabel = computed(() => {
-    const s = this.weekStart();
-    const e = addDays(s, 6);
-    const thisWeek = sameDay(s, startOfWeek());
-    if (thisWeek) return 'This week';
-    if (sameDay(s, addDays(startOfWeek(), -7))) return 'Last week';
-    const sameMonth = s.getMonth() === e.getMonth();
-    const a = s.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const b = e.toLocaleDateString(undefined, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' });
-    return `${a} – ${b}`;
-  });
-
   readonly isThisWeek = computed(() => sameDay(this.weekStart(), startOfWeek()));
+  readonly stripWeekRange = computed(() => weekRangeLabel(localIsoDate(this.weekStart())));
 
   readonly dayEntries = computed(() =>
     this.entries()
@@ -100,6 +93,17 @@ export class TimePage implements ViewWillEnter {
     const now = this.timer.now();
     return this.dayEntries().reduce((s, e) => s + entryMinutes(e, now), 0);
   });
+
+  readonly stripDays = computed(() =>
+    this.days().map((d) => ({
+      id: localIsoDate(d.date),
+      dow: d.dow,
+      num: d.num,
+      isToday: d.isToday,
+      isSelected: d.isSelected,
+      footer: formatMinutes(d.total),
+    })),
+  );
 
   readonly weekTotal = computed(() => this.days().reduce((s, d) => s + d.total, 0));
   readonly weekBillable = computed(() => {
@@ -160,6 +164,27 @@ export class TimePage implements ViewWillEnter {
 
   select(date: Date): void {
     this.selected.set(date);
+  }
+
+  selectDay(id: string): void {
+    this.select(isoToDate(id));
+  }
+
+  async pickWeekFromCalendar(): Promise<void> {
+    const value = await this.calendar.pick({
+      value: localIsoDate(this.selected()),
+      purpose: 'week',
+      quickPicks: false,
+      allowRemove: false,
+      tapSelect: true,
+    });
+    if (!value) return;
+    const d = isoToDate(value);
+    const start = startOfWeek(d);
+    const moved = !sameDay(start, this.weekStart());
+    this.weekStart.set(start);
+    this.selected.set(d > today() ? (sameDay(start, startOfWeek()) ? today() : start) : d);
+    if (moved) void this.load(true);
   }
 
   /** Swipe across the day list to move a day back or forward. */

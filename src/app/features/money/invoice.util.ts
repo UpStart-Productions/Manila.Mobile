@@ -1,4 +1,4 @@
-import type { Invoice } from '../../core/models';
+import type { Invoice, InvoicePreviewLine, InvoiceStatus } from '../../core/models';
 
 /** Today as local "YYYY-MM-DD". */
 export function localToday(): string {
@@ -11,4 +11,113 @@ export const ALL_UNBILLED_FROM = '2000-01-01';
 /** Draft, Sent, Paid or Void in plain words. */
 export function invoiceStatusLabel(i: Pick<Invoice, 'status'>): string {
   return { DRAFT: 'Not sent', SENT: 'Sent', PAID: 'Paid', VOID: 'Void' }[i.status] ?? i.status;
+}
+
+export function invoiceIsOverdue(i: Pick<Invoice, 'status' | 'dueDate'>): boolean {
+  return i.status === 'SENT' && !!i.dueDate && new Date(i.dueDate).getTime() < Date.now() - 86400000;
+}
+
+/** List and detail chips: Not sent / Sent / Overdue / Paid / Void. */
+export function invoiceStatusListLabel(i: Pick<Invoice, 'status' | 'dueDate'>): string {
+  if (invoiceIsOverdue(i)) return 'Overdue';
+  return invoiceStatusLabel(i);
+}
+
+/** Theme modifier for `.manila-chip.manila-chip--invoice` (stack with status class). */
+export function invoiceStatusChipClass(status: InvoiceStatus, overdue = false): string {
+  if (status === 'SENT' && overdue) return 'manila-chip--invoice-overdue';
+  return (
+    {
+      DRAFT: 'manila-chip--invoice-draft',
+      SENT: 'manila-chip--invoice-sent',
+      PAID: 'manila-chip--invoice-paid',
+      VOID: 'manila-chip--invoice-void',
+    }[status] ?? 'manila-chip--muted'
+  );
+}
+
+/** Visit type / task from the invoice line (e.g. "Cleaning"). */
+export function invoiceWorkLineTitle(description: string): string {
+  const head = description.split('\n')[0]?.trim() ?? '';
+  const dash = head.indexOf(' — ');
+  if (dash >= 0) {
+    const task = head.slice(dash + 3).trim();
+    if (task) return task;
+  }
+  return head || 'Time';
+}
+
+/** Work date for the invoice row header (matches API MM/DD/YY when possible). */
+export function invoiceWorkLineDate(line: Pick<InvoicePreviewLine, 'description' | 'startedAt'>): string {
+  if (line.startedAt) {
+    const d = new Date(line.startedAt);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
+    }
+  }
+  const head = line.description.split('\n')[0]?.trim() ?? '';
+  const dash = head.indexOf(' — ');
+  if (dash >= 0) return head.slice(0, dash).trim();
+  return head;
+}
+
+/** Title, quantity, and notes — full width under the date and amount. */
+export function invoiceWorkLineDetail(line: InvoicePreviewLine, formatMoney: (n: number) => string): string {
+  const title = invoiceWorkLineTitle(line.description);
+  const note = invoiceWorkLineNote(line.description, title);
+
+  const isExpense = !line.timeEntryIds.length && (line.expenseIds?.length ?? 0) > 0;
+  const parts: string[] = [title];
+  if (!isExpense) {
+    const q = line.quantity;
+    const fractional = Math.abs(q - Math.round(q)) > 0.001;
+    const byHour = line.measure === 'hour' || (line.measure == null && (q > 1 || fractional));
+    if (byHour) {
+      parts.push(`${formatInvoiceHours(q)} at ${formatMoney(line.unitPrice)}/hr`);
+    } else {
+      const unit = invoiceWorkUnitName(title);
+      const count = q === 1 ? '1' : Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/\.?0+$/, '');
+      parts.push(q === 1 ? `1 ${unit}` : `${count} ${unit}s`);
+    }
+  }
+  if (note) parts.push(note);
+  return parts.join(' · ');
+}
+
+/**
+ * Timesheet note on the invoice line (API body). Often "Turnover clean: Property" or old test
+ * seed copy "Test visit: Property" — keep the property name, drop redundant visit-type wording.
+ */
+function invoiceWorkLineNote(description: string, title: string): string {
+  const raw = description
+    .split('\n')
+    .slice(1)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(' ');
+  if (!raw) return '';
+
+  const testSeed = raw.replace(/^test visit:\s*/i, '').trim();
+  if (testSeed !== raw) return testSeed;
+
+  if (title) {
+    const prefix = new RegExp(`^${escapeForRegExp(title)}\\s*:\\s*`, 'i');
+    if (prefix.test(raw)) return raw.replace(prefix, '').trim();
+  }
+
+  return raw;
+}
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function invoiceWorkUnitName(title: string): string {
+  if (/clean/i.test(title)) return 'cleaning';
+  return 'visit';
+}
+
+function formatInvoiceHours(q: number): string {
+  const s = Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/\.?0+$/, '');
+  return `${s} ${q === 1 ? 'hr' : 'hrs'}`;
 }

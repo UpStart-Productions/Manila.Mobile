@@ -9,7 +9,13 @@ import { AuthService } from '../../core/auth.service';
 import { MoneyService } from '../../core/money.service';
 import { Invoice, InvoicePreview, canUseArea, money } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
-import { ALL_UNBILLED_FROM, invoiceStatusLabel, localToday } from './invoice.util';
+import {
+  ALL_UNBILLED_FROM,
+  invoiceIsOverdue,
+  invoiceStatusChipClass,
+  invoiceStatusListLabel,
+  localToday,
+} from './invoice.util';
 
 /**
  * Your invoices to the business (the crew's Invoices tab): what's ready to bill, a way to log what you
@@ -62,9 +68,14 @@ import { ALL_UNBILLED_FROM, invoiceStatusLabel, localToday } from './invoice.uti
               <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
                 <span class="manila-row__text">
                   <span class="manila-row__title">Invoice {{ i.displayNumber }}</span>
-                  <span class="manila-row__sub">{{ statusLabel(i) }} · {{ date(i.sentAt ?? i.issueDate) }}</span>
+                  <span class="manila-row__sub manila-invoice-row-meta">
+                    <span class="manila-chip manila-chip--invoice" [class]="invoiceStatusChipClass(i.status, invoiceIsOverdue(i))">
+                      {{ invoiceStatusListLabel(i) }}
+                    </span>
+                    <span>{{ date(i.sentAt ?? i.issueDate) }}</span>
+                  </span>
                 </span>
-                <span class="manila-row__value">{{ money(i.total) }}</span>
+                <span class="manila-row__value t-numeric">{{ money(i.total) }}</span>
               </a>
             }
           </div>
@@ -92,7 +103,9 @@ export class InvoicesPage implements ViewDidEnter {
   private readonly router = inject(Router);
 
   readonly money = money;
-  readonly statusLabel = invoiceStatusLabel;
+  readonly invoiceIsOverdue = invoiceIsOverdue;
+  readonly invoiceStatusListLabel = invoiceStatusListLabel;
+  readonly invoiceStatusChipClass = invoiceStatusChipClass;
 
   readonly preview = signal<InvoicePreview | null>(null);
   readonly invoices = signal<Invoice[]>([]);
