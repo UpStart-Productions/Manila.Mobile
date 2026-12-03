@@ -14,6 +14,10 @@
   --manila-coral: #ff7a5c;
   --manila-coral-dark: #c8432e;
   --manila-coral-50: #fff4f1;
+  /** Done / paid / checklist finished — brighter than legacy ion success. */
+  --manila-green: #22c55e;
+  --manila-green-dark: #16a34a;
+  --manila-green-50: #bbf7d0;
   --manila-sun: #ffc94a;
   /** Home weather hero sky layers (dashboard Today). */
   --manila-weather-sky-a: var(--manila-ocean-dark);
@@ -76,7 +80,6 @@
   --manila-card: #ffffff;
 
   --manila-surface-muted: #eef2f5;
-  --manila-success-50: #e3f3ea;
   --manila-input-border: #cfdde8;
   --manila-disabled: #c7d6e2;
 

@@ -3,27 +3,34 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, Mod
 import { LucideAngularModule } from 'lucide-angular';
 import { PropertyGuideItem } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
+import { DynamicLucideComponent } from '../../shared/dynamic-lucide.component';
+import { guideBodyHtml, guideHasBody } from './property-guide.util';
 
 /** One property guide topic: photo and instructions. */
 @Component({
   selector: 'app-property-guide-entry-sheet',
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],
+  imports: [LucideAngularModule, DynamicLucideComponent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],
   template: `
-    <ion-header>
+    <ion-header class="manila-surface">
       <ion-toolbar>
-        <ion-title>{{ entry.topic }}</ion-title>
+        <ion-title>
+          <span class="manila-guide-entry-title">
+            <app-dynamic-lucide [name]="entry.icon" [size]="20" />
+            <span>{{ entry.topic }}</span>
+          </span>
+        </ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content>
+    <ion-content class="manila-surface guide-sheet-content">
       @if (entry.photoUrl; as photo) {
         <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo)" alt="" />
       }
-      @if (entry.body) {
+      @if (guideHasBody(entry.body)) {
         <div class="manila-page-pad guide-body">
-          <p class="t-body t-pre">{{ entry.body }}</p>
+          <div class="t-body t-rich" [innerHTML]="guideBodyHtml(entry.body)"></div>
         </div>
       } @else if (!entry.photoUrl) {
         <div class="manila-page-pad">
@@ -34,9 +41,24 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
   `,
   styles: [
     `
-      /* Layout-only: text below a full-width guide photo. */
+      /* Half-height sheet: scroll photo + body; pad for home indicator when dragged to full height. */
+      .guide-sheet-content {
+        --padding-bottom: calc(var(--space-4) + var(--ion-safe-area-bottom, 0px));
+      }
       .guide-body {
         padding-top: var(--space-4);
+      }
+      /* Title row when an admin picked an icon for this guide entry. */
+      .manila-guide-entry-title {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+      }
+      .manila-guide-entry-title > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
     `,
   ],
@@ -45,6 +67,8 @@ export class PropertyGuideEntrySheet {
   @Input({ required: true }) entry!: PropertyGuideItem;
 
   readonly resolveAssetUrl = resolveAssetUrl;
+  readonly guideBodyHtml = guideBodyHtml;
+  readonly guideHasBody = guideHasBody;
   private readonly modal = inject(ModalController);
 
   close(): void {

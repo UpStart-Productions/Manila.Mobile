@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import { PropertyGuideItem } from './models';
 
 /** Enough of GET /stays for an occupied check (crew-safe; no guest names). */
 export interface StayOccupancyRow {
@@ -34,6 +35,11 @@ export class StaysService {
   /** Stays overlapping from–to (local "YYYY-MM-DD"), every property or one. */
   list(from: string, to: string, clientId?: string | null): Observable<CalendarStay[]> {
     return this.api.get<CalendarStay[]>('/stays', { from, to, clientId: clientId ?? undefined });
+  }
+
+  /** Property guide entries the signed-in user may see (crew: no private rows). */
+  guide(clientId: string): Observable<PropertyGuideItem[]> {
+    return this.api.get<PropertyGuideItem[]>(`/stays/properties/${clientId}/guide`);
   }
 }
 

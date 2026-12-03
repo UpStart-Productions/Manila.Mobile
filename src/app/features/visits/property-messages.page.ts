@@ -3,7 +3,18 @@ import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonButton, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSpinner, ModalController, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
+import {
+  IonButton,
+  IonContent,
+  IonFooter,
+  IonRefresher,
+  IonRefresherContent,
+  IonSpinner,
+  ModalController,
+  RefresherCustomEvent,
+  ToastController,
+  ViewWillEnter,
+} from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
@@ -89,7 +100,7 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
     </ion-footer>
   `,
 })
-export class PropertyTopicPage {
+export class PropertyTopicPage implements ViewWillEnter {
   private readonly service = inject(PropertyMessagesService);
   private readonly camera = inject(ReceiptCameraService);
   private readonly auth = inject(AuthService);
@@ -129,6 +140,16 @@ export class PropertyTopicPage {
         : { label: 'Mark urgent', icon: 'flag', handler: () => this.update({ urgent: true }) },
     ];
   });
+
+  private firstEnter = true;
+
+  ionViewWillEnter(): void {
+    if (this.firstEnter) {
+      this.firstEnter = false;
+      return;
+    }
+    void this.load(false);
+  }
 
   constructor() {
     void this.load();

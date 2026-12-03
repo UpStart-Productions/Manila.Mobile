@@ -24,17 +24,20 @@ export function fastSheetLeave(baseEl: HTMLElement) {
 }
 
 /** Shared settings for every Manila bottom sheet (menus, pickers, dates, quick add). */
-export function bottomSheet(opts: { height?: 'auto' | number } = {}): Partial<ModalOptions> {
+export function bottomSheet(
+  opts: { height?: 'auto' | number; /** Adds a full-height breakpoint so the handle can be dragged up. */ expandToFull?: boolean } = {},
+): Partial<ModalOptions> {
   const auto = (opts.height ?? 'auto') === 'auto';
   const bp = auto ? 1 : (opts.height as number);
+  const canExpand = opts.expandToFull && !auto && bp < 1;
   return {
-    breakpoints: [0, bp],
+    breakpoints: canExpand ? [0, bp, 1] : [0, bp],
     initialBreakpoint: bp,
     handle: true,
     // Ionic only protects a list's scrolling from the close swipe when the sheet is at full height
     // (breakpoint 1). Our tall pickers stop at 0.92, so without this a downward scroll closed them.
     // With it, a downward swipe scrolls the list and only closes the sheet once the list is at the top.
-    expandToScroll: false,
+    expandToScroll: canExpand,
     cssClass: auto ? 'auto-height-sheet manila-bottom-sheet' : 'manila-bottom-sheet',
     leaveAnimation: fastSheetLeave,
   };

@@ -1,6 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
 import { IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
+import { DynamicLucideComponent } from '../dynamic-lucide.component';
 import { initials, personColor } from '../initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 
@@ -17,7 +18,7 @@ export interface PickOption {
   color?: string | null;
   /** Small yellow tag after the name ("Guest"). */
   tag?: string | null;
-  /** Lucide icon in the leading tile (expense categories, etc.). */
+  /** Lucide icon in the row lead (expense categories, etc.) — plain, not a square tile. */
   icon?: string | null;
 }
 
@@ -32,7 +33,7 @@ export interface PickerOptions {
 /** Asana-style picker sheet. Open it with PickerService.pick, not directly. */
 @Component({
   selector: 'app-picker-sheet',
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent],
+  imports: [LucideAngularModule, DynamicLucideComponent, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent],
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
@@ -56,7 +57,7 @@ export interface PickerOptions {
               @if (o.avatarUrl) { <img [src]="asset(o.avatarUrl)" alt="" /> } @else { {{ initials(o.label) }} }
             </span>
           } @else if (o.icon) {
-            <span class="manila-tile"><i-lucide [name]="o.icon" [size]="18"></i-lucide></span>
+            <span class="manila-row-lead-icon" aria-hidden="true"><app-dynamic-lucide [name]="o.icon" [size]="18" /></span>
           } @else if (o.color !== undefined) {
             <span class="manila-dot" [style.background]="o.color || null"></span>
           }

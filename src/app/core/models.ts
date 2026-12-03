@@ -472,7 +472,10 @@ export interface InvoiceLinePayload {
 
 /** Where something is or how something works at a rental property. */
 export interface PropertyGuideItem {
+  id?: string;
   topic: string;
+  /** Lucide icon name (kebab-case), or null. */
+  icon: string | null;
   body: string | null;
   photoUrl: string | null;
   isPrivate: boolean;

@@ -18,6 +18,8 @@ import { WeekStripComponent } from '../../shared/week-strip/week-strip.component
 import { isoDow, isoToDate, isoWeekStart, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
+import { propertyMessageBadge } from './property-messages.util';
+import { PropertyMessagesRowComponent } from './property-messages-row.component';
 import { clockLabel, hoursLabel, plannedMinutes, visitDay, visitDayLabel, visitDayTile, visitTime, visitWhen } from './visits.util';
 
 const AHEAD_DAYS = 21;
@@ -29,7 +31,7 @@ const AHEAD_DAYS = 21;
  */
 @Component({
   selector: 'app-visits',
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, WeekStripComponent, IonContent, IonRefresher, IonRefresherContent],
+  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, WeekStripComponent, PropertyMessagesRowComponent, IonContent, IonRefresher, IonRefresherContent],
   template: `
     <app-main-header title="Visits"></app-main-header>
     <ion-content class="manila-list-content">
@@ -130,7 +132,7 @@ const AHEAD_DAYS = 21;
           </div>
         }
 
-        @if (messagesProperty(); as mp) {
+        @if (showMessagesSection() && messagesEntry(); as mp) {
           <div class="manila-card">
             <!-- Urgent topics that aren't resolved stay here until someone resolves them. -->
             @for (t of messages(); track t.id) {
@@ -152,17 +154,13 @@ const AHEAD_DAYS = 21;
               </a>
             }
             <!-- Always a way in to the property's messages, even when nothing needs you. -->
-            <a class="manila-row" [routerLink]="['/tabs/visits/properties', mp.id, 'messages']">
-              <span class="manila-tile"><i-lucide name="message-square" [size]="18"></i-lucide></span>
-              <span class="manila-row__text">
-                <span class="manila-row__title">All messages</span>
-                <span class="manila-row__sub">{{ mp.name }}</span>
-              </span>
-              @if (messageUnreadCount() > 0) {
-                <span class="count-badge" [class.count-badge--info]="!unreadUrgent()" [class.count-badge--urgent]="unreadUrgent()">{{ messageUnreadCount() > 99 ? '99+' : messageUnreadCount() }}</span>
-              }
-              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
-            </a>
+            <app-property-messages-row
+              [clientId]="mp.id"
+              title="All messages"
+              [subtitle]="mp.name"
+              [unreadCount]="messageUnreadCount()"
+              [unreadUrgent]="unreadUrgent()"
+            ></app-property-messages-row>
           </div>
         }
 
@@ -193,7 +191,7 @@ const AHEAD_DAYS = 21;
 
         @if (
           !week().length &&
-          !messagesProperty() &&
+          !showMessagesSection() &&
           !showMoney() &&
           !weekVisitsList().length &&
           !(weekContainsToday() && (next() || today().length))
@@ -263,6 +261,8 @@ export class VisitsPage {
   readonly error = signal<string | null>(null);
   /** Your topics that need you: urgent and not resolved, or with unread messages. */
   readonly attentionTopics = signal<PropertyTopic[]>([]);
+  /** Every topic you see at the Messages row property (for the All messages badge). */
+  readonly propertyInboxTopics = signal<PropertyTopic[]>([]);
   /** Home lists every urgent topic that isn't resolved. */
   readonly messages = computed(() => this.attentionTopics().filter((t) => t.needsAttention));
   readonly weekStays = signal<CalendarStay[]>([]);
@@ -311,7 +311,10 @@ export class VisitsPage {
     const nextId = this.next()?.id;
     return all.filter((v) => v.id !== nextId && !this.isToday(v));
   });
-  /** The property whose thread the Messages section opens: the latest message's, else the week strip's. */
+  /** Show Messages whenever you have visits or anything on your message dashboard. */
+  readonly showMessagesSection = computed(() => this.mine().length > 0 || this.attentionTopics().length > 0);
+
+  /** The property whose thread the Messages section opens: attention topic, else the week strip's. */
   readonly messagesProperty = computed(() => {
     const m = this.messages()[0];
     if (m) return { id: m.clientId, name: m.clientName };
@@ -320,16 +323,27 @@ export class VisitsPage {
     const name = this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? '';
     return { id, name };
   });
-  /** Unread messages in all your topics at that property (the All messages badge). */
-  readonly messageUnreadCount = computed(() => {
-    const id = this.messagesProperty()?.id;
-    if (!id) return 0;
-    return this.attentionTopics().filter((t) => t.clientId === id).reduce((n, t) => n + t.unreadCount, 0);
+
+  /** Row target property — same as messagesProperty, or your next visit when the week strip is empty. */
+  readonly messagesEntry = computed(() => {
+    const mp = this.messagesProperty();
+    if (mp?.id) return mp;
+    const v = this.mine()[0];
+    return v ? { id: v.clientId, name: v.clientName } : null;
   });
-  /** Some of those unread messages are in an urgent topic: the badge turns dark coral. */
+
+  /** All unread messages at the property (the All messages badge). */
+  readonly messageUnreadCount = computed(() => {
+    const id = this.messagesEntry()?.id;
+    if (!id) return 0;
+    return propertyMessageBadge(this.propertyInboxTopics(), id).count;
+  });
+
+  /** Dark coral when unread is in an open urgent topic at that property. */
   readonly unreadUrgent = computed(() => {
-    const id = this.messagesProperty()?.id;
-    return this.attentionTopics().some((t) => t.clientId === id && t.urgent && t.unreadCount > 0);
+    const id = this.messagesEntry()?.id;
+    if (!id) return false;
+    return propertyMessageBadge(this.propertyInboxTopics(), id).urgent;
   });
   /** The property the week strip shows: your next visit's, else the first one booked. */
   private readonly weekPropertyId = computed(() => this.mine()[0]?.clientId ?? this.weekStays()[0]?.clientId ?? null);
@@ -475,6 +489,21 @@ export class VisitsPage {
           ]
         : []),
     ]);
+    await this.loadPropertyInbox();
+  }
+
+  /** Full inbox at the property the Messages row opens — badge counts all unread there. */
+  private async loadPropertyInbox(): Promise<void> {
+    const clientId = this.messagesEntry()?.id ?? null;
+    if (!clientId) {
+      this.propertyInboxTopics.set([]);
+      return;
+    }
+    try {
+      this.propertyInboxTopics.set(await firstValueFrom(this.messagesService.topics(clientId)));
+    } catch {
+      this.propertyInboxTopics.set([]);
+    }
   }
 
   private isToday(v: Visit): boolean {

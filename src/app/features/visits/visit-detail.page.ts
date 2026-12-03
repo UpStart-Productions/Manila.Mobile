@@ -16,11 +16,18 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { DynamicLucideComponent } from '../../shared/dynamic-lucide.component';
 import { VisitsService } from '../../core/visits.service';
+import { StaysService } from '../../core/stays.service';
 import { PropertyGuideItem, VisitDetail, VisitLogForm, money } from '../../core/models';
 import { PropertyGuideEntrySheet } from './property-guide-entry.sheet';
+import { PropertyMessagesRowComponent } from './property-messages-row.component';
+import { propertyMessageBadge } from './property-messages.util';
+import { PropertyMessagesService } from '../../core/property-messages.service';
+import { PropertyTopic } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
+import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
 import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util';
 
 /**
@@ -30,7 +37,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
  */
 @Component({
   selector: 'app-visit-detail',
-  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonButton, IonSpinner],
+  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, DynamicLucideComponent, PropertyMessagesRowComponent, IonContent, IonRefresher, IonRefresherContent, IonButton, IonSpinner],
   template: `
     <app-detail-header backHref="/tabs/visits"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -60,7 +67,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
           @if (v.status === 'COMPLETED' || v.status === 'CANCELLED' || !v.teamMember) {
             <div class="manila-chip-row">
               @if (v.status === 'COMPLETED') {
-                <span class="manila-chip manila-chip--muted"><i-lucide name="check" [size]="14"></i-lucide>Done</span>
+                <span class="manila-chip manila-chip--success"><i-lucide name="check" [size]="14"></i-lucide>Done</span>
               } @else if (v.status === 'CANCELLED') {
                 <span class="manila-chip manila-chip--muted">Cancelled</span>
               } @else if (!v.teamMember) {
@@ -71,26 +78,30 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
         </div>
 
         <div class="manila-card manila-card--pad manila-facts-panel">
-          <p class="manila-facts-panel__visit">{{ visitFactLabel(v) }}</p>
-          <div class="manila-facts manila-facts--inline">
-            @if (v.property; as p) {
+          <div class="manila-facts-panel__head">
+            <p class="manila-facts-panel__type">{{ v.visitType.name }}</p>
+            <p class="manila-facts-panel__when t-secondary t-muted">{{ visitWhenLine(v) }}</p>
+          </div>
+          @if (v.property; as p) {
+            <div class="manila-facts manila-facts--inline">
               <div>Check-out<span class="manila-facts__value">{{ clockLabel(p.checkOutTime) }}</span></div>
-              <div>Next check-in<span class="manila-facts__value">{{ p.nextCheckIn ? nextCheckInLabel(p.nextCheckIn.date, p.nextCheckIn.time) : 'None booked' }}</span></div>
               @if (p.nextCheckIn?.partySize != null) {
                 <div>Party size<span class="manila-facts__value">{{ p.nextCheckIn!.partySize }} {{ p.nextCheckIn!.partySize === 1 ? 'guest' : 'guests' }}</span></div>
               }
-            }
-            @if (payLabel(); as pay) {
-              <div>Pay<span class="manila-facts__value">{{ pay }}</span></div>
-            }
-          </div>
+              <div>Next check-in<span class="manila-facts__value">{{ p.nextCheckIn ? nextCheckInLabel(p.nextCheckIn.date, p.nextCheckIn.time) : 'None booked' }}</span></div>
+            </div>
+          }
         </div>
 
         @if (v.forms.length) {
           <div class="manila-card">
             @for (f of v.forms; track f.formId) {
               <a class="manila-row" [routerLink]="['/tabs/visits', v.id, 'forms', f.formId]">
-                <span class="manila-tile" [class.manila-tile--muted]="!formAnswered(f)"><i-lucide [name]="f.submittedAt && formAnswered(f) ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
+                <span
+                  class="manila-tile"
+                  [class.manila-tile--success]="formDone(f)"
+                  [class.manila-tile--muted]="!formDone(f)"
+                ><i-lucide [name]="formDone(f) ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
                 <span class="manila-row__text">
                   <span class="manila-row__title">{{ f.formName }}</span>
                   <span class="manila-row__sub">{{ formStatus(f) }}</span>
@@ -103,38 +114,43 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
 
         @if (v.property) {
           <div class="manila-card">
-            <a class="manila-row" [routerLink]="['/tabs/visits/properties', v.clientId, 'messages']" [queryParams]="{ visitId: v.id }">
-              <span class="manila-tile"><i-lucide name="message-square" [size]="18"></i-lucide></span>
-              <span class="manila-row__text">
-                <span class="manila-row__title">Messages</span>
-                <span class="manila-row__sub">Something broken, missing or low? Tell the business.</span>
-              </span>
-              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
-            </a>
+            <app-property-messages-row
+              [clientId]="v.clientId"
+              [visitId]="v.id"
+              [unreadCount]="messageUnreadCount()"
+              [unreadUrgent]="messageUnreadUrgent()"
+            ></app-property-messages-row>
           </div>
         }
 
         @if (v.guide; as guide) {
           @if (guide.length) {
-            <div class="manila-card">
-              <div class="manila-group-head">
-                <button
-                  type="button"
-                  class="manila-group-head__toggle"
-                  [class.is-collapsed]="!guideOpen()"
-                  (click)="guideOpen.set(!guideOpen())"
-                  [attr.aria-expanded]="guideOpen()"
-                >
-                  <i-lucide name="chevron-down" [size]="20"></i-lucide>
-                  <span class="t-ellipsis">Property guide</span>
-                </button>
-                <span class="count-badge">{{ guide.length }}</span>
-              </div>
+            <div class="manila-card manila-guide-card" [class.is-open]="guideOpen()">
+              <button
+                type="button"
+                class="manila-row manila-guide-accordion-head"
+                (click)="guideOpen.set(!guideOpen())"
+                [attr.aria-expanded]="guideOpen()"
+              >
+                <i-lucide name="chevron-down" [size]="20" aria-hidden="true"></i-lucide>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">Property guide</span>
+                </span>
+                <span class="count-badge count-badge--muted">{{ guide.length }}</span>
+              </button>
               @if (guideOpen()) {
-                @for (g of guide; track $index) {
+                @for (g of guide; track g.id ?? $index) {
                   <button type="button" class="manila-row" (click)="openGuideEntry(g)">
+                    @if (g.photoUrl; as photo) {
+                      <span class="manila-avatar manila-avatar--lg" aria-hidden="true">
+                        <img [src]="resolveAssetUrl(photo)" alt="" />
+                      </span>
+                    }
                     <span class="manila-row__text">
-                      <span class="manila-row__title">{{ g.topic }}</span>
+                      <span class="manila-guide-topic-title">
+                        <app-dynamic-lucide [name]="g.icon" [size]="18" />
+                        <span class="manila-row__title">{{ g.topic }}</span>
+                      </span>
                     </span>
                     <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
                   </button>
@@ -169,13 +185,15 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
 })
 export class VisitDetailPage implements ViewWillEnter {
   private readonly visitsService = inject(VisitsService);
+  private readonly stays = inject(StaysService);
+  private readonly messagesService = inject(PropertyMessagesService);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly router = inject(Router);
   private readonly modals = inject(ModalController);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
-  /** Property guide list: collapsed until expanded. */
+  /** Property guide list inside the visit card; collapsed until opened. */
   readonly guideOpen = signal(false);
 
   readonly resolveAssetUrl = resolveAssetUrl;
@@ -184,6 +202,19 @@ export class VisitDetailPage implements ViewWillEnter {
   readonly visitWhen = visitWhen;
 
   readonly visit = signal<VisitDetail | null>(null);
+  private readonly messageTopics = signal<PropertyTopic[]>([]);
+
+  readonly messageUnreadCount = computed(() => {
+    const v = this.visit();
+    if (!v) return 0;
+    return propertyMessageBadge(this.messageTopics(), v.clientId, { visitId: v.id }).count;
+  });
+
+  readonly messageUnreadUrgent = computed(() => {
+    const v = this.visit();
+    if (!v) return false;
+    return propertyMessageBadge(this.messageTopics(), v.clientId, { visitId: v.id }).urgent;
+  });
   readonly loadError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
@@ -191,14 +222,6 @@ export class VisitDetailPage implements ViewWillEnter {
   readonly canMarkDone = computed(() => {
     const v = this.visit();
     return !!v && v.canWork && !!v.teamMember && (v.status === 'SCHEDULED' || v.status === 'IN_PROGRESS');
-  });
-
-  /** "$250 per visit", "Your rate per visit", or "By the hour". */
-  readonly payLabel = computed(() => {
-    const pay = this.visit()?.pay;
-    if (!pay) return null;
-    if (pay.flat) return pay.amount != null ? `${money(pay.amount)} per visit` : 'Your rate per visit';
-    return 'By the hour';
   });
 
   ionViewWillEnter(): void {
@@ -214,6 +237,11 @@ export class VisitDetailPage implements ViewWillEnter {
     return visitFormAnswered(f);
   }
 
+  /** Submitted checklist with at least one answer saved. */
+  formDone(f: VisitLogForm): boolean {
+    return !!f.submittedAt && visitFormAnswered(f);
+  }
+
   formStatus(f: VisitLogForm): string {
     if (f.submittedAt) return visitFormAnswered(f) ? 'Done' : 'Submitted — no answers saved';
     return f.recordId ? 'In progress' : 'Not started';
@@ -227,15 +255,20 @@ export class VisitDetailPage implements ViewWillEnter {
     return `${clockLabel(time)} ${day}`;
   }
 
-  /** "Turnover clean · Fri, Dec 4" (and the time window when it is not all-day). */
-  visitFactLabel(v: VisitDetail): string {
+  /** "Fri, Dec 4, 11:00 AM – 2:00 PM" or an all-day label. */
+  visitWhenLine(v: VisitDetail): string {
     const day = visitDayLabel(v.startAt, v.timezone);
-    if (v.allDay) return `${v.visitType.name} · ${day}`;
-    return `${v.visitType.name} · ${day}, ${visitWhen(v)}`;
+    if (v.allDay) return `${day} · Sometime today`;
+    return `${day}, ${visitWhen(v)}`;
   }
 
   async openGuideEntry(entry: PropertyGuideItem): Promise<void> {
-    const modal = await this.modals.create({ component: PropertyGuideEntrySheet, componentProps: { entry } });
+    const modal = await this.modals.create({
+      component: PropertyGuideEntrySheet,
+      componentProps: { entry },
+      ...bottomSheet({ height: 0.5, expandToFull: true }),
+    });
+    blurOnClose(modal);
     await modal.present();
   }
 
@@ -305,7 +338,20 @@ export class VisitDetailPage implements ViewWillEnter {
 
   private async load(): Promise<void> {
     try {
-      this.visit.set(await this.visitsService.getWithOccupancy(this.id));
+      const visit = await this.visitsService.getWithOccupancy(this.id);
+      let guide = visit.guide ?? [];
+      if (visit.property) {
+        try {
+          guide = await firstValueFrom(this.stays.guide(visit.clientId));
+        } catch {
+          /* keep guide from GET /visits/:id */
+        }
+      }
+      const topics = await firstValueFrom(this.messagesService.topics(visit.clientId, visit.id)).catch(
+        () => [] as PropertyTopic[],
+      );
+      this.visit.set({ ...visit, guide });
+      this.messageTopics.set(topics);
       this.loadError.set(null);
     } catch (err) {
       this.loadError.set(apiErrorMessage(err, 'this visit'));

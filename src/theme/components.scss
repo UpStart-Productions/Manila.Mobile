@@ -375,6 +375,11 @@ ion-item ion-label {
     color: var(--manila-text-muted);
   }
 
+  &.manila-tile--success {
+    background: var(--manila-green-50);
+    color: var(--manila-green-dark);
+  }
+
   @include manila-lead-lucide(var(--size-icon-in-tile));
 
   &.manila-tile--lg {
@@ -474,6 +479,11 @@ ion-item .manila-tile {
     color: var(--manila-text-muted);
   }
 
+  &.manila-chip--success {
+    background: var(--manila-green-50);
+    color: var(--manila-green-dark);
+  }
+
   &.manila-chip--warn {
     margin-left: var(--space-2);
     padding: 0 var(--space-2);
@@ -509,8 +519,8 @@ ion-item .manila-tile {
   }
 
   &.manila-chip--invoice-paid {
-    background: var(--manila-success-50);
-    color: var(--ion-color-success);
+    background: var(--manila-green-50);
+    color: var(--manila-green-dark);
   }
 
   &.manila-chip--invoice-void {
@@ -553,6 +563,24 @@ ion-item .manila-tile {
 .count-badge.count-badge--urgent {
   background: var(--manila-coral-dark);
   color: var(--manila-on-dark);
+}
+
+/* Section totals (property guide entries, list group counts) — not alerts. */
+.count-badge.count-badge--muted {
+  background: var(--manila-surface-muted);
+  color: var(--manila-text-muted);
+}
+
+/* Lucide lead on a list row when a square tile is wrong (categories, guide topics). */
+.manila-row-lead-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-tile);
+  color: var(--manila-text-muted);
+
+  @include manila-lead-lucide(var(--size-icon-in-tile));
 }
 
 .manila-dot {
@@ -1216,8 +1244,8 @@ app-detail-header .manila-toolbar-actions {
 
   &.is-done {
     border-color: transparent;
-    background: var(--manila-success-50);
-    color: var(--ion-color-success);
+    background: var(--manila-green-50);
+    color: var(--manila-green-dark);
   }
 
   &:disabled {
@@ -1417,17 +1445,26 @@ ion-header.manila-surface ion-toolbar {
   }
 }
 
-/* Visit detail: visit type/date on one line, checkout / check-in / pay in a row below. */
+/* Visit detail: type, when, then property stay facts. */
 .manila-facts-panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 
-  .manila-facts-panel__visit {
+  .manila-facts-panel__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .manila-facts-panel__type {
     margin: 0;
-    width: 100%;
     font: var(--t-body-strong);
     color: var(--manila-navy);
+  }
+
+  .manila-facts-panel__when {
+    margin: 0;
   }
 }
 
@@ -1554,6 +1591,23 @@ ion-header.manila-surface ion-toolbar {
     background: var(--manila-person-#{$i}-bg);
     color: var(--manila-person-#{$i}-fg);
   }
+}
+
+/* Dynamic Lucide (sprite <use>); bundled icons use i-lucide from lucide-angular. */
+.manila-dynamic-lucide {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  color: inherit;
+}
+
+.manila-lucide-sprite-icon {
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 // ── Sheets: menus and pickers (shared/sheets) ──────────────────────────────
@@ -1730,6 +1784,11 @@ ion-modal.manila-bottom-sheet .ion-page {
   .manila-group-head__count {
     font: var(--t-secondary);
     color: var(--manila-text-muted);
+  }
+
+  /* Above a card on visit detail (not inside the card). */
+  &.manila-group-head--section {
+    margin: var(--space-6) var(--space-5) var(--space-2);
   }
 }
 
@@ -2716,9 +2775,47 @@ html.keyboard-open {
   }
 }
 
+/* Visit property guide: one collapsible card — toggle row, then plain list rows. */
+.manila-guide-card.is-open .manila-guide-accordion-head {
+  border-bottom: 1px solid var(--manila-border);
+}
+
+.manila-guide-accordion-head {
+  /* Leading chevron only on the section toggle, not on topics. */
+  > i-lucide:first-child {
+    flex: 0 0 auto;
+    color: var(--manila-text-muted);
+    transition: transform 0.15s ease;
+  }
+
+  &[aria-expanded='false'] > i-lucide:first-child {
+    transform: rotate(-90deg);
+  }
+}
+
 /* A photo used as a row's lead (property guide entries). */
 img.manila-tile {
   object-fit: cover;
+}
+
+/* Property guide row: optional icon beside the topic (admin guide-topic pattern). */
+.manila-guide-topic-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+
+  > i-lucide,
+  > .manila-dynamic-lucide {
+    flex: 0 0 auto;
+    color: var(--manila-text-muted);
+  }
+
+  > .manila-row__title {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 // ── Week strip (Time + Visits Coming up) ───────────────────────────────────

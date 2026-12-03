@@ -13,6 +13,7 @@
     "test": "ng test",
     "lint": "ng lint",
     "lint:styles": "node scripts/lint-styles.mjs",
+    "sync:lucide-icons": "node scripts/sync-lucide-icons.mjs",
     "cap:sync": "npm run build && npx cap sync",
     "cap:run:ios": "npm run build && npx cap sync && npx cap run ios",
     "cap:run:android": "node scripts/run-android-live.js",
@@ -108,6 +109,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "lucide-static": "1.33.0",
     "patch-package": "^8.0.1",
     "typescript": "~5.9.0"
   },
