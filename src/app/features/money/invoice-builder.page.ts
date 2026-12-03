@@ -29,6 +29,7 @@ import { Account, InvoiceBillTo, InvoiceLinePayload, InvoicePreview, InvoicePrev
 import { shellFor } from '../../core/shell';
 import { apiErrorMessage } from '../../shared/initials';
 import { ALL_UNBILLED_FROM, invoiceWorkLineDate, invoiceWorkLineDetail, localToday } from './invoice.util';
+import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
 
 /**
  * The one invoice builder in the app, for everyone:
@@ -300,22 +301,25 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
 
   async askRemoveLine(l: InvoicePreviewLine, event: Event): Promise<void> {
     event.stopPropagation();
+    const sliding = slidingFromEvent(event);
     const alert = await this.alerts.create({
       header: 'Remove from this invoice?',
       message: 'This does not delete the work or expense. It stays unbilled and you can add it to another invoice later.',
       buttons: [
         { text: 'Keep', role: 'cancel' },
-        {
-          text: 'Remove',
-          handler: () => {
-            const next = new Set(this.excluded());
-            next.add(this.lineKey(l));
-            this.excluded.set(next);
-          },
-        },
+        { text: 'Remove', role: 'destructive' },
       ],
     });
     await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role === 'cancel' || role === 'backdrop') {
+      await sliding?.close().catch(() => undefined);
+      return;
+    }
+    await fadeOutSlidingRow(sliding);
+    const next = new Set(this.excluded());
+    next.add(this.lineKey(l));
+    this.excluded.set(next);
   }
 
   logExpense(): void {

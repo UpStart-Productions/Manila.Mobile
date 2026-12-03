@@ -1,0 +1,15 @@
+---
+description: Swipe-to-remove rows fade out before leaving the list
+alwaysApply: true
+---
+
+# Swipe remove (fade out)
+
+`ion-item-sliding` dismiss/delete (notifications trash, invoice line remove, etc.):
+
+1. **Never** drop the row from the data model on the same turn as the swipe action — it vanishes instantly.
+2. **Always** call `fadeOutSlidingRow(slidingFromEvent($event))` from `shared/swipe-remove.ts` first, then update signals / API.
+3. Use theme class `manila-sliding-row--exit` (defined once in `components.scss`); don’t invent per-screen exit CSS.
+4. Invoice remove: confirm in the alert if product requires it, then fade, then exclude the line.
+
+Grep `ion-item-sliding` when adding a new swipe-remove surface and follow the same pattern.

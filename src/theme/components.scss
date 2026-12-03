@@ -206,6 +206,24 @@ ion-item-option.manila-item-option--dismiss {
   }
 }
 
+/* After swipe remove: fade before the row is removed from the list (see shared/swipe-remove.ts). */
+ion-item-sliding.manila-sliding-row--exit {
+  overflow: hidden;
+  pointer-events: none;
+  animation: manila-sliding-row-exit 280ms ease forwards;
+}
+
+@keyframes manila-sliding-row-exit {
+  from {
+    opacity: 1;
+    max-height: 12rem;
+  }
+  to {
+    opacity: 0;
+    max-height: 0;
+  }
+}
+
 ion-list ion-item {
   --min-height: auto;
 

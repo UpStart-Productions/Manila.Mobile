@@ -92,6 +92,7 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				5A1CE0012F00000000000010 /* Strip live-reload server (Release) */,
 			);
 			buildRules = (
 			);
@@ -158,6 +159,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5A1CE0012F00000000000010 /* Strip live-reload server (Release) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip live-reload server (Release)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Live reload (ionic cap run -l) writes server.url = your Mac's LAN IP into capacitor.config.json.\n# A Release/App Store build with that URL shows a white screen for anyone off your network.\n# Debug (live reload) is untouched; every other configuration has it removed from the app bundle.\nif [ \"${CONFIGURATION}\" = \"Debug\" ]; then exit 0; fi\nCFG=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/capacitor.config.json\"\nif [ ! -f \"$CFG\" ]; then echo \"error: capacitor.config.json is missing from the app bundle. Run npx cap sync ios.\"; exit 1; fi\nif /usr/bin/plutil -extract server json -o - \"$CFG\" >/dev/null 2>&1; then\n  /usr/bin/plutil -remove server \"$CFG\"\n  echo \"warning: Removed live-reload server URL from the ${CONFIGURATION} build's capacitor.config.json.\"\nfi\nif /usr/bin/plutil -extract server json -o - \"$CFG\" >/dev/null 2>&1; then echo \"error: capacitor.config.json still has a server URL; refusing to build ${CONFIGURATION}.\"; exit 1; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		504EC3001FED79650016851F /* Sources */ = {

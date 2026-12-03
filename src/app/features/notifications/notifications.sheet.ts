@@ -25,6 +25,7 @@ import { AppNotification } from '../../core/models';
 import { Router } from '@angular/router';
 import { Browser } from '@capacitor/browser';
 import { notificationTarget } from '../../core/push.service';
+import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
 
 /** The bell: same notifications as Manila on the web, newest first. Tapping one marks it read. */
 @Component({
@@ -166,9 +167,11 @@ export class NotificationsSheet implements OnInit {
     await this.notifications.markAllRead().catch(() => undefined);
   }
 
-  /** Swipe → trash: drop from the list immediately (server dismiss). */
+  /** Swipe → trash: fade out, then dismiss on the server. */
   async remove(n: AppNotification, event: Event): Promise<void> {
     event.stopPropagation();
+    const sliding = slidingFromEvent(event);
+    await fadeOutSlidingRow(sliding);
     const wasUnread = !n.readAt;
     const snapshot = this.items();
     this.items.update((list) => list.filter((x) => x.id !== n.id));
