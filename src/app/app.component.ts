@@ -11,14 +11,17 @@ import { AuthService } from './core/auth.service';
 import { PushService } from './core/push.service';
 import { effect, inject } from '@angular/core';
 import { QuickAddTaskComponent } from './shared/quick-add/quick-add-task.component';
+import { AppLockService } from './core/app-lock.service';
+import { AppLockComponent } from './shared/app-lock.component';
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  imports: [IonApp, IonRouterOutlet, QuickAddTaskComponent],
+  imports: [IonApp, IonRouterOutlet, QuickAddTaskComponent, AppLockComponent],
 })
 export class AppComponent implements OnInit {
   private readonly push = inject(PushService);
+  readonly appLock = inject(AppLockService);
 
   constructor(private readonly authService: AuthService) {
     // Whenever someone is signed in (launch or fresh login), make sure the phone is set up for push.
@@ -47,8 +50,15 @@ export class AppComponent implements OnInit {
     // The native splash stays up (launchAutoHide: false) until we know whether
     // to show the login screen or the app, so neither flashes on launch.
     // Never leave the splash up for long, even if the session check stalls (no network on launch).
-    await Promise.race([this.authService.ready(), new Promise((r) => setTimeout(r, 4000))]);
-    // Give the first route a frame to paint before fading the splash.
-    requestAnimationFrame(() => void SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => undefined));
+    // With the app lock on, the lock screen goes up under the splash, so the app never shows before Face ID.
+    const launch = Promise.all([this.authService.ready(), this.appLock.ready()]).then(() => this.appLock.lockQuietly());
+    await Promise.race([launch, new Promise((r) => setTimeout(r, 4000))]);
+    // Give the first route a frame to paint before fading the splash, then ask for Face ID if locked.
+    requestAnimationFrame(() => {
+      void SplashScreen.hide({ fadeOutDuration: 300 })
+        .catch(() => undefined)
+        .then(() => launch)
+        .then(() => this.appLock.unlock());
+    });
   }
 }

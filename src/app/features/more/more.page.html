@@ -48,6 +48,16 @@
     </div>
   }
 
+  @if (appLock.biometryLabel(); as label) {
+    <div class="manila-card manila-form app-lock-setting">
+      <div class="manila-field manila-field--row">
+        <span class="manila-field__label">Unlock with {{ label }}</span>
+        <ion-toggle [checked]="appLock.enabled()" (ionChange)="onAppLock($event)" [attr.aria-label]="'Unlock with ' + label"></ion-toggle>
+      </div>
+    </div>
+    <p class="manila-note">Asks when you open Manila or come back after {{ lockAfterMinutes }} minutes away.</p>
+  }
+
   <div class="manila-page-pad more-logout">
     <button type="button" class="manila-btn manila-btn--block manila-btn--coral-dark" (click)="signOut()">Log out</button>
   </div>

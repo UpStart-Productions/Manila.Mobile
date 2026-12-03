@@ -2,4 +2,8 @@
   <ion-router-outlet [swipeGesture]="false"></ion-router-outlet>
   <!-- The one Add task sheet, always mounted so it opens with the keyboard (shared/quick-add). -->
   <app-quick-add-task></app-quick-add-task>
+  <!-- App lock (More > Unlock with Face ID): covers everything until the person unlocks. -->
+  @if (appLock.locked()) {
+    <app-lock-screen></app-lock-screen>
+  }
 </ion-app>

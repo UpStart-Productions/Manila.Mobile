@@ -1,0 +1,33 @@
+// The lock screen is the only full-screen cover outside Ionic's overlays, so its layout lives here.
+// Text and buttons are shared; the logo sizing matches the login screen.
+
+:host {
+  position: fixed;
+  inset: 0;
+  /* Above every Ionic modal, sheet and toast (they stack from 20000), so nothing shows through. */
+  z-index: 100001;
+  display: block;
+  background: var(--ion-background-color);
+}
+
+.lock-wrap {
+  height: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-6) calc(env(safe-area-inset-bottom) + var(--space-6));
+
+  p {
+    margin: 0 0 var(--space-8);
+  }
+}
+
+.lock-logo {
+  display: block;
+  width: 11rem;
+  height: auto;
+  margin: 0 auto var(--space-4);
+}

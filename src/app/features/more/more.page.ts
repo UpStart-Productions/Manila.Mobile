@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonContent, IonSpinner, AlertController, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonSpinner, IonToggle, AlertController, ToastController } from '@ionic/angular/standalone';
 import { firstValueFrom } from 'rxjs';
 import { signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
@@ -18,12 +18,13 @@ import { TOOLS, ToolDef } from '../../core/tools';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
 import { shellFor } from '../../core/shell';
+import { AppLockService, LOCK_AFTER_MS } from '../../core/app-lock.service';
 
 @Component({
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonSpinner],
+  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonSpinner, IonToggle],
 })
 export class MorePage {
   private readonly push = inject(PushService);
@@ -33,6 +34,8 @@ export class MorePage {
   readonly color = personColor;
   readonly avatarBusy = signal(false);
   readonly tenant = inject(TenantService);
+  readonly appLock = inject(AppLockService);
+  readonly lockAfterMinutes = LOCK_AFTER_MS / 60000;
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;
   /** "Owner" from the tenant role, else ADMIN/USER in plain words. */
@@ -84,6 +87,16 @@ export class MorePage {
     } finally {
       this.avatarBusy.set(false);
     }
+  }
+
+  /** Turning it on asks for Face ID once first; if that fails the switch flips back. */
+  async onAppLock(event: Event): Promise<void> {
+    const toggle = event.target as HTMLIonToggleElement;
+    if (!toggle.checked) {
+      await this.appLock.disable();
+      return;
+    }
+    if (!(await this.appLock.enable())) toggle.checked = false;
   }
 
   onTenant(slug: string): void {

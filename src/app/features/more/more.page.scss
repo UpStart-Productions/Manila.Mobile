@@ -12,6 +12,12 @@
   padding-bottom: var(--space-4);
 }
 
+/* Same spacing as the workspace card above it. */
+.app-lock-setting {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
 .tenant-switch {
   margin-top: var(--space-2);
   margin-bottom: var(--space-2);
