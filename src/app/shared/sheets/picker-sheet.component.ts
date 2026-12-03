@@ -17,6 +17,8 @@ export interface PickOption {
   color?: string | null;
   /** Small yellow tag after the name ("Guest"). */
   tag?: string | null;
+  /** Lucide icon in the leading tile (expense categories, etc.). */
+  icon?: string | null;
 }
 
 export interface PickerOptions {
@@ -53,6 +55,8 @@ export interface PickerOptions {
             <span class="manila-avatar" [class]="o.avatarUrl ? '' : color(o)">
               @if (o.avatarUrl) { <img [src]="asset(o.avatarUrl)" alt="" /> } @else { {{ initials(o.label) }} }
             </span>
+          } @else if (o.icon) {
+            <span class="manila-tile"><i-lucide [name]="o.icon" [size]="18"></i-lucide></span>
           } @else if (o.color !== undefined) {
             <span class="manila-dot" [style.background]="o.color || null"></span>
           }

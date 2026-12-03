@@ -131,7 +131,9 @@ export class ExpenseFormPage implements OnInit {
   readonly receipt = signal<CapturedReceipt | null>(null);
   readonly categories = signal<ExpenseCategory[]>([]);
   readonly projects = signal<Project[]>([]);
-  readonly categoryOptions = computed<PickOption[]>(() => this.categories().map((c) => ({ id: c.name, label: c.name })));
+  readonly categoryOptions = computed<PickOption[]>(() =>
+    this.categories().map((c) => ({ id: c.name, label: c.name, icon: c.icon })),
+  );
   readonly projectOptions = computed<PickOption[]>(() =>
     this.projects().map((p) => ({ id: p.id, label: p.name, sub: p.client?.name, color: p.color ?? null })),
   );

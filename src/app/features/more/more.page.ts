@@ -1,11 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonContent, AlertController } from '@ionic/angular/standalone';
+import { IonContent, IonSpinner, AlertController, ToastController } from '@ionic/angular/standalone';
+import { firstValueFrom } from 'rxjs';
+import { signal } from '@angular/core';
+import { ApiService } from '../../core/api.service';
+import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/auth.service';
 import { PushService } from '../../core/push.service';
 import { AppVersionService } from '../../core/app-version.service';
-import { initials } from '../../shared/initials';
+import { initials, personColor } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { TenantService } from '../../core/tenant.service';
@@ -19,10 +23,15 @@ import { shellFor } from '../../core/shell';
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent],
+  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonSpinner],
 })
 export class MorePage {
   private readonly push = inject(PushService);
+  private readonly api = inject(ApiService);
+  private readonly camera = inject(ReceiptCameraService);
+  private readonly toasts = inject(ToastController);
+  readonly color = personColor;
+  readonly avatarBusy = signal(false);
   readonly tenant = inject(TenantService);
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;
@@ -55,6 +64,28 @@ export class MorePage {
     void this.router.navigateByUrl(t.route ?? `/tabs/tools/${t.key}`);
   }
 
+  /** Take or pick a photo, shrink it to a small square-ish JPEG, and save it as your avatar (same as the web app). */
+  async changeAvatar(): Promise<void> {
+    try {
+      const shot = await this.camera.capture('prompt');
+      if (!shot) return;
+      this.avatarBusy.set(true);
+      const fileBase64 = await shrinkToBase64(shot.blob, 512);
+      await firstValueFrom(this.api.post('/users/me/avatar', { fileBase64, mimeType: 'image/jpeg' }));
+      await this.authService.loadCurrentUser();
+    } catch (err) {
+      const reason = (err as { error?: { message?: string } })?.error?.message;
+      const t = await this.toasts.create({
+        message: err instanceof ReceiptCaptureError ? err.message : `Your photo did not save. ${reason ?? 'Try again.'}`,
+        duration: 2400,
+        position: 'top',
+      });
+      await t.present();
+    } finally {
+      this.avatarBusy.set(false);
+    }
+  }
+
   onTenant(slug: string): void {
     void this.tenant.switchTo(slug);
   }
@@ -76,5 +107,26 @@ export class MorePage {
       ],
     });
     await alert.present();
+  }
+}
+
+/** A photo as base64 JPEG, at most `max` pixels on its longest side (an avatar needs no more; keeps the upload small). */
+async function shrinkToBase64(blob: Blob, max: number): Promise<string> {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That photo could not be read.'));
+      el.src = url;
+    });
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }

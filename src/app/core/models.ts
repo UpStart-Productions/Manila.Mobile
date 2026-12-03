@@ -183,6 +183,8 @@ export interface Expense {
 export interface ExpenseCategory {
   id: string;
   name: string;
+  /** Lucide icon name from admin (e.g. car, utensils). */
+  icon: string | null;
 }
 
 export type SearchResultType =

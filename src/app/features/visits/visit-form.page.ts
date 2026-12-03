@@ -1,8 +1,8 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonButton, IonContent, IonInput, IonSpinner, IonTextarea, IonToggle, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonInput, IonSpinner, IonTextarea, IonToggle, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
@@ -17,20 +17,18 @@ const SAVE_DELAY_MS = 700;
 
 /**
  * Fill in a visit's checklist (a form attached to its visit type), every field type. Answers save as you go;
- * Finish checklist submits it once the required questions are answered. Photo questions use the same camera
- * flow as expense receipts.
+ * when every required question is answered, it submits automatically (no save button). Photo questions use the
+ * same camera flow as expense receipts.
  */
 @Component({
   selector: 'app-visit-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonContent, IonInput, IonTextarea, IonToggle, IonButton, IonSpinner],
+  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonContent, IonInput, IonTextarea, IonToggle, IonSpinner],
   template: `
     <app-detail-header [backHref]="'/tabs/visits/' + visitId" [title]="form()?.formName"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (form(); as f) {
-        <p class="manila-note">{{ progress() }} · Answers save as you go.</p>
-
         @for (s of f.sections; track s.id) {
-          @if (s.name) {
+          @if (f.sections.length > 1 && s.name) {
             <div class="manila-section-head">{{ s.name }}</div>
           }
           <div class="manila-card manila-card--pad manila-form">
@@ -42,13 +40,13 @@ const SAVE_DELAY_MS = 700;
                 @case ('TOGGLE') {
                   <label class="manila-field manila-field--row">
                     <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-toggle [checked]="answers()[q.id] === true" (ionChange)="set(q, $any($event).detail.checked)"></ion-toggle>
+                    <ion-toggle [ngModel]="toggleOn(q)" (ngModelChange)="setToggle(q, $event)"></ion-toggle>
                   </label>
                 }
                 @case ('CHECKBOX') {
                   <label class="manila-field manila-field--row">
                     <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-toggle [checked]="answers()[q.id] === true" (ionChange)="set(q, $any($event).detail.checked ? true : null)"></ion-toggle>
+                    <ion-toggle [ngModel]="answers()[q.id] === true" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
                   </label>
                 }
                 @case ('SINGLE_SELECT') {
@@ -120,11 +118,6 @@ const SAVE_DELAY_MS = 700;
         @if (error()) {
           <p class="manila-error">{{ error() }}</p>
         }
-        <div class="manila-page-pad manila-form-actions">
-          <ion-button expand="block" [disabled]="finishing()" (click)="finish()">
-            @if (finishing()) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ f.submittedAt ? 'Save' : 'Finish checklist' }} }
-          </ion-button>
-        </div>
       } @else if (loadError()) {
         <div class="manila-state"><p>{{ loadError() }}</p></div>
       } @else {
@@ -133,11 +126,10 @@ const SAVE_DELAY_MS = 700;
     </ion-content>
   `,
 })
-export class VisitFormPage implements OnDestroy {
+export class VisitFormPage implements OnDestroy, ViewWillEnter {
   private readonly visitsService = inject(VisitsService);
   private readonly camera = inject(ReceiptCameraService);
   private readonly toasts = inject(ToastController);
-  private readonly router = inject(Router);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
   readonly visitId = this.params.get('id') ?? '';
   private readonly formId = this.params.get('formId') ?? '';
@@ -147,31 +139,29 @@ export class VisitFormPage implements OnDestroy {
   readonly answers = signal<Record<string, unknown>>({});
   readonly loadError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
-  readonly finishing = signal(false);
   readonly uploading = signal<string | null>(null);
 
   private recordId: string | null = null;
   private changed: Record<string, unknown> = {};
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saving: Promise<void> | null = null;
+  private submitting = false;
 
   /** Questions that take an answer (not text blocks or repeating groups). */
   private readonly questions = computed(() =>
     (this.form()?.sections ?? []).reduce<FormField[]>((all, s) => all.concat(s.fields), []).filter((q) => q.type !== 'CONTENT' && q.type !== 'GROUP'),
   );
 
-  readonly progress = computed(() => {
-    const qs = this.questions();
-    const done = qs.filter((q) => !isEmpty(this.answers()[q.id])).length;
-    return `${done} of ${qs.length} answered`;
-  });
-
-  constructor() {
+  ionViewWillEnter(): void {
     void this.load();
   }
 
   ngOnDestroy(): void {
-    void this.flush();
+    void (async () => {
+      if (this.saveTimer) clearTimeout(this.saveTimer);
+      await this.flush();
+      await this.maybeSubmit();
+    })();
   }
 
   optionsOf(q: FormField): PickOption[] {
@@ -181,6 +171,15 @@ export class VisitFormPage implements OnDestroy {
   text(q: FormField): string {
     const v = this.answers()[q.id];
     return v == null ? '' : String(v);
+  }
+
+  /** Toggle row: ion-toggle needs ngModel; saved values may be boolean. */
+  toggleOn(q: FormField): boolean {
+    return this.answers()[q.id] === true;
+  }
+
+  setToggle(q: FormField, on: boolean): void {
+    this.set(q, on);
   }
 
   picked(q: FormField, optionId: string): boolean {
@@ -232,34 +231,8 @@ export class VisitFormPage implements OnDestroy {
     }
   }
 
-  /** Save, then submit when every required question is answered (the server checks too). */
-  async finish(): Promise<void> {
-    const f = this.form();
-    if (!f) return;
-    this.finishing.set(true);
-    try {
-      if (this.saveTimer) clearTimeout(this.saveTimer);
-      await this.flush(true);
-      if (!this.recordId) await this.ensureRecord();
-      if (!f.submittedAt) {
-        const missing = this.questions().filter((q) => q.required && isEmpty(this.answers()[q.id]));
-        if (missing.length) {
-          this.error.set(`Answer ${missing.length === 1 ? `“${missing[0].name}”` : `the ${missing.length} required questions`} to finish. Your answers are saved.`);
-          return;
-        }
-        await firstValueFrom(this.visitsService.submitForm(this.recordId!));
-      }
-      await this.toast(f.submittedAt ? 'Saved.' : 'Checklist finished.');
-      void this.router.navigateByUrl(`/tabs/visits/${this.visitId}`, { replaceUrl: true });
-    } catch (err) {
-      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'That did not save. Try again.');
-    } finally {
-      this.finishing.set(false);
-    }
-  }
-
   /** Send pending answers (the visit's copy of the form is made on the first save). */
-  private async flush(throwOnError = false): Promise<void> {
+  private async flush(): Promise<void> {
     if (this.saving) await this.saving.catch(() => undefined);
     const values = this.changed;
     if (!Object.keys(values).length) return;
@@ -270,13 +243,30 @@ export class VisitFormPage implements OnDestroy {
     })();
     try {
       await this.saving;
+      await this.maybeSubmit();
     } catch (err) {
       this.changed = { ...values, ...this.changed };
-      const message = (err as { error?: { message?: string } })?.error?.message ?? 'Your last answer did not save. Check your connection.';
-      if (throwOnError) throw err;
-      this.error.set(message);
+      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Your last answer did not save. Check your connection.');
     } finally {
       this.saving = null;
+    }
+  }
+
+  /** Once required questions are saved, mark the checklist submitted (server validates). */
+  private async maybeSubmit(): Promise<void> {
+    const f = this.form();
+    if (!f || f.submittedAt || this.submitting || !this.recordId) return;
+    const missing = this.questions().filter((q) => q.required && !answerFilled(q, this.answers()[q.id]));
+    if (missing.length) return;
+    this.submitting = true;
+    try {
+      await firstValueFrom(this.visitsService.submitForm(this.recordId));
+      this.form.set({ ...f, submittedAt: new Date().toISOString() });
+      await this.toast('Checklist finished.');
+    } catch (err) {
+      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not finish the checklist. Your answers are saved.');
+    } finally {
+      this.submitting = false;
     }
   }
 
@@ -293,7 +283,7 @@ export class VisitFormPage implements OnDestroy {
       const f = v.forms.find((x) => x.formId === this.formId) ?? null;
       this.visit.set(v);
       this.form.set(f);
-      this.answers.set({ ...(f?.values ?? {}) });
+      this.answers.set(normalizeFormValues(f, f?.values ?? {}));
       this.recordId = f?.recordId ?? null;
       if (!f) this.loadError.set('This checklist is no longer on the visit.');
     } catch (err) {
@@ -309,4 +299,27 @@ export class VisitFormPage implements OnDestroy {
 
 function isEmpty(v: unknown): boolean {
   return v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
+}
+
+/** Toggle: on or off counts as answered; everything else uses isEmpty. */
+function answerFilled(q: FormField, v: unknown): boolean {
+  if (q.type === 'TOGGLE') return v === true || v === false;
+  return !isEmpty(v);
+}
+
+/** Coerce API toggle values so ion-toggle ngModel matches after load. */
+function normalizeFormValues(form: VisitLogForm | null, values: Record<string, unknown>): Record<string, unknown> {
+  if (!form) return { ...values };
+  const out = { ...values };
+  for (const s of form.sections) {
+    for (const q of s.fields) {
+    if (q.type !== 'TOGGLE' || !(q.id in out)) continue;
+    const v = out[q.id];
+    if (v === true || v === false) continue;
+    if (v === 'true' || v === 1) out[q.id] = true;
+    else if (v === 'false' || v === 0) out[q.id] = false;
+    else delete out[q.id];
+    }
+  }
+  return out;
 }

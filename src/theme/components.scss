@@ -3197,3 +3197,35 @@ img.manila-tile {
   gap: var(--space-1);
   flex: none;
 }
+
+/* My account: your photo is a button to change it, with a small camera badge. */
+.manila-avatar-edit {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.manila-avatar-edit__badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid var(--manila-card);
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: var(--manila-on-dark);
+
+  ion-spinner {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--manila-on-dark);
+  }
+}

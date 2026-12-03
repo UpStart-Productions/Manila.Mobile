@@ -12,6 +12,7 @@ import {
   ModalController,
   RefresherCustomEvent,
   ToastController,
+  ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
@@ -89,7 +90,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
           <div class="manila-card">
             @for (f of v.forms; track f.formId) {
               <a class="manila-row" [routerLink]="['/tabs/visits', v.id, 'forms', f.formId]">
-                <span class="manila-tile" [class.manila-tile--muted]="!f.submittedAt"><i-lucide [name]="f.submittedAt ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
+                <span class="manila-tile" [class.manila-tile--muted]="!formAnswered(f)"><i-lucide [name]="f.submittedAt && formAnswered(f) ? 'circle-check' : 'clipboard-list'" [size]="18"></i-lucide></span>
                 <span class="manila-row__text">
                   <span class="manila-row__title">{{ f.formName }}</span>
                   <span class="manila-row__sub">{{ formStatus(f) }}</span>
@@ -166,7 +167,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
     </ion-content>
   `,
 })
-export class VisitDetailPage {
+export class VisitDetailPage implements ViewWillEnter {
   private readonly visitsService = inject(VisitsService);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
@@ -200,7 +201,7 @@ export class VisitDetailPage {
     return 'By the hour';
   });
 
-  constructor() {
+  ionViewWillEnter(): void {
     void this.load();
   }
 
@@ -209,8 +210,12 @@ export class VisitDetailPage {
     await event.target.complete();
   }
 
+  formAnswered(f: VisitLogForm): boolean {
+    return visitFormAnswered(f);
+  }
+
   formStatus(f: VisitLogForm): string {
-    if (f.submittedAt) return 'Done';
+    if (f.submittedAt) return visitFormAnswered(f) ? 'Done' : 'Submitted — no answers saved';
     return f.recordId ? 'In progress' : 'Not started';
   }
 
@@ -315,4 +320,17 @@ export class VisitDetailPage {
     const t = await this.toasts.create({ message, duration: 2400, position: 'top' });
     await t.present();
   }
+}
+
+function visitFormAnswered(f: VisitLogForm): boolean {
+  for (const s of f.sections) {
+    for (const q of s.fields) {
+    if (q.type === 'CONTENT' || q.type === 'GROUP') continue;
+    const v = f.values[q.id];
+    if (q.type === 'TOGGLE') {
+      if (v === true || v === false) return true;
+    } else if (v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)) return true;
+    }
+  }
+  return false;
 }

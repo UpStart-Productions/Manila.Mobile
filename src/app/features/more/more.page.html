@@ -3,13 +3,19 @@
 <ion-content class="manila-list-content">
   @if (user(); as u) {
     <div class="manila-card manila-row">
-      <div class="manila-avatar manila-avatar--lg">
-        @if (u.avatarUrl) {
-          <img [src]="resolveAssetUrl(u.avatarUrl)" alt="" />
-        } @else {
-          {{ initials(u.name) }}
-        }
-      </div>
+      <!-- Tap your photo to take or pick a new one. -->
+      <button type="button" class="manila-avatar-edit" [disabled]="avatarBusy()" aria-label="Change your photo" (click)="changeAvatar()">
+        <span class="manila-avatar manila-avatar--lg" [class]="u.avatarUrl ? '' : color(u.id)">
+          @if (u.avatarUrl) {
+            <img [src]="resolveAssetUrl(u.avatarUrl)" alt="" />
+          } @else {
+            {{ initials(u.name) }}
+          }
+        </span>
+        <span class="manila-avatar-edit__badge">
+          @if (avatarBusy()) { <ion-spinner name="crescent"></ion-spinner> } @else { <i-lucide name="camera" [size]="14"></i-lucide> }
+        </span>
+      </button>
       <div class="manila-row__text">
         <span class="manila-row__title">{{ u.name }}</span>
         <span class="manila-row__sub">{{ roleLabel() }} · {{ u.email }}</span>
