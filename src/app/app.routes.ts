@@ -20,6 +20,7 @@ export const routes: Routes = [
   { path: 'visits/:id', redirectTo: 'tabs/visits/:id', pathMatch: 'full' },
   { path: 'visits', redirectTo: 'tabs/visits', pathMatch: 'full' },
   { path: 'expenses/new', redirectTo: 'tabs/expenses/new', pathMatch: 'full' },
+  { path: 'expenses/:id', redirectTo: 'tabs/expenses/:id', pathMatch: 'full' },
   { path: 'time/reports', redirectTo: 'tabs/time/reports', pathMatch: 'full' },
   { path: 'tools/:key', redirectTo: 'tabs/tools/:key', pathMatch: 'full' },
   {

@@ -166,6 +166,12 @@ export interface Invoice {
 }
 
 /** GET /expenses. */
+export interface ExpenseInvoiceRef {
+  id: string;
+  displayNumber: string;
+  status: string;
+}
+
 export interface Expense {
   id: string;
   userId: string;
@@ -177,6 +183,11 @@ export interface Expense {
   isReimbursable: boolean;
   isBillable: boolean;
   receiptUrl: string | null;
+  notes?: string | null;
+  billingStatus?: 'UNBILLED' | 'INVOICED' | 'PAID' | null;
+  reimbursementStatus?: 'NOT_SUBMITTED' | 'SUBMITTED' | 'REIMBURSED' | null;
+  billingInvoice?: ExpenseInvoiceRef | null;
+  reimbursementInvoice?: ExpenseInvoiceRef | null;
   project?: { id: string; name: string; client?: { id: string; name: string } | null } | null;
 }
 

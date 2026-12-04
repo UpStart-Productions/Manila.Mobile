@@ -1,7 +1,35 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { Expense, ExpenseCategory, Invoice, InvoiceBillTo, InvoiceLinePayload, InvoicePreview } from './models';
+import {
+  Expense,
+  ExpenseCategory,
+  Invoice,
+  InvoiceBillTo,
+  InvoiceLinePayload,
+  InvoicePreview,
+} from './models';
+
+export interface InvoiceDetailResponse extends Invoice {
+  billTo?: InvoiceBillTo;
+  billToName?: string | null;
+  billToEmail?: string | null;
+  notes?: string | null;
+  subtotal?: string | number;
+  taxAmount?: string | number | null;
+  createdById?: string | null;
+  createdBy?: { id: string; firstName?: string | null; lastName?: string | null; email?: string } | null;
+  lineItems?: {
+    id: string;
+    description: string;
+    quantity: string | number;
+    unitPrice: string | number;
+    amount: string | number;
+    projectId?: string | null;
+    timeEntryIds?: string[];
+    expenseIds?: string[];
+  }[];
+}
 
 export interface ExpensePayload {
   description: string;
@@ -35,6 +63,18 @@ export class MoneyService {
     return this.api.post<Expense>('/expenses', payload);
   }
 
+  expense(id: string): Observable<Expense> {
+    return this.api.get<Expense>(`/expenses/${id}`);
+  }
+
+  updateExpense(id: string, payload: ExpensePayload): Observable<Expense> {
+    return this.api.put<Expense>(`/expenses/${id}`, payload);
+  }
+
+  deleteExpense(id: string): Observable<{ deleted: boolean }> {
+    return this.api.delete<{ deleted: boolean }>(`/expenses/${id}`);
+  }
+
   uploadReceipt(id: string, file: Blob, fileName: string): Observable<Expense> {
     return this.api.postFile<Expense>(`/expenses/${id}/receipt`, file, fileName);
   }
@@ -44,8 +84,28 @@ export class MoneyService {
     return this.api.get<InvoicePreview>('/invoices/preview', { billTo, periodType: 'custom', from, to, clientId });
   }
 
+  invoice(id: string): Observable<InvoiceDetailResponse> {
+    return this.api.get<InvoiceDetailResponse>(`/invoices/${id}`);
+  }
+
   createInvoice(payload: { billTo: InvoiceBillTo; clientId?: string; issueDate: string; lineItems: InvoiceLinePayload[] }): Observable<Invoice> {
     return this.api.post<Invoice>('/invoices', payload);
+  }
+
+  updateInvoice(
+    id: string,
+    payload: {
+      issueDate?: string;
+      dueDate?: string;
+      notes?: string;
+      lineItems?: InvoiceLinePayload[];
+    },
+  ): Observable<InvoiceDetailResponse> {
+    return this.api.put<InvoiceDetailResponse>(`/invoices/${id}`, payload);
+  }
+
+  deleteInvoice(id: string): Observable<{ deleted: boolean }> {
+    return this.api.delete<{ deleted: boolean }>(`/invoices/${id}`);
   }
 
   /** Finalize without emailing: it lands in Manila (an invoice to the business shows up for the admins there). */

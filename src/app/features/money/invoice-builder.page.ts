@@ -16,7 +16,7 @@ import {
   IonSegmentButton,
   IonSpinner,
   IonToggle,
-  ViewDidEnter,
+  ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
@@ -31,6 +31,7 @@ import { shellFor } from '../../core/shell';
 import { TenantService } from '../../core/tenant.service';
 import { apiErrorMessage } from '../../shared/initials';
 import { ALL_UNBILLED_FROM, invoiceWorkLineDate, invoiceWorkLineDetail, localToday } from './invoice.util';
+import { canEditInvoice, invoiceLinesToPreviewLines, isWorkLine } from './invoice-access';
 import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
 
 /**
@@ -63,9 +64,9 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
     IonToggle,
   ],
   template: `
-    <app-detail-header [backHref]="backHref()" title="New invoice"></app-detail-header>
+    <app-detail-header [backHref]="backHref()" [title]="pageTitle()"></app-detail-header>
     <ion-content class="manila-list-content">
-      @if (canChooseBillTo()) {
+      @if (canChooseBillTo() && !editId()) {
         <div class="manila-card manila-form">
           @if (billTo() === 'CLIENT') {
             <app-picker-field label="Client" title="Bill which client?" [options]="clientOptions()" [value]="clientId()" (valueChange)="setClient($event)"></app-picker-field>
@@ -94,11 +95,11 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
         <div class="manila-state"><ion-spinner name="crescent"></ion-spinner></div>
       } @else if (loadError()) {
         <div class="manila-state"><p>{{ loadError() }}</p></div>
-      } @else if (preview(); as p) {
-        @if (p.missingRates.length) {
-          <p class="manila-error">{{ p.missingRates.length }} time {{ p.missingRates.length === 1 ? 'entry has' : 'entries have' }} no rate, so {{ p.missingRates.length === 1 ? 'it is' : 'they are' }} left off. {{ billTo() === 'TENANT' ? 'Ask the business to set your rate.' : 'Set a rate in Manila on the web.' }}</p>
+      } @else if (editId() || preview()) {
+        @if (missingRates().length) {
+          <p class="manila-error">{{ missingRates().length }} time {{ missingRates().length === 1 ? 'entry has' : 'entries have' }} no rate, so {{ missingRates().length === 1 ? 'it is' : 'they are' }} left off. {{ billTo() === 'TENANT' ? 'Ask the business to set your rate.' : 'Set a rate in Manila on the web.' }}</p>
         }
-        @if (workLines().length) {
+        @if (visibleWorkLines().length) {
           <div class="manila-section-head">Work <span class="count-badge">{{ visibleWorkLines().length }}</span></div>
           <ion-list class="invoice-builder-lines" lines="full" [inset]="true">
             @for (l of visibleWorkLines(); track lineKey(l)) {
@@ -121,7 +122,7 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
             }
           </ion-list>
         }
-        @if (p.expenses.length) {
+        @if (visibleExpenses().length) {
           <div class="manila-section-head">Expenses <span class="count-badge">{{ visibleExpenses().length }}</span></div>
           <ion-list class="invoice-builder-lines" lines="full" [inset]="true">
             @for (l of visibleExpenses(); track lineKey(l)) {
@@ -144,8 +145,8 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
             }
           </ion-list>
         }
-        @if (!workLines().length && !p.expenses.length) {
-          <p class="manila-note">No unbilled work or expenses {{ range() === 'all' ? 'yet' : 'in these dates' }}.</p>
+        @if (!visibleWorkLines().length && !visibleExpenses().length) {
+          <p class="manila-note">{{ editId() ? 'No lines on this invoice. Pick more unbilled work above or log an expense.' : 'No unbilled work or expenses ' + (range() === 'all' ? 'yet' : 'in these dates') + '.' }}</p>
         }
       }
 
@@ -171,7 +172,7 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
       }
       <div class="manila-page-pad manila-form-actions">
         <ion-button expand="block" [disabled]="saving() || !canSave()" (click)="save()">
-          @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { Save invoice }
+          @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ editId() ? 'Save changes' : 'Save invoice' }} }
         </ion-button>
       </div>
     </ion-content>
@@ -196,7 +197,7 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
     `,
   ],
 })
-export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
+export class InvoiceBuilderPage implements OnInit, ViewWillEnter {
   private readonly moneyService = inject(MoneyService);
   private readonly accountsService = inject(AccountsService);
   private readonly auth = inject(AuthService);
@@ -213,7 +214,13 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   /** Crew always bill the business; others pick when they can reach clients. */
   readonly canChooseBillTo = computed(() => !this.isCrew() && canUseArea(this.auth.currentUser(), 'clients'));
   readonly canLogExpenses = computed(() => canUseArea(this.auth.currentUser(), 'expenses'));
-  readonly backHref = computed(() => (this.isCrew() ? '/tabs/invoices' : '/tabs/money'));
+  readonly editId = signal<string | null>(null);
+  readonly pageTitle = computed(() => (this.editId() ? 'Edit invoice' : 'New invoice'));
+  readonly backHref = computed(() => {
+    const id = this.editId();
+    if (id) return `/tabs/invoices/${id}`;
+    return this.isCrew() ? '/tabs/invoices' : '/tabs/money';
+  });
   readonly businessName = computed(
     () => this.tenant.tenants().find((t) => t.slug === this.tenant.currentSlug())?.name || 'the business',
   );
@@ -233,29 +240,38 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   readonly error = signal<string | null>(null);
   /** Lines removed from this invoice only (keyed by time entry or expense ids). */
   private readonly excluded = signal<Set<string>>(new Set());
+  /** Existing draft lines (edit mode); merged with preview so you can add unbilled work. */
+  private readonly onInvoiceLines = signal<InvoicePreviewLine[]>([]);
+  private readonly editIssueDate = signal(localToday());
 
-  readonly workLines = computed(() => (this.preview()?.projects ?? []).reduce<InvoicePreviewLine[]>((all, p) => all.concat(p.lines), []));
+  readonly missingRates = computed(() => this.preview()?.missingRates ?? []);
 
-  readonly visibleWorkLines = computed(() => this.workLines().filter((l) => !this.excluded().has(this.lineKey(l))));
+  readonly previewWorkLines = computed(() =>
+    (this.preview()?.projects ?? []).reduce<InvoicePreviewLine[]>((all, p) => all.concat(p.lines), []),
+  );
 
-  readonly visibleExpenses = computed(() => (this.preview()?.expenses ?? []).filter((l) => !this.excluded().has(this.lineKey(l))));
+  private readonly mergedWorkLines = computed(() => this.mergeLines(this.onInvoiceLines(), this.previewWorkLines(), isWorkLine));
+
+  private readonly mergedExpenseLines = computed(() =>
+    this.mergeLines(this.onInvoiceLines(), this.preview()?.expenses ?? [], (l) => !isWorkLine(l)),
+  );
+
+  readonly visibleWorkLines = computed(() => this.mergedWorkLines().filter((l) => !this.excluded().has(this.lineKey(l))));
+
+  readonly visibleExpenses = computed(() => this.mergedExpenseLines().filter((l) => !this.excluded().has(this.lineKey(l))));
 
   readonly total = computed(() => {
-    const p = this.preview();
-    const picked = [...this.workLines(), ...(p?.expenses ?? [])].filter((l) => !this.excluded().has(this.lineKey(l)));
+    const picked = [...this.visibleWorkLines(), ...this.visibleExpenses()];
     return Math.round(picked.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   });
 
   readonly canSave = computed(() => {
+    if (this.loading()) return false;
     if (this.billTo() === 'CLIENT' && !this.clientId()) return false;
-    return [...this.workLines(), ...(this.preview()?.expenses ?? [])].some((l) => !this.excluded().has(this.lineKey(l)));
+    return [...this.visibleWorkLines(), ...this.visibleExpenses()].length > 0;
   });
 
   ngOnInit(): void {
-    const asked = this.route.snapshot.queryParamMap.get('billTo');
-    this.billTo.set(this.isCrew() || asked === 'TENANT' || !this.canChooseBillTo() ? 'TENANT' : 'CLIENT');
-    const clientId = this.route.snapshot.queryParamMap.get('clientId');
-    if (clientId) this.clientId.set(clientId);
     if (this.canChooseBillTo()) {
       void this.tenant.load();
       firstValueFrom(this.accountsService.lookup())
@@ -264,9 +280,90 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
     }
   }
 
-  /** Also reloads after logging an expense and coming back. */
-  ionViewDidEnter(): void {
-    void this.load();
+  /**
+   * Ionic reuses this component between New and Edit. Sync from the URL every enter (not only ngOnInit).
+   * Also reloads after logging an expense and coming back.
+   */
+  ionViewWillEnter(): void {
+    void this.syncFromRoute();
+  }
+
+  /** `/tabs/invoices/:id/edit` — routeConfig.path is unreliable on lazy-loaded routes. */
+  private editInvoiceIdFromRoute(): string | null {
+    let route: ActivatedRoute | null = this.route;
+    while (route) {
+      const id = route.snapshot.paramMap.get('id');
+      if (id && id !== 'new' && route.snapshot.url.some((seg) => seg.path === 'edit')) return id;
+      route = route.firstChild;
+    }
+    const path = this.router.url.split('?')[0];
+    const match = path.match(/\/invoices\/([^/]+)\/edit$/);
+    return match && match[1] !== 'new' ? match[1] : null;
+  }
+
+  private initNewInvoiceFromQuery(): void {
+    const asked = this.route.snapshot.queryParamMap.get('billTo');
+    this.billTo.set(this.isCrew() || asked === 'TENANT' || !this.canChooseBillTo() ? 'TENANT' : 'CLIENT');
+    const clientId = this.route.snapshot.queryParamMap.get('clientId');
+    if (clientId) this.clientId.set(clientId);
+  }
+
+  private async syncFromRoute(): Promise<void> {
+    const id = this.editInvoiceIdFromRoute();
+    if (id) {
+      const changed = this.editId() !== id;
+      this.editId.set(id);
+      if (changed) {
+        this.excluded.set(new Set());
+        this.preview.set(null);
+        await this.loadDraftForEdit(id);
+      }
+      await this.load();
+      return;
+    }
+
+    this.editId.set(null);
+    this.onInvoiceLines.set([]);
+    this.excluded.set(new Set());
+    this.initNewInvoiceFromQuery();
+    await this.load();
+  }
+
+  private mergeLines(
+    onInvoice: InvoicePreviewLine[],
+    fromPreview: InvoicePreviewLine[],
+    pick: (l: InvoicePreviewLine) => boolean,
+  ): InvoicePreviewLine[] {
+    const on = onInvoice.filter(pick);
+    const keys = new Set(on.map((l) => this.lineKey(l)));
+    const extra = fromPreview.filter((l) => pick(l) && !keys.has(this.lineKey(l)));
+    return [...on, ...extra];
+  }
+
+  private async loadDraftForEdit(id: string): Promise<void> {
+    this.loading.set(true);
+    this.loadError.set(null);
+    try {
+      const inv = await firstValueFrom(this.moneyService.invoice(id));
+      if (inv.status !== 'DRAFT') {
+        this.loadError.set('Only draft invoices can be edited.');
+        return;
+      }
+      if (!canEditInvoice(this.auth.currentUser(), inv)) {
+        this.loadError.set('You do not have permission to edit this invoice.');
+        return;
+      }
+      this.billTo.set(inv.billTo ?? 'CLIENT');
+      if (inv.clientId) this.clientId.set(inv.clientId);
+      this.editIssueDate.set(inv.issueDate.slice(0, 10));
+      const lines = invoiceLinesToPreviewLines(inv.lineItems ?? [], inv.issueDate);
+      this.onInvoiceLines.set(lines);
+      this.excluded.set(new Set());
+    } catch (err) {
+      this.loadError.set(apiErrorMessage(err, 'this invoice'));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   setBillTo(value: InvoiceBillTo): void {
@@ -324,7 +421,9 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   }
 
   logExpense(): void {
-    void this.router.navigate(['/tabs/expenses/new'], { queryParams: { returnTo: this.router.url } });
+    const queryParams: Record<string, string> = { returnTo: this.router.url, billTo: this.billTo() };
+    if (this.billTo() === 'CLIENT' && this.clientId()) queryParams['clientId'] = this.clientId();
+    void this.router.navigate(['/tabs/expenses/new'], { queryParams });
   }
 
   async load(): Promise<void> {
@@ -339,7 +438,7 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
     this.loadError.set(null);
     try {
       this.preview.set(await firstValueFrom(this.moneyService.invoicePreview(this.billTo(), from, to, this.billTo() === 'CLIENT' ? this.clientId() : undefined)));
-      this.excluded.set(new Set());
+      if (!this.editId()) this.excluded.set(new Set());
     } catch (err) {
       this.loadError.set(apiErrorMessage(err, 'the unbilled work'));
     } finally {
@@ -348,10 +447,9 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   }
 
   async save(): Promise<void> {
-    const p = this.preview();
+    if (this.loading()) return;
     const lines: InvoiceLinePayload[] = [];
-    for (const l of [...this.workLines(), ...(p?.expenses ?? [])]) {
-      if (this.excluded().has(this.lineKey(l))) continue;
+    for (const l of [...this.visibleWorkLines(), ...this.visibleExpenses()]) {
       lines.push({
         projectId: l.projectId ?? undefined,
         description: l.description,
@@ -366,6 +464,13 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
     this.error.set(null);
     this.saving.set(true);
     try {
+      const editId = this.editId();
+      if (editId) {
+        const issueIso = new Date(`${this.editIssueDate()}T12:00:00`).toISOString();
+        await firstValueFrom(this.moneyService.updateInvoice(editId, { issueDate: issueIso, lineItems: lines }));
+        void this.router.navigateByUrl(`/tabs/invoices/${editId}`, { replaceUrl: true });
+        return;
+      }
       const invoice = await firstValueFrom(
         this.moneyService.createInvoice({
           billTo: this.billTo(),

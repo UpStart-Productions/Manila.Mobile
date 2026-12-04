@@ -18,7 +18,7 @@ export function routeForRecord(item: Pick<SearchResultItem, 'type' | 'id' | 'pro
     case 'timeEntry':
       return ['/tabs/time'];
     case 'expense':
-      return ['/tabs/money'];
+      return ['/tabs/expenses', item.id];
     default:
       return null;
   }

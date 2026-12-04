@@ -16,6 +16,7 @@ import {
   AlertController,
   RefresherCustomEvent,
   ToastController,
+  ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
@@ -53,7 +54,7 @@ import { SearchContextService } from '../../core/search-context.service';
     AvatarStackComponent,
   ],
 })
-export class ProjectDetailPage {
+export class ProjectDetailPage implements ViewWillEnter {
   private readonly route = inject(ActivatedRoute);
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly accountId = this.route.snapshot.paramMap.get('accountId');
@@ -184,6 +185,10 @@ export class ProjectDetailPage {
 
   ionViewWillEnter(): void {
     this.releaseSearch = this.searchContext.use({ start: () => this.startSearch() });
+    // Ionic keeps this board cached when you drill into a task; refresh so assignee and other edits show up.
+    if (this.project()?.inTaskManager && !this.tasksLoading()) {
+      void this.loadTasks();
+    }
   }
 
   ionViewWillLeave(): void {

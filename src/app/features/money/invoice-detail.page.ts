@@ -1,33 +1,25 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AlertController, IonButton, IonContent, IonSpinner, ToastController } from '@ionic/angular/standalone';
+import { AlertController, IonButton, IonContent, IonSpinner, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
-import { ApiService } from '../../core/api.service';
-import { Invoice, money, toNumber } from '../../core/models';
+import { MenuItem } from '../../core/overlays.service';
+import { money, toNumber } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
 import { AuthService } from '../../core/auth.service';
-import { MoneyService } from '../../core/money.service';
+import { InvoiceDetailResponse, MoneyService } from '../../core/money.service';
 import { shellFor } from '../../core/shell';
+import { leaveDrillIn } from '../../core/nav';
 import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
+import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
 
-interface InvoiceDetail extends Invoice {
-  billTo?: 'CLIENT' | 'TENANT';
-  billToName?: string | null;
-  billToEmail?: string | null;
-  notes: string | null;
-  subtotal: string | number;
-  taxAmount: string | number | null;
-  lineItems?: { id: string; description: string; quantity: string | number; unitPrice: string | number; amount: string | number }[];
-}
-
-/** One invoice: status, amounts and lines. A draft can be sent from here (to the business, or emailed to the client). */
+/** One invoice: status, amounts and lines. Drafts can be sent, edited, or deleted when allowed. */
 @Component({
   selector: 'app-invoice-detail',
   imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent, IonButton, IonSpinner],
   template: `
-    <app-detail-header [backHref]="backHref"></app-detail-header>
+    <app-detail-header [backHref]="backHref" [menu]="menu()"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
         <div class="manila-hero">
@@ -69,16 +61,19 @@ interface InvoiceDetail extends Invoice {
           <div class="manila-section-head">Notes</div>
           <div class="manila-card manila-card--pad t-body t-pre">{{ i.notes }}</div>
         }
-        @if (i.status === 'DRAFT') {
-          @if (sendError()) {
-            <p class="manila-error">{{ sendError() }}</p>
+        @if (sendError()) {
+          <p class="manila-error manila-page-pad">{{ sendError() }}</p>
+        }
+        <div class="manila-page-pad manila-form-actions">
+          @if (canEdit()) {
+            <ion-button expand="block" fill="outline" (click)="edit()">Edit invoice</ion-button>
           }
-          <div class="manila-page-pad manila-form-actions">
+          @if (canSend()) {
             <ion-button expand="block" [disabled]="sending()" (click)="send()">
               @if (sending()) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ i.billTo === 'TENANT' ? 'Send to ' + (i.billToName || 'the business') : 'Email to client' }} }
             </ion-button>
-          </div>
-        }
+          }
+        </div>
       } @else if (error()) {
         <div class="manila-state"><p>{{ error() }}</p></div>
       } @else {
@@ -87,20 +82,23 @@ interface InvoiceDetail extends Invoice {
     </ion-content>
   `,
 })
-export class InvoiceDetailPage {
-  private readonly api = inject(ApiService);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+export class InvoiceDetailPage implements ViewWillEnter {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly moneyService = inject(MoneyService);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
-  readonly isCrew = shellFor(inject(AuthService).currentUser()) === 'crew';
+  private readonly auth = inject(AuthService);
+  private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+
+  readonly isCrew = shellFor(this.auth.currentUser()) === 'crew';
   readonly backHref = this.isCrew ? '/tabs/invoices' : '/tabs/money';
   readonly sending = signal(false);
   readonly sendError = signal<string | null>(null);
 
   readonly money = money;
   readonly toNumber = toNumber;
-  readonly invoice = signal<InvoiceDetail | null>(null);
+  readonly invoice = signal<InvoiceDetailResponse | null>(null);
   readonly error = signal<string | null>(null);
 
   readonly overdue = computed(() => {
@@ -108,13 +106,43 @@ export class InvoiceDetailPage {
     return !!i && invoiceIsOverdue(i);
   });
 
+  readonly canEdit = computed(() => {
+    const i = this.invoice();
+    return !!i && canEditInvoice(this.auth.currentUser(), i);
+  });
+
+  readonly canSend = computed(() => {
+    const i = this.invoice();
+    return !!i && canSendInvoice(this.auth.currentUser(), i);
+  });
+
+  readonly canDelete = computed(() => {
+    const i = this.invoice();
+    return !!i && canDeleteInvoice(this.auth.currentUser(), i);
+  });
+
+  readonly menu = computed<MenuItem[]>(() => {
+    const i = this.invoice();
+    if (!i) return [];
+    const items: MenuItem[] = [];
+    if (this.canEdit()) {
+      items.push({ label: 'Edit invoice', handler: () => this.edit() });
+    }
+    if (this.canDelete()) {
+      items.push({ label: 'Delete invoice', role: 'destructive', handler: () => void this.confirmDelete() });
+    }
+    return items;
+  });
+
   readonly invoiceStatusListLabel = invoiceStatusListLabel;
   readonly invoiceStatusChipClass = invoiceStatusChipClass;
 
-  constructor() {
-    firstValueFrom(this.api.get<InvoiceDetail>(`/invoices/${this.id}`))
-      .then((i) => this.invoice.set(i))
-      .catch((err) => this.error.set(apiErrorMessage(err, 'this invoice')));
+  ionViewWillEnter(): void {
+    void this.load();
+  }
+
+  edit(): void {
+    void this.router.navigate(['/tabs/invoices', this.id, 'edit']);
   }
 
   /**
@@ -123,7 +151,7 @@ export class InvoiceDetailPage {
    */
   async send(): Promise<void> {
     const i = this.invoice();
-    if (!i) return;
+    if (!i || !canSendInvoice(this.auth.currentUser(), i)) return;
     const toBusiness = i.billTo === 'TENANT';
     if (!toBusiness && !i.billToEmail) {
       this.sendError.set('This invoice has no email to send to. Add one in Manila on the web.');
@@ -142,7 +170,7 @@ export class InvoiceDetailPage {
     await alert.present();
   }
 
-  private async doSend(toBusiness: boolean, i: InvoiceDetail): Promise<void> {
+  private async doSend(toBusiness: boolean, i: InvoiceDetailResponse): Promise<void> {
     this.sending.set(true);
     this.sendError.set(null);
     try {
@@ -152,7 +180,7 @@ export class InvoiceDetailPage {
         const res = await firstValueFrom(this.moneyService.emailInvoice(i.id, i.billToEmail!, i.billToName ?? undefined));
         if (!res.sent) throw { error: { message: res.error ?? 'The email did not go out. Try again.' } };
       }
-      this.invoice.set(await firstValueFrom(this.api.get<InvoiceDetail>(`/invoices/${this.id}`)));
+      await this.load();
       const t = await this.toasts.create({ message: 'Invoice sent.', duration: 2400, position: 'top' });
       await t.present();
     } catch (err) {
@@ -162,8 +190,50 @@ export class InvoiceDetailPage {
     }
   }
 
+  private async confirmDelete(): Promise<void> {
+    const i = this.invoice();
+    if (!i || !canDeleteInvoice(this.auth.currentUser(), i)) return;
+    const sent = i.status !== 'DRAFT';
+    const alert = await this.alerts.create({
+      header: 'Delete this invoice?',
+      message: sent
+        ? `Delete ${i.displayNumber}? This cannot be undone.`
+        : `Delete draft ${i.displayNumber} for ${money(i.total)}? This cannot be undone.`,
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive', handler: () => void this.doDelete() },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async doDelete(): Promise<void> {
+    try {
+      await firstValueFrom(this.moneyService.deleteInvoice(this.id));
+      const t = await this.toasts.create({ message: 'Invoice deleted.', duration: 2200, position: 'top' });
+      await t.present();
+      void leaveDrillIn(this.router, this.backHref);
+    } catch (err) {
+      const t = await this.toasts.create({
+        message: (err as { error?: { message?: string } })?.error?.message ?? 'That invoice could not be deleted.',
+        duration: 2800,
+        position: 'top',
+        color: 'danger',
+      });
+      await t.present();
+    }
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.invoice.set(await firstValueFrom(this.moneyService.invoice(this.id)));
+      this.error.set(null);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'this invoice'));
+    }
+  }
+
   date(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
-
 }

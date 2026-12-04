@@ -68,14 +68,14 @@
     @for (day of expenseDays(); track day.label) {
       <div class="manila-section-head">{{ day.label }}</div>
       @for (e of day.items; track e.id) {
-        <div class="manila-row">
+        <a class="manila-row" [routerLink]="['/tabs/expenses', e.id]" [queryParams]="{ returnTo: '/tabs/money' }">
           <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
           <span class="manila-row__text">
             <span class="manila-row__title">{{ e.description }}</span>
             <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
           </span>
           <span class="manila-row__value">{{ money(e.amount) }}</span>
-        </div>
+        </a>
       }
     }
   }
