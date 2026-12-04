@@ -12,6 +12,11 @@ export class AccountsService {
     return this.api.get<Account[]>('/clients');
   }
 
+  /** Active clients and rental properties the person can reach, by name: the picker for invoices (same as web). */
+  lookup(): Observable<Pick<Account, 'id' | 'name'>[]> {
+    return this.api.get<Pick<Account, 'id' | 'name'>[]>('/clients/lookup');
+  }
+
   get(id: string): Observable<Account> {
     return this.api.get<Account>(`/clients/${id}`);
   }

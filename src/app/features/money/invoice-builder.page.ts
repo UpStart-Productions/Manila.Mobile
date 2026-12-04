@@ -15,6 +15,7 @@ import {
   IonSegment,
   IonSegmentButton,
   IonSpinner,
+  IonToggle,
   ViewDidEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
@@ -27,6 +28,7 @@ import { AccountsService } from '../../core/accounts.service';
 import { MoneyService } from '../../core/money.service';
 import { Account, InvoiceBillTo, InvoiceLinePayload, InvoicePreview, InvoicePreviewLine, canUseArea, money } from '../../core/models';
 import { shellFor } from '../../core/shell';
+import { TenantService } from '../../core/tenant.service';
 import { apiErrorMessage } from '../../shared/initials';
 import { ALL_UNBILLED_FROM, invoiceWorkLineDate, invoiceWorkLineDetail, localToday } from './invoice.util';
 import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
@@ -58,26 +60,20 @@ import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
     IonIcon,
     IonButton,
     IonSpinner,
+    IonToggle,
   ],
   template: `
     <app-detail-header [backHref]="backHref()" title="New invoice"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (canChooseBillTo()) {
-        <div class="manila-card manila-card--pad manila-form">
-          <div class="manila-field">
-            <span class="manila-field__label">Bill to</span>
-            <div class="manila-segment manila-segment--inset">
-              <ion-segment [value]="billTo()" (ionChange)="setBillTo($any($event).detail.value)">
-                <ion-segment-button value="CLIENT"><ion-label>A client</ion-label></ion-segment-button>
-                <ion-segment-button value="TENANT"><ion-label>The business</ion-label></ion-segment-button>
-              </ion-segment>
-            </div>
+        <div class="manila-card manila-form">
+          @if (billTo() === 'CLIENT') {
+            <app-picker-field label="Client" title="Bill which client?" [options]="clientOptions()" [value]="clientId()" (valueChange)="setClient($event)"></app-picker-field>
+          }
+          <div class="manila-field manila-field--row">
+            <span class="manila-field__label">Send invoice to {{ businessName() }}</span>
+            <ion-toggle [checked]="billTo() === 'TENANT'" (ionChange)="setBillTo($any($event).detail.checked ? 'TENANT' : 'CLIENT')"></ion-toggle>
           </div>
-        </div>
-      }
-      @if (billTo() === 'CLIENT') {
-        <div class="manila-page-pad">
-          <app-picker-field label="Client" title="Bill which client?" [options]="clientOptions()" [value]="clientId()" (valueChange)="setClient($event)"></app-picker-field>
         </div>
       }
 
@@ -207,6 +203,7 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly alerts = inject(AlertController);
+  private readonly tenant = inject(TenantService);
 
   readonly money = money;
   readonly invoiceWorkLineDate = invoiceWorkLineDate;
@@ -217,10 +214,13 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
   readonly canChooseBillTo = computed(() => !this.isCrew() && canUseArea(this.auth.currentUser(), 'clients'));
   readonly canLogExpenses = computed(() => canUseArea(this.auth.currentUser(), 'expenses'));
   readonly backHref = computed(() => (this.isCrew() ? '/tabs/invoices' : '/tabs/money'));
+  readonly businessName = computed(
+    () => this.tenant.tenants().find((t) => t.slug === this.tenant.currentSlug())?.name || 'the business',
+  );
 
   readonly billTo = signal<InvoiceBillTo>('TENANT');
   readonly clientId = signal('');
-  readonly clients = signal<Account[]>([]);
+  readonly clients = signal<Pick<Account, 'id' | 'name'>[]>([]);
   readonly clientOptions = computed<PickOption[]>(() => this.clients().map((c) => ({ id: c.id, label: c.name })));
   readonly range = signal<'all' | 'custom'>('all');
   readonly from = signal(localToday().slice(0, 8) + '01');
@@ -257,8 +257,9 @@ export class InvoiceBuilderPage implements OnInit, ViewDidEnter {
     const clientId = this.route.snapshot.queryParamMap.get('clientId');
     if (clientId) this.clientId.set(clientId);
     if (this.canChooseBillTo()) {
-      firstValueFrom(this.accountsService.list())
-        .then((list) => this.clients.set(list.filter((a) => a.isActive)))
+      void this.tenant.load();
+      firstValueFrom(this.accountsService.lookup())
+        .then((list) => this.clients.set(list))
         .catch(() => undefined);
     }
   }
