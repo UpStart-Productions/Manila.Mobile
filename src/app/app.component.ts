@@ -9,6 +9,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { AuthService } from './core/auth.service';
 import { PushService } from './core/push.service';
+import { DeepLinkService } from './core/deep-links';
 import { effect, inject } from '@angular/core';
 import { QuickAddTaskComponent } from './shared/quick-add/quick-add-task.component';
 import { AppLockService } from './core/app-lock.service';
@@ -21,6 +22,7 @@ import { AppLockComponent } from './shared/app-lock.component';
 })
 export class AppComponent implements OnInit {
   private readonly push = inject(PushService);
+  private readonly deepLinks = inject(DeepLinkService);
   readonly appLock = inject(AppLockService);
 
   constructor(private readonly authService: AuthService) {
@@ -38,6 +40,8 @@ export class AppComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     startKeyboardLayout();
+    // Links to hq.yourmanila.app (Manila emails) open their screen in the app.
+    void this.deepLinks.start();
     // Tell the OTA updater this bundle booted. Without it, a new bundle is rolled back
     // after appReadyTimeout on the assumption that it crashed.
     void CapacitorUpdater.notifyAppReady().catch((err) => console.warn('notifyAppReady failed', err));

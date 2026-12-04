@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonContent, IonInput, IonInputPasswordToggle, IonButton, IonSpinner } from '@ionic/angular/standalone';
@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { AuthService } from '../../core/auth.service';
 import { SignInCancelledError } from '../../core/google-sign-in';
 import { homeUrlFor } from '../../core/shell';
+import { DeepLinkService } from '../../core/deep-links';
 
 type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm';
 
@@ -42,6 +43,9 @@ export class LoginPage {
     }
   });
 
+  /** A Manila link that opened the app while signed out: it opens once the person is in. */
+  private readonly deepLinks = inject(DeepLinkService);
+
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
@@ -56,6 +60,7 @@ export class LoginPage {
         return;
       }
       await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+      await this.deepLinks.openPending();
     });
   }
 
@@ -65,6 +70,7 @@ export class LoginPage {
     try {
       await this.authService.signInWithGoogle();
       await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+      await this.deepLinks.openPending();
     } catch (err) {
       if (!(err instanceof SignInCancelledError)) this.error.set(this.friendlyError(err));
     } finally {
@@ -80,6 +86,7 @@ export class LoginPage {
     await this.run(async () => {
       await this.authService.confirmSignInWithNewPassword(this.newPassword);
       await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+      await this.deepLinks.openPending();
     });
   }
 

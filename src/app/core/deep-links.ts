@@ -1,0 +1,99 @@
+import { Injectable, NgZone, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { AuthService } from './auth.service';
+import { pushTarget } from './push.service';
+import { WEB_APP_URL } from './record-links';
+
+const WEB_APP_HOST = new URL(WEB_APP_URL).host;
+
+/**
+ * App route for a link to Manila on the web (the buttons in Manila emails), or null when that page has no
+ * screen in the app. Keep in step with the paths listed in the web app's .well-known/apple-app-site-association
+ * and the Android intent filter: only those paths open the app at all.
+ */
+export function deepLinkTarget(url: string): string[] | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || parsed.host !== WEB_APP_HOST) return null;
+  const path = parsed.pathname.replace(/^\/+|\/+$/g, '');
+  // Sign-in emails link to the bare address.
+  if (!path) return ['/'];
+  const property = /^properties\/([^/]+)\/messages(?:\/([^/]+))?$/.exec(path);
+  if (property) {
+    return property[2]
+      ? ['/tabs/visits/properties', property[1], 'messages', property[2]]
+      : ['/tabs/visits/properties', property[1], 'messages'];
+  }
+  // An organization on the web is an account in the app.
+  const organization = /^organizations\/([^/]+)/.exec(path);
+  if (organization) return ['/tabs/accounts', organization[1]];
+  // Tasks, projects, invoices, visits, clients: same mapping as a tapped push.
+  return pushTarget({ route: path });
+}
+
+/**
+ * Opens the right screen when a Manila link (https://hq.yourmanila.app/...) opens the app: iOS Universal Links
+ * and Android App Links, both while running and from a cold start. Signed out, the person logs in first and
+ * the link opens after (see LoginPage). A link with no screen in the app opens in the browser.
+ */
+@Injectable({ providedIn: 'root' })
+export class DeepLinkService {
+  private readonly router = inject(Router);
+  private readonly zone = inject(NgZone);
+  private readonly auth = inject(AuthService);
+  private started = false;
+  private pending: string[] | null = null;
+  private lastUrl: string | null = null;
+  private lastAt = 0;
+
+  /** Call once at launch. */
+  async start(): Promise<void> {
+    if (this.started || !Capacitor.isNativePlatform()) return;
+    this.started = true;
+    void App.addListener('appUrlOpen', ({ url }) => this.zone.run(() => void this.open(url)));
+    const launch = await App.getLaunchUrl().catch(() => undefined);
+    if (launch?.url) await this.zone.run(() => this.open(launch.url));
+  }
+
+  /** After signing in: open the link that was waiting for the login, if any. */
+  async openPending(): Promise<void> {
+    const target = this.pending;
+    this.pending = null;
+    if (target) await this.router.navigate(target);
+  }
+
+  private async open(url: string): Promise<void> {
+    // Google sign-in's own callback (com.yourmanila.app://) and anything not on the web app is not ours.
+    if (!url.startsWith('https://')) return;
+    try {
+      if (new URL(url).host !== WEB_APP_HOST) return;
+    } catch {
+      return;
+    }
+    // A cold start can report the same link twice (launch URL and appUrlOpen).
+    const now = Date.now();
+    if (url === this.lastUrl && now - this.lastAt < 3000) return;
+    this.lastUrl = url;
+    this.lastAt = now;
+
+    const target = deepLinkTarget(url);
+    if (!target) {
+      await Browser.open({ url }).catch(() => undefined);
+      return;
+    }
+    await this.auth.ready();
+    if (!this.auth.isAuthenticated()) {
+      this.pending = target;
+      await this.router.navigateByUrl('/login');
+      return;
+    }
+    await this.router.navigate(target);
+  }
+}
