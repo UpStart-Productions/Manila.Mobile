@@ -109,7 +109,7 @@ export class ExpenseDetailPage implements ViewWillEnter {
   readonly expense = signal<Expense | null>(null);
   readonly error = signal<string | null>(null);
 
-  readonly receiptSrc = computed(() => resolveAssetUrl(this.expense()?.receiptUrl));
+  readonly receiptSrc = computed(() => resolveAssetUrl(this.expense()?.receiptUrl, 'md'));
 
   readonly lockedOnInvoice = computed(() => {
     const e = this.expense();

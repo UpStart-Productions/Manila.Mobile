@@ -47,7 +47,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
         @if (v.property; as prop) {
           <div class="manila-photo-frame">
             @if (prop.photoUrl; as photo) {
-              <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo)" alt="" />
+              <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo, 'md')" alt="" loading="lazy" />
             } @else {
               <span class="manila-photo manila-photo--lg"><i-lucide name="house" [size]="32"></i-lucide></span>
             }
@@ -143,7 +143,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
                   <button type="button" class="manila-row" (click)="openGuideEntry(g)">
                     @if (g.photoUrl; as photo) {
                       <span class="manila-avatar manila-avatar--lg" aria-hidden="true">
-                        <img [src]="resolveAssetUrl(photo)" alt="" />
+                        <img [src]="resolveAssetUrl(photo, 'sm')" alt="" loading="lazy" />
                       </span>
                     }
                     <span class="manila-row__text">

@@ -42,7 +42,7 @@
       <button type="button" class="manila-row fact" (click)="pickAssignee()" [disabled]="!canEdit()">
         @if (t.assignee; as a) {
           <span class="manila-avatar">
-            @if (a.avatarUrl) { <img [src]="resolveAssetUrl(a.avatarUrl)" alt="" /> } @else { {{ initials(a.name) }} }
+            @if (a.avatarUrl) { <img [src]="resolveAssetUrl(a.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(a.name) }} }
           </span>
           <span class="manila-row__text"><span class="t-caption t-muted">Assigned to</span><span class="manila-row__title">{{ a.name }}</span></span>
         } @else {
@@ -103,7 +103,7 @@
       @for (c of comments(); track c.id) {
         <div class="manila-comment">
           <span class="manila-avatar manila-avatar--sm">
-            @if (c.author?.avatarUrl) { <img [src]="resolveAssetUrl(c.author!.avatarUrl)" alt="" /> } @else { {{ initials(c.author?.name || c.authorLabel) }} }
+            @if (c.author?.avatarUrl) { <img [src]="resolveAssetUrl(c.author!.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(c.author?.name || c.authorLabel) }} }
           </span>
           <div class="manila-row__text">
             <div><span class="t-body-strong">{{ c.author?.name || c.authorLabel || 'Someone' }}</span> <span class="t-caption t-faint">{{ when(c.createdAt) }}</span></div>

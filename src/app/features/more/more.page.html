@@ -7,7 +7,7 @@
       <button type="button" class="manila-avatar-edit" [disabled]="avatarBusy()" aria-label="Change your photo" (click)="changeAvatar()">
         <span class="manila-avatar manila-avatar--lg" [class]="u.avatarUrl ? '' : color(u.id)">
           @if (u.avatarUrl) {
-            <img [src]="resolveAssetUrl(u.avatarUrl)" alt="" />
+            <img [src]="resolveAssetUrl(u.avatarUrl, 'sm')" alt="" loading="lazy" />
           } @else {
             {{ initials(u.name) }}
           }

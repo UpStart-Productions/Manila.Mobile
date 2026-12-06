@@ -29,7 +29,7 @@
             [class]="row.c.avatarUrl ? '' : personColor(row.name)"
           >
             @if (row.c.avatarUrl) {
-              <img [src]="resolveAssetUrl(row.c.avatarUrl)" alt="" />
+              <img [src]="resolveAssetUrl(row.c.avatarUrl, 'sm')" alt="" loading="lazy" />
             } @else {
               {{ initials(row.name) }}
             }

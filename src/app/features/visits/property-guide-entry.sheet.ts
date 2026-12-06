@@ -26,7 +26,7 @@ import { guideBodyHtml, guideHasBody } from './property-guide.util';
     </ion-header>
     <ion-content class="manila-surface guide-sheet-content">
       @if (entry.photoUrl; as photo) {
-        <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo)" alt="" />
+        <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo, 'md')" alt="" loading="lazy" />
       }
       @if (guideHasBody(entry.body)) {
         <div class="manila-page-pad guide-body">

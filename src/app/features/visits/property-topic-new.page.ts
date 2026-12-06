@@ -26,7 +26,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
         <div class="manila-page-pad">
           <div class="manila-comment__photos">
             @for (p of photos(); track p) {
-              <span class="manila-comment__photo"><img [src]="resolveAssetUrl(p)" alt="Photo to send" /></span>
+              <span class="manila-comment__photo"><img [src]="resolveAssetUrl(p, 'md')" alt="Photo to send" /></span>
             }
           </div>
         </div>

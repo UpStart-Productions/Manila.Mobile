@@ -127,7 +127,7 @@ function renderRow(item: MentionItem, term: string): HTMLElement {
   const lead = document.createElement('span');
   const isPerson = item.mentionType === 'user' || item.mentionType === 'contact';
   lead.className = isPerson ? 'manila-avatar' : 'manila-tile';
-  const photo = isPerson ? resolveAssetUrl(item.avatarUrl ?? null) : null;
+  const photo = isPerson ? resolveAssetUrl(item.avatarUrl ?? null, 'sm') : null;
   if (photo) {
     const img = document.createElement('img');
     img.src = photo;

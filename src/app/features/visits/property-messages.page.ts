@@ -62,7 +62,7 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
           @for (m of t.messages; track m.id) {
             <div class="manila-comment">
               <span class="manila-avatar manila-avatar--sm" [class]="m.author?.avatarUrl ? '' : color(m.author?.id)">
-                @if (m.author?.avatarUrl) { <img [src]="resolveAssetUrl(m.author!.avatarUrl)" alt="" /> } @else { {{ initials(m.author?.name) }} }
+                @if (m.author?.avatarUrl) { <img [src]="resolveAssetUrl(m.author!.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(m.author?.name) }} }
               </span>
               <div class="manila-row__text">
                 <div>
@@ -76,7 +76,7 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
                   <div class="manila-comment__photos">
                     @for (p of m.photos; track p) {
                       <button type="button" class="manila-comment__photo" (click)="openPhoto(p)">
-                        <img [src]="resolveAssetUrl(p)" alt="Photo from the message" />
+                        <img [src]="resolveAssetUrl(p, 'md')" alt="Photo from the message" loading="lazy" />
                       </button>
                     }
                   </div>

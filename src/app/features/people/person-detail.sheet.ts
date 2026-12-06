@@ -50,7 +50,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
         <div class="person-sheet-hero">
           <span class="manila-avatar manila-avatar--xl" [class]="c.avatarUrl ? '' : personColor(name)">
             @if (c.avatarUrl) {
-              <img [src]="resolveAssetUrl(c.avatarUrl)" alt="" />
+              <img [src]="resolveAssetUrl(c.avatarUrl, 'sm')" alt="" loading="lazy" />
             } @else {
               {{ initials(name) }}
             }

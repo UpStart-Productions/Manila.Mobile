@@ -70,7 +70,7 @@ const AHEAD_DAYS = 21;
             @if (nextDetail()?.property; as prop) {
               <div class="manila-photo-frame">
                 @if (prop.photoUrl; as photo) {
-                  <img class="manila-photo" [src]="resolveAssetUrl(photo)" alt="" />
+                  <img class="manila-photo" [src]="resolveAssetUrl(photo, 'md')" alt="" loading="lazy" />
                 } @else {
                   <span class="manila-photo"><i-lucide name="house" [size]="28"></i-lucide></span>
                 }
@@ -146,7 +146,7 @@ const AHEAD_DAYS = 21;
                 <span class="manila-avatar-stack manila-avatar-stack--plain" [attr.aria-label]="'In this topic: ' + topicNames(t)">
                   @for (p of t.participants.slice(0, 5); track p.id) {
                     <span class="manila-avatar" [class]="p.avatarUrl ? '' : color(p.id)">
-                      @if (p.avatarUrl) { <img [src]="resolveAssetUrl(p.avatarUrl)" alt="" /> } @else { {{ initials(p.name) }} }
+                      @if (p.avatarUrl) { <img [src]="resolveAssetUrl(p.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(p.name) }} }
                     </span>
                   }
                   @if (t.participants.length > 5) { <span class="manila-avatar manila-avatar--more">+{{ t.participants.length - 5 }}</span> }

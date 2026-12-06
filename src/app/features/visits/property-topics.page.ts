@@ -60,7 +60,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
                 <span class="manila-avatar-stack manila-avatar-stack--plain" [attr.aria-label]="'In this topic: ' + names(t)">
                   @for (p of t.participants.slice(0, 5); track p.id) {
                     <span class="manila-avatar" [class]="p.avatarUrl ? '' : color(p.id)">
-                      @if (p.avatarUrl) { <img [src]="resolveAssetUrl(p.avatarUrl)" alt="" /> } @else { {{ initials(p.name) }} }
+                      @if (p.avatarUrl) { <img [src]="resolveAssetUrl(p.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(p.name) }} }
                     </span>
                   }
                   @if (t.participants.length > 5) { <span class="manila-avatar manila-avatar--more">+{{ t.participants.length - 5 }}</span> }

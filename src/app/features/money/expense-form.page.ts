@@ -224,7 +224,7 @@ export class ExpenseFormPage implements OnInit {
     this.projectId = e.projectId ?? '';
     this.isReimbursable = e.isReimbursable;
     this.isBillable = e.isBillable;
-    this.existingReceiptUrl.set(resolveAssetUrl(e.receiptUrl));
+    this.existingReceiptUrl.set(resolveAssetUrl(e.receiptUrl, 'md'));
     this.lockedOnInvoice = !!(e.billingInvoice || e.reimbursementInvoice);
   }
 
