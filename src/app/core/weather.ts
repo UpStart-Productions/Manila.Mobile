@@ -34,6 +34,17 @@ export function weatherSky(w: Weather): WeatherSky {
   return 'cloudy';
 }
 
+export function weatherIsDay(w: Weather): boolean {
+  return w.isDay !== false;
+}
+
+/** Daytime skies other than clear blue and storms are light, so text and icons on them go dark. */
+export function weatherIsLight(w: Weather): boolean {
+  if (!weatherIsDay(w)) return false;
+  const s = weatherSky(w);
+  return s !== 'clear-day' && s !== 'storm';
+}
+
 /** Lucide icon for the square weather tile. */
 export function weatherIcon(w: Weather): string {
   const c = w.code ?? 0;

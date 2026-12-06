@@ -2285,6 +2285,33 @@ html.keyboard-open {
   --manila-weather-sky-b: var(--manila-weather-sky-night-b);
 }
 
+/* Daytime skies are light; the dark greys above are night only. */
+.manila-weather-sky[data-sky='partly-day'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-partly-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-partly-day-b);
+}
+
+.manila-weather-sky[data-time='day'][data-sky='cloudy'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-cloudy-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-cloudy-day-b);
+}
+
+.manila-weather-sky[data-time='day'][data-sky='fog'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-fog-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-fog-day-b);
+}
+
+.manila-weather-sky[data-time='day'][data-sky='rain'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-rain-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-rain-day-b);
+  --manila-weather-rain-streak: color-mix(in srgb, var(--manila-weather-ink-on-light) 40%, transparent);
+}
+
+.manila-weather-sky[data-time='day'][data-sky='snow'] {
+  --manila-weather-sky-a: var(--manila-weather-sky-snow-day-a);
+  --manila-weather-sky-b: var(--manila-weather-sky-snow-day-b);
+}
+
 .manila-weather-avatar {
   position: relative;
   z-index: 2;
@@ -2306,9 +2333,30 @@ html.keyboard-open {
   color: var(--manila-on-dark);
 }
 
-.manila-weather-avatar[data-sky='clear-day'] .manila-weather-avatar__main {
-  color: var(--manila-weather-sun-icon);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--manila-weather-sun-icon) 70%, transparent));
+/* Sun is a solid glowing disc, not a line icon (easier to see). */
+.manila-weather-sun {
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 36%,
+    var(--manila-weather-sun-core) 0%,
+    var(--manila-weather-sun-icon) 45%,
+    var(--manila-weather-sun-edge) 100%
+  );
+  box-shadow: 0 0 0.6rem 0.15rem var(--manila-weather-sun-glow);
+}
+
+.manila-weather-sun--full {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.manila-weather-sun--peek {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .manila-weather-avatar[data-sky='clear-night'] .manila-weather-avatar__main {
@@ -2341,6 +2389,29 @@ html.keyboard-open {
 
   svg {
     fill: color-mix(in srgb, var(--manila-on-dark) 95%, transparent);
+  }
+}
+
+.manila-weather-avatar[data-sky='partly-day'] .manila-weather-avatar__front {
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--manila-weather-ink-on-light) 35%, transparent));
+}
+
+.manila-weather-hero.is-light:not([data-sky='partly-day']) .manila-weather-avatar__main {
+  color: var(--manila-weather-cloud-on-light);
+
+  svg {
+    fill: var(--manila-on-dark);
+  }
+}
+
+.manila-weather-hero.is-light .manila-weather-details {
+  text-shadow: none;
+
+  &,
+  .manila-weather-details__temp,
+  .t-secondary,
+  .t-caption {
+    color: var(--manila-weather-ink-on-light);
   }
 }
 
@@ -2479,7 +2550,7 @@ html.keyboard-open {
   height: 0.62rem;
   border-radius: var(--radius-pill);
   background: var(--manila-on-dark);
-  opacity: 0.24;
+  opacity: 0.5;
 
   &::before,
   &::after {
@@ -2568,7 +2639,7 @@ html.keyboard-open {
 }
 
 .manila-weather-sky[data-sky='fog'] .manila-weather-sky-bit:nth-child(-n + 3) {
-  opacity: 0.38;
+  opacity: 0.6;
 }
 
 .manila-weather-sky:is([data-sky='rain'], [data-sky='storm']) .manila-weather-sky-bit:nth-child(n + 4) {

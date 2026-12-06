@@ -42,6 +42,21 @@
   --manila-weather-sky-night-b: #22356a;
   --manila-weather-sky-partly-night-a: #121d36;
   --manila-weather-sky-partly-night-b: #34466b;
+  /* Daytime: light skies (dark ink). The darker cloudy/fog/rain/snow tokens above are for night. */
+  --manila-weather-sky-partly-day-a: #74b6ee;
+  --manila-weather-sky-partly-day-b: #c9e5fb;
+  --manila-weather-sky-cloudy-day-a: #b3bdc8;
+  --manila-weather-sky-cloudy-day-b: #e1e6eb;
+  --manila-weather-sky-fog-day-a: #bec4cb;
+  --manila-weather-sky-fog-day-b: #e5e8eb;
+  --manila-weather-sky-rain-day-a: #8b9fb4;
+  --manila-weather-sky-rain-day-b: #c8d4e0;
+  --manila-weather-sky-snow-day-a: #b9cbde;
+  --manila-weather-sky-snow-day-b: #edf2f7;
+  --manila-weather-ink-on-light: #1e2a3a;
+  --manila-weather-cloud-on-light: #5d6b7b;
+  --manila-weather-sun-core: #fff3a3;
+  --manila-weather-sun-edge: #fbbf24;
   --manila-weather-rain-streak: rgba(219, 234, 254, 0.7);
   --manila-weather-moon: #fef3c7;
   --manila-weather-sun-icon: #fde047;
