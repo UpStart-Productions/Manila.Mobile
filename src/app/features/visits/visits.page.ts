@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonRefresher, IonRefresherContent, IonSpinner, RefresherCustomEvent, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonRefresher, IonRefresherContent, RefresherCustomEvent } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
@@ -10,7 +10,7 @@ import { VisitsService } from '../../core/visits.service';
 import { Invoice, PropertyTopic, Visit, VisitDetail, canUseArea, money } from '../../core/models';
 import { MoneyService } from '../../core/money.service';
 import { PropertyMessagesService } from '../../core/property-messages.service';
-import { CalendarStay, StaysService } from '../../core/stays.service';
+import { CalendarStay, RentalProperty, StaysService } from '../../core/stays.service';
 import { ALL_UNBILLED_FROM, localToday } from '../money/invoice.util';
 import { CalDay, addDays, calDayAria, calStayClass, calendarDays, todayKey } from './calendar.util';
 import { CalendarService } from '../../shared/calendar/calendar.service';
@@ -18,20 +18,35 @@ import { WeekStripComponent } from '../../shared/week-strip/week-strip.component
 import { isoDow, isoToDate, isoWeekStart, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
+import { PickerService } from '../../shared/sheets/picker.service';
 import { propertyMessageBadge } from './property-messages.util';
 import { PropertyMessagesRowComponent } from './property-messages-row.component';
 import { clockLabel, hoursLabel, plannedMinutes, visitDay, visitDayLabel, visitDayTile, visitTime, visitWhen } from './visits.util';
 
 const AHEAD_DAYS = 21;
 
+function selectedPropertyStorageKey(userId: string): string {
+  return `manila.crew.selectedProperty.${userId}`;
+}
+
 /**
- * The crew's home. Each section hides when empty: today's visits (the next one as a big card with the property photo),
- * week rental calendar at top, recent messages, today's visits, and money (ready to invoice,
- * sent but unpaid).
+ * The crew's home. Property context (week rental calendar + property bar) is for the selected
+ * assigned property; today's visits, attention messages and money stay global so work at another
+ * house is never hidden. Property info is reachable without a visit via the bar under the calendar.
  */
 @Component({
   selector: 'app-visits',
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, WeekStripComponent, PropertyMessagesRowComponent, IonContent, IonRefresher, IonRefresherContent],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    MainHeaderComponent,
+    SkeletonListComponent,
+    WeekStripComponent,
+    PropertyMessagesRowComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+  ],
   template: `
     <app-main-header title="Visits"></app-main-header>
     <ion-content class="manila-list-content">
@@ -46,10 +61,13 @@ const AHEAD_DAYS = 21;
           <p>{{ error() }}</p>
         </div>
       } @else {
-        @if (week().length) {
+        @if (selectedProperty(); as prop) {
           <div class="week-strip-top">
-            @if (weekProperty(); as wp) {
-              <p class="t-caption t-muted week-label manila-page-pad">{{ wp }}</p>
+            @if (canSwitchProperty()) {
+              <button type="button" class="week-property-switch manila-page-pad" (click)="pickProperty()">
+                <span class="t-caption t-muted">{{ prop.clientName }}</span>
+                <i-lucide name="chevrons-up-down" [size]="16" class="t-muted" aria-hidden="true"></i-lucide>
+              </button>
             }
             <app-week-strip
               [calendar]="true"
@@ -61,6 +79,17 @@ const AHEAD_DAYS = 21;
               (nextWeek)="shiftWeek(1)"
               (daySelect)="pickWeekDay($event)"
             ></app-week-strip>
+          </div>
+
+          <div class="manila-card">
+            <a class="manila-row" [routerLink]="['/tabs/visits/properties', prop.clientId]">
+              <span class="manila-tile"><i-lucide name="house" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">{{ prop.clientName }}</span>
+                <span class="manila-row__sub">Guide, messages &amp; access</span>
+              </span>
+              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+            </a>
           </div>
         }
 
@@ -153,7 +182,7 @@ const AHEAD_DAYS = 21;
                 </span>
               </a>
             }
-            <!-- Always a way in to the property's messages, even when nothing needs you. -->
+            <!-- Always a way in to the selected property's messages, even when nothing needs you. -->
             <app-property-messages-row
               [clientId]="mp.id"
               title="All messages"
@@ -189,17 +218,11 @@ const AHEAD_DAYS = 21;
           </div>
         }
 
-        @if (
-          !week().length &&
-          !showMessagesSection() &&
-          !showMoney() &&
-          !weekVisitsList().length &&
-          !(weekContainsToday() && (next() || today().length))
-        ) {
+        @if (showUnassignedEmpty()) {
           <div class="manila-state">
-            <div class="manila-state-icon"><i-lucide name="calendar-check" [size]="26"></i-lucide></div>
-            <h2>No visits coming up</h2>
-            <p>When a visit is given to you, it shows up here and you get a notification.</p>
+            <div class="manila-state-icon"><i-lucide name="house" [size]="26"></i-lucide></div>
+            <h2>No properties yet</h2>
+            <p>When someone adds you on a property’s People list, it shows up here with its calendar and guide.</p>
           </div>
         }
       }
@@ -220,14 +243,24 @@ const AHEAD_DAYS = 21;
         gap: var(--space-3);
         padding: var(--space-4);
       }
-      /* Week calendar flush to top of content; messages and visits follow. */
+      /* Week calendar flush to top of content; property bar and visits follow. */
       .week-strip-top {
         padding-top: var(--space-2);
         padding-bottom: 0;
         margin-bottom: var(--space-4);
       }
-      .week-label {
+      /* Property switcher: caption + chevrons, not a second header. */
+      .week-property-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
         margin: 0 0 var(--space-2);
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
       }
       .next-visit__body .manila-facts {
         align-self: stretch;
@@ -240,8 +273,8 @@ const AHEAD_DAYS = 21;
 export class VisitsPage {
   private readonly visitsService = inject(VisitsService);
   private readonly auth = inject(AuthService);
-  private readonly toasts = inject(ToastController);
   private readonly calendar = inject(CalendarService);
+  private readonly picker = inject(PickerService);
   private readonly messagesService = inject(PropertyMessagesService);
   private readonly staysService = inject(StaysService);
   private readonly moneyService = inject(MoneyService);
@@ -259,12 +292,18 @@ export class VisitsPage {
   readonly nextDetail = signal<VisitDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** Assigned rentals (People). Empty until loaded. */
+  readonly properties = signal<RentalProperty[]>([]);
+  readonly selectedPropertyId = signal<string | null>(null);
   /** Your topics that need you: urgent and not resolved, or with unread messages. */
   readonly attentionTopics = signal<PropertyTopic[]>([]);
   /** Every topic you see at the Messages row property (for the All messages badge). */
   readonly propertyInboxTopics = signal<PropertyTopic[]>([]);
-  /** Home lists every urgent topic that isn't resolved. */
-  readonly messages = computed(() => this.attentionTopics().filter((t) => t.needsAttention));
+  /** Urgent topics at properties you're still on (People). */
+  readonly messages = computed(() => {
+    const ids = this.assignedIds();
+    return this.attentionTopics().filter((t) => t.needsAttention && ids.has(t.clientId));
+  });
   readonly weekStays = signal<CalendarStay[]>([]);
   readonly weekStart = signal(isoWeekStart());
   readonly weekSelected = signal(todayKey());
@@ -279,12 +318,25 @@ export class VisitsPage {
   readonly money = money;
   readonly showMoney = computed(() => this.ready() != null || this.unpaid().length > 0);
 
+  readonly selectedProperty = computed(() => {
+    const id = this.selectedPropertyId();
+    if (!id) return null;
+    return this.properties().find((p) => p.clientId === id) ?? null;
+  });
+  readonly canSwitchProperty = computed(() => this.properties().length > 1);
+
+  /** People assignments only — never show work or threads for a property after unlink. */
+  private readonly assignedIds = computed(() => new Set(this.properties().map((p) => p.clientId)));
+
   private readonly mine = computed(() => {
     const me = this.auth.currentUser()?.id;
-    return this.visits().filter((v) => v.teamMember?.id === me && v.status !== 'CANCELLED');
+    const ids = this.assignedIds();
+    return this.visits().filter(
+      (v) => v.teamMember?.id === me && v.status !== 'CANCELLED' && ids.has(v.clientId),
+    );
   });
 
-  /** The next visit still to do today (big card). */
+  /** The next visit still to do today (big card) — any of your properties. */
   readonly next = computed(() => this.mine().find((v) => this.isToday(v) && v.status !== 'COMPLETED') ?? null);
   /** Today's other visits, done ones included. */
   readonly today = computed(() => this.mine().filter((v) => this.isToday(v) && v.id !== this.next()?.id));
@@ -311,28 +363,18 @@ export class VisitsPage {
     const nextId = this.next()?.id;
     return all.filter((v) => v.id !== nextId && !this.isToday(v));
   });
-  /** Show Messages whenever you have visits or anything on your message dashboard. */
-  readonly showMessagesSection = computed(() => this.mine().length > 0 || this.attentionTopics().length > 0);
+  /** Messages when something needs you, or when a property is selected (All messages). */
+  readonly showMessagesSection = computed(
+    () => this.attentionTopics().length > 0 || !!this.selectedProperty(),
+  );
 
-  /** The property whose thread the Messages section opens: attention topic, else the week strip's. */
-  readonly messagesProperty = computed(() => {
-    const m = this.messages()[0];
-    if (m) return { id: m.clientId, name: m.clientName };
-    const id = this.weekPropertyId();
-    if (!id) return null;
-    const name = this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? '';
-    return { id, name };
-  });
-
-  /** Row target property — same as messagesProperty, or your next visit when the week strip is empty. */
+  /** All messages always opens the selected property. */
   readonly messagesEntry = computed(() => {
-    const mp = this.messagesProperty();
-    if (mp?.id) return mp;
-    const v = this.mine()[0];
-    return v ? { id: v.clientId, name: v.clientName } : null;
+    const prop = this.selectedProperty();
+    return prop ? { id: prop.clientId, name: prop.clientName } : null;
   });
 
-  /** All unread messages at the property (the All messages badge). */
+  /** All unread messages at the selected property (the All messages badge). */
   readonly messageUnreadCount = computed(() => {
     const id = this.messagesEntry()?.id;
     if (!id) return 0;
@@ -345,17 +387,10 @@ export class VisitsPage {
     if (!id) return false;
     return propertyMessageBadge(this.propertyInboxTopics(), id).urgent;
   });
-  /** The property the week strip shows: your next visit's, else the first one booked. */
-  private readonly weekPropertyId = computed(() => this.mine()[0]?.clientId ?? this.weekStays()[0]?.clientId ?? null);
-  readonly weekProperty = computed(() => {
-    const ids = new Set([...this.weekStays().map((s) => s.clientId), ...this.mine().map((v) => v.clientId)]);
-    if (ids.size < 2) return null;
-    const id = this.weekPropertyId();
-    return this.weekStays().find((s) => s.clientId === id)?.clientName ?? this.mine().find((v) => v.clientId === id)?.clientName ?? null;
-  });
-  /** The visible Monday–Sunday rental calendar week. Hidden when there's no property to show. */
+
+  /** Monday–Sunday rental calendar for the selected property. */
   readonly week = computed<CalDay[]>(() => {
-    const id = this.weekPropertyId();
+    const id = this.selectedPropertyId();
     if (!id) return [];
     const start = this.weekStart();
     return calendarDays(
@@ -381,6 +416,16 @@ export class VisitsPage {
     }));
   });
 
+  /** No People assignment and nothing else on the home stack. */
+  readonly showUnassignedEmpty = computed(
+    () =>
+      !this.selectedProperty() &&
+      !this.attentionTopics().length &&
+      !this.showMoney() &&
+      !this.weekVisitsList().length &&
+      !(this.weekContainsToday() && (this.next() || this.today().length)),
+  );
+
   constructor() {
     void this.load();
   }
@@ -399,8 +444,28 @@ export class VisitsPage {
 
   /** "4:00 PM today" or "4:00 PM Fri, Dec 4". */
   nextCheckInLabel(date: string, time: string): string {
-    const day = date === this.todayLocal() ? 'today' : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const day =
+      date === this.todayLocal()
+        ? 'today'
+        : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          });
     return `${clockLabel(time)} ${day}`;
+  }
+
+  async pickProperty(): Promise<void> {
+    const list = this.properties();
+    if (list.length < 2) return;
+    const id = await this.picker.pick({
+      title: 'Property',
+      selectedId: this.selectedPropertyId(),
+      options: list.map((p) => ({ id: p.clientId, label: p.clientName, icon: 'house' })),
+    });
+    if (id == null) return;
+    this.applySelectedProperty(id);
+    void this.loadHomeExtras();
   }
 
   async pickWeekFromCalendar(): Promise<void> {
@@ -436,11 +501,6 @@ export class VisitsPage {
     void this.load(false);
   }
 
-  /** First line of a message, as text. */
-  preview(html: string): string {
-    return html.replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li)>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 120);
-  }
-
   shortDate(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
@@ -455,7 +515,13 @@ export class VisitsPage {
     const aheadEnd = new Date(from.getTime() + AHEAD_DAYS * 86400000);
     const to = weekEnd > aheadEnd ? weekEnd : aheadEnd;
     try {
-      this.visits.set(await firstValueFrom(this.visitsService.list(from, to)));
+      const [visits, properties] = await Promise.all([
+        firstValueFrom(this.visitsService.list(from, to)),
+        firstValueFrom(this.staysService.properties()).catch(() => [] as RentalProperty[]),
+      ]);
+      this.visits.set(visits);
+      this.properties.set(properties);
+      this.resolveSelectedProperty(properties);
       const next = this.next();
       this.nextDetail.set(next ? await this.visitsService.getWithOccupancy(next.id).catch(() => null) : null);
       void this.loadHomeExtras();
@@ -471,7 +537,12 @@ export class VisitsPage {
     const user = this.auth.currentUser();
     await Promise.all([
       firstValueFrom(this.messagesService.mine(true))
-        .then((list) => this.attentionTopics.set([...list.filter((t) => t.needsAttention), ...list.filter((t) => !t.needsAttention)]))
+        .then((list) =>
+          this.attentionTopics.set([
+            ...list.filter((t) => t.needsAttention),
+            ...list.filter((t) => !t.needsAttention),
+          ]),
+        )
         .catch(() => this.attentionTopics.set([])),
       this.loadWeekStays(),
       ...(canUseArea(user, 'invoices')
@@ -482,7 +553,12 @@ export class VisitsPage {
             firstValueFrom(this.moneyService.invoices())
               .then((list) =>
                 this.unpaid.set(
-                  list.filter((i) => i.status === 'SENT' && !i.clientId && (i as Invoice & { createdBy?: { id: string } | null }).createdBy?.id === user?.id),
+                  list.filter(
+                    (i) =>
+                      i.status === 'SENT' &&
+                      !i.clientId &&
+                      (i as Invoice & { createdBy?: { id: string } | null }).createdBy?.id === user?.id,
+                  ),
                 ),
               )
               .catch(() => this.unpaid.set([])),
@@ -492,7 +568,7 @@ export class VisitsPage {
     await this.loadPropertyInbox();
   }
 
-  /** Full inbox at the property the Messages row opens — badge counts all unread there. */
+  /** Full inbox at the selected property — badge counts all unread there. */
   private async loadPropertyInbox(): Promise<void> {
     const clientId = this.messagesEntry()?.id ?? null;
     if (!clientId) {
@@ -517,15 +593,28 @@ export class VisitsPage {
   private async loadWeekStays(): Promise<void> {
     const start = this.weekStart();
     const end = addDays(start, 6);
+    const clientId = this.selectedPropertyId();
     try {
-      this.weekStays.set(await firstValueFrom(this.staysService.list(start, end)));
+      this.weekStays.set(await firstValueFrom(this.staysService.list(start, end, clientId)));
     } catch {
       this.weekStays.set([]);
     }
   }
 
-  private async toast(message: string): Promise<void> {
-    const t = await this.toasts.create({ message, duration: 2400, position: 'top' });
-    await t.present();
+  private resolveSelectedProperty(list: RentalProperty[]): void {
+    if (!list.length) {
+      this.selectedPropertyId.set(null);
+      return;
+    }
+    const userId = this.auth.currentUser()?.id;
+    const stored = userId ? localStorage.getItem(selectedPropertyStorageKey(userId)) : null;
+    const pick = (stored && list.some((p) => p.clientId === stored) ? stored : null) ?? list[0].clientId;
+    this.applySelectedProperty(pick);
+  }
+
+  private applySelectedProperty(clientId: string): void {
+    this.selectedPropertyId.set(clientId);
+    const userId = this.auth.currentUser()?.id;
+    if (userId) localStorage.setItem(selectedPropertyStorageKey(userId), clientId);
   }
 }
