@@ -21,7 +21,7 @@ export class PropertyMessagesService {
     return this.api.get<PropertyTopicDetail>(`/stays/properties/${clientId}/topics/${id}`);
   }
 
-  create(clientId: string, body: { title: string; body: string; photos?: string[]; visitId?: string | null; urgent?: boolean }): Observable<PropertyTopicDetail> {
+  create(clientId: string, body: { title: string; body: string; photos?: string[]; visitId: string; urgent?: boolean }): Observable<PropertyTopicDetail> {
     return this.api.post<PropertyTopicDetail>(`/stays/properties/${clientId}/topics`, body);
   }
 

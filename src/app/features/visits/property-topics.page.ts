@@ -11,13 +11,14 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
 
 /**
  * A rental property's messages: the topics you're in (you started them or were tagged), urgent ones that aren't resolved
- * first. Opened from a visit it can narrow to that visit's topics, and a new topic is tied to the visit.
+ * first. Opened from a visit it can narrow to that visit's topics, and New starts a topic tied to the visit. Every new
+ * topic is about a visit, so New shows only when the list was opened from one.
  */
 @Component({
   selector: 'app-property-topics',
   imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonSpinner],
   template: `
-    <app-detail-header [backHref]="backHref" title="Messages" primaryLabel="New" primaryIcon="plus" (primary)="newTopic()"></app-detail-header>
+    <app-detail-header [backHref]="backHref" title="Messages" [primaryLabel]="visitId ? 'New' : undefined" primaryIcon="plus" (primary)="newTopic()"></app-detail-header>
     <ion-content class="manila-list-content">
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
@@ -42,7 +43,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
         <div class="manila-state">
           <div class="manila-state-icon"><i-lucide name="message-square" [size]="26"></i-lucide></div>
           <h2>No topics yet</h2>
-          <p>Something broken, missing or running low? Tap New, and tag who should see it.</p>
+          <p>{{ visitId ? 'Something broken, missing or running low? Tap New, and tag who should see it.' : 'To start a topic, open the visit it is about and tap Messages.' }}</p>
         </div>
       } @else {
         <div class="manila-card">
@@ -113,7 +114,8 @@ export class PropertyTopicsPage {
   }
 
   newTopic(): void {
-    void this.router.navigate(['/tabs/visits/properties', this.clientId, 'messages', 'new'], { queryParams: this.visitId ? { visitId: this.visitId } : {} });
+    if (!this.visitId) return;
+    void this.router.navigate(['/tabs/visits/properties', this.clientId, 'messages', 'new'], { queryParams: { visitId: this.visitId } });
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {

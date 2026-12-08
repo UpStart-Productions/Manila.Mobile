@@ -12,7 +12,8 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
 
 /**
  * Start a topic at a property: a title, the first message, and who should see it (tag them with @; only the people in a
- * topic see it). Urgent topics are pinned and stay open until someone resolves them.
+ * topic see it). Every topic is about a visit: the page is opened from a visit's messages (?visitId=…). Urgent topics
+ * are pinned and stay open until someone resolves them.
  */
 @Component({
   selector: 'app-property-topic-new',
@@ -103,6 +104,11 @@ export class PropertyTopicNewPage {
 
   async save(body: string): Promise<void> {
     if (this.saving()) return;
+    const visitId = this.visitId;
+    if (!visitId) {
+      this.error.set('Start a topic from the visit it is about: open the visit and tap Messages.');
+      return;
+    }
     if (!this.title.trim()) {
       this.error.set('Give the topic a title.');
       return;
@@ -115,9 +121,9 @@ export class PropertyTopicNewPage {
     this.error.set(null);
     try {
       const t = await firstValueFrom(
-        this.service.create(this.clientId, { title: this.title.trim(), body, photos: this.photos(), visitId: this.visitId, urgent: this.urgent }),
+        this.service.create(this.clientId, { title: this.title.trim(), body, photos: this.photos(), visitId, urgent: this.urgent }),
       );
-      await this.router.navigate(['/tabs/visits/properties', this.clientId, 'messages', t.id], { replaceUrl: true, queryParams: this.visitId ? { visitId: this.visitId } : {} });
+      await this.router.navigate(['/tabs/visits/properties', this.clientId, 'messages', t.id], { replaceUrl: true, queryParams: { visitId } });
     } catch (err) {
       this.error.set(serverMessage(err) ?? 'The topic did not start. Try again.');
     } finally {
