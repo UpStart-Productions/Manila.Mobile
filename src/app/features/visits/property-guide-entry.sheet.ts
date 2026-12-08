@@ -4,9 +4,9 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PropertyGuideItem } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { DynamicLucideComponent } from '../../shared/dynamic-lucide.component';
-import { guideBodyHtml, guideHasBody } from './property-guide.util';
+import { guideBodyHtml, guideFields, guideHasBody } from './property-guide.util';
 
-/** One property guide topic: photo and instructions. */
+/** One Guest Guide topic: photo, a standard entry's fields (Wi-Fi network and password…) and instructions. */
 @Component({
   selector: 'app-property-guide-entry-sheet',
   imports: [LucideAngularModule, DynamicLucideComponent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],
@@ -28,11 +28,20 @@ import { guideBodyHtml, guideHasBody } from './property-guide.util';
       @if (entry.photoUrl; as photo) {
         <img class="manila-photo manila-photo--lg" [src]="resolveAssetUrl(photo, 'md')" alt="" loading="lazy" />
       }
+      @if (fields.length) {
+        <div class="manila-page-pad guide-body">
+          <div class="manila-facts">
+            @for (f of fields; track f.key) {
+              <div>{{ f.label }}<span class="manila-facts__value">{{ f.value }}</span></div>
+            }
+          </div>
+        </div>
+      }
       @if (guideHasBody(entry.body)) {
         <div class="manila-page-pad guide-body">
           <div class="t-body t-rich" [innerHTML]="guideBodyHtml(entry.body)"></div>
         </div>
-      } @else if (!entry.photoUrl) {
+      } @else if (!entry.photoUrl && !fields.length) {
         <div class="manila-page-pad">
           <p class="t-secondary t-muted">No details for this topic yet.</p>
         </div>
@@ -67,6 +76,9 @@ export class PropertyGuideEntrySheet {
   @Input({ required: true }) entry!: PropertyGuideItem;
 
   readonly resolveAssetUrl = resolveAssetUrl;
+  get fields() {
+    return guideFields(this.entry.fields);
+  }
   readonly guideBodyHtml = guideBodyHtml;
   readonly guideHasBody = guideHasBody;
   private readonly modal = inject(ModalController);

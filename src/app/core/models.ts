@@ -438,7 +438,7 @@ export interface VisitDetail extends Visit {
   canClaim?: boolean;
   property?: VisitProperty | null;
   pay?: VisitPay | null;
-  /** The property's guide (no private entries for crew). */
+  /** The property's Guest Guide (crew only get the entries crew can see). */
   guide?: PropertyGuideItem[];
 }
 
@@ -489,7 +489,14 @@ export interface PropertyGuideItem {
   icon: string | null;
   body: string | null;
   photoUrl: string | null;
-  isPrivate: boolean;
+  /** Crew on the property see it (crew are only ever sent these). False = admins only. */
+  crewVisible?: boolean;
+  /** Meant for guests too (the guest-facing Guest Guide). */
+  guestVisible?: boolean;
+  /** A standard entry's kind (wifi, check_in, house_rules…), or null for the owner's own entry. */
+  kind?: string | null;
+  /** A standard entry's values by field key (wifi: network, password…). */
+  fields?: Record<string, string>;
 }
 
 /** Someone in a property's message topics. */

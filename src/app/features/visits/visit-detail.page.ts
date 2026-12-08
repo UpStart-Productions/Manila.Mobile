@@ -134,7 +134,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
               >
                 <i-lucide name="chevron-down" [size]="20" aria-hidden="true"></i-lucide>
                 <span class="manila-row__text">
-                  <span class="manila-row__title">Property guide</span>
+                  <span class="manila-row__title">Guest Guide</span>
                 </span>
                 <span class="count-badge count-badge--muted">{{ guide.length }}</span>
               </button>

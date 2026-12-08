@@ -1454,6 +1454,8 @@ ion-header.manila-surface ion-toolbar {
   .manila-facts__value {
     font: var(--t-body-strong);
     color: var(--manila-navy);
+    /* Keep line breaks in typed values (Guest Guide steps). */
+    white-space: pre-line;
   }
 
   &.manila-facts--inline {

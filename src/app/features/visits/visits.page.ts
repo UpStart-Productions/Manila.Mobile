@@ -86,7 +86,7 @@ function selectedPropertyStorageKey(userId: string): string {
               <span class="manila-tile"><i-lucide name="house" [size]="18"></i-lucide></span>
               <span class="manila-row__text">
                 <span class="manila-row__title">{{ prop.clientName }}</span>
-                <span class="manila-row__sub">Guide, messages &amp; access</span>
+                <span class="manila-row__sub">Guest Guide, messages &amp; access</span>
               </span>
               <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
             </a>
@@ -222,7 +222,7 @@ function selectedPropertyStorageKey(userId: string): string {
           <div class="manila-state">
             <div class="manila-state-icon"><i-lucide name="house" [size]="26"></i-lucide></div>
             <h2>No properties yet</h2>
-            <p>When someone adds you on a property’s People list, it shows up here with its calendar and guide.</p>
+            <p>When someone adds you on a property’s People list, it shows up here with its calendar and Guest Guide.</p>
           </div>
         }
       }
