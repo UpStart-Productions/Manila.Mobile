@@ -200,7 +200,6 @@ export class AuthService {
   }
 
   async signOutUser(): Promise<void> {
-    localStorage.removeItem('manila_tenant_slug');
     const { TenantService } = await import('./tenant.service');
     this.injector.get(TenantService).reset();
     this.cachedIdToken = null;

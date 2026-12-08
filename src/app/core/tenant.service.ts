@@ -66,10 +66,12 @@ export class TenantService {
     try {
       const list = await firstValueFrom(this.api.get<TenantOption[]>('/tenants/mine'));
       this.tenants.set(list);
-      const stored = slugBefore;
+      const storedValid = slugBefore && list.some((t) => t.slug === slugBefore) ? slugBefore : '';
       const own = list.find((t) => t.id === me.tenantId);
       const slug =
-        me.isSuper && list.some((t) => t.slug === stored) ? stored : (own?.slug ?? list[0]?.slug ?? '');
+        me.isSuper && list.some((t) => t.slug === slugBefore)
+          ? slugBefore
+          : storedValid || (list.length === 1 ? list[0].slug : list[0]?.slug ?? own?.slug ?? '');
       this.currentSlug.set(slug);
       if (me.isSuper) {
         if (slug) this.storedSlug = slug;
