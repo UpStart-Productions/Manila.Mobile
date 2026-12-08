@@ -70,8 +70,8 @@ export class AuthService {
         }
         this.cachedIdToken = idToken;
         // Screens filter by the person's id (time, expenses), so have it before they load.
-        await withTimeout(this.loadCurrentUser(), 10000, 'profile').catch(() => undefined);
         await this.syncTenantWorkspaces();
+        await withTimeout(this.loadCurrentUser(), 10000, 'profile').catch(() => undefined);
         this.state.set('authenticated');
         return;
       } catch (err) {
@@ -81,7 +81,7 @@ export class AuthService {
           // Slow or no network. The saved session is still good; stay signed in and let requests retry.
           if (await this.hasStoredSession()) {
             this.state.set('authenticated');
-            void this.loadCurrentUser().then(() => this.syncTenantWorkspaces()).catch(() => undefined);
+            void this.syncTenantWorkspaces().then(() => this.loadCurrentUser()).catch(() => undefined);
             return;
           }
           break;
@@ -171,8 +171,8 @@ export class AuthService {
   private async completeSignIn(): Promise<void> {
     const session = await fetchAuthSession();
     this.cachedIdToken = session.tokens?.idToken?.toString() ?? null;
-    await this.loadCurrentUser();
     await this.syncTenantWorkspaces();
+    await this.loadCurrentUser();
     this.state.set('authenticated');
   }
 

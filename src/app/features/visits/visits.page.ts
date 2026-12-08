@@ -6,6 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { AuthService } from '../../core/auth.service';
+import { TenantService } from '../../core/tenant.service';
 import { VisitsService } from '../../core/visits.service';
 import { Invoice, PropertyTopic, Visit, VisitDetail, canUseArea, money } from '../../core/models';
 import { MoneyService } from '../../core/money.service';
@@ -221,8 +222,16 @@ function selectedPropertyStorageKey(userId: string): string {
         @if (showUnassignedEmpty()) {
           <div class="manila-state">
             <div class="manila-state-icon"><i-lucide name="house" [size]="26"></i-lucide></div>
-            <h2>No properties yet</h2>
-            <p>When someone adds you on a property’s People list, it shows up here with its calendar and Guest Guide.</p>
+            <h2>{{ propertiesError() ? 'Properties did not load' : 'No properties yet' }}</h2>
+            @if (propertiesError(); as pe) {
+              <p>{{ pe }}</p>
+              <p class="t-caption t-muted">Pull down to try again.</p>
+            } @else {
+              <p>When you’re on a property’s crew team, it shows up here with its calendar and Guest Guide.</p>
+            }
+            @if (tenant.canSwitch()) {
+              <p class="t-caption t-muted">On more than one workspace? Open Me → Switch workspace, then pull to refresh.</p>
+            }
           </div>
         }
       }
@@ -278,6 +287,7 @@ export class VisitsPage {
   private readonly messagesService = inject(PropertyMessagesService);
   private readonly staysService = inject(StaysService);
   private readonly moneyService = inject(MoneyService);
+  readonly tenant = inject(TenantService);
 
   readonly visitDayLabel = visitDayLabel;
   readonly visitDayTile = visitDayTile;
@@ -291,6 +301,7 @@ export class VisitsPage {
   readonly visits = signal<Visit[]>([]);
   readonly nextDetail = signal<VisitDetail | null>(null);
   readonly loading = signal(true);
+  readonly propertiesError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   /** Assigned rentals (People). Empty until loaded. */
   readonly properties = signal<RentalProperty[]>([]);
@@ -427,7 +438,16 @@ export class VisitsPage {
   );
 
   constructor() {
-    void this.load();
+    void this.bootstrap();
+  }
+
+  private async bootstrap(): Promise<void> {
+    try {
+      await this.tenant.syncSession();
+    } catch {
+      /* visits still load; pull-to-refresh can retry workspace sync */
+    }
+    await this.load();
   }
 
   /** Back on home (from a topic, say): refresh messages, stays and money so read and resolved topics update. */
@@ -438,8 +458,12 @@ export class VisitsPage {
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.load(false);
-    await event.target.complete();
+    try {
+      await this.tenant.syncSession();
+      await this.load(false);
+    } finally {
+      await event.target.complete();
+    }
   }
 
   /** "4:00 PM today" or "4:00 PM Fri, Dec 4". */
@@ -515,11 +539,24 @@ export class VisitsPage {
     const aheadEnd = new Date(from.getTime() + AHEAD_DAYS * 86400000);
     const to = weekEnd > aheadEnd ? weekEnd : aheadEnd;
     try {
-      const [visits, properties] = await Promise.all([
-        firstValueFrom(this.visitsService.list(from, to)),
-        firstValueFrom(this.staysService.properties()).catch(() => [] as RentalProperty[]),
-      ]);
+      const visits = await firstValueFrom(this.visitsService.list(from, to));
       this.visits.set(visits);
+      this.propertiesError.set(null);
+      let properties: RentalProperty[] = [];
+      try {
+        properties = await firstValueFrom(this.staysService.properties());
+      } catch (err) {
+        this.propertiesError.set(apiErrorMessage(err, 'your properties'));
+      }
+      if (properties.length === 0 && !this.propertiesError()) {
+        await this.tenant.ensureWorkspaceWithRentalProperties();
+        try {
+          properties = await firstValueFrom(this.staysService.properties());
+          this.propertiesError.set(null);
+        } catch (err) {
+          this.propertiesError.set(apiErrorMessage(err, 'your properties'));
+        }
+      }
       this.properties.set(properties);
       this.resolveSelectedProperty(properties);
       const next = this.next();

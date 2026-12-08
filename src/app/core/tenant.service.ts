@@ -11,6 +11,8 @@ export interface TenantOption {
   id: string;
   name: string;
   slug: string;
+  /** Rental properties this login is assigned to in that workspace (ClientAssignment). */
+  rentalPropertyCount?: number;
 }
 
 /**
@@ -50,10 +52,59 @@ export class TenantService {
   /** Once per sign-in / restore; concurrent callers share one in-flight request. */
   load(): Promise<void> {
     if (this.loadPromise) return this.loadPromise;
-    this.loadPromise = this.loadOnce().finally(() => {
-      this.loadPromise = null;
-    });
+    this.loadPromise = this.loadOnce()
+      .then(() => this.ensureWorkspaceWithRentalProperties())
+      .finally(() => {
+        this.loadPromise = null;
+      });
     return this.loadPromise;
+  }
+
+  /**
+   * Pull-to-refresh and other explicit reloads: re-resolve workspace (and x-tenant-slug) and
+   * reload /users/me so property assignments and role match the API without signing out.
+   */
+  async syncSession(): Promise<void> {
+    this.loadPromise = null;
+    await this.loadOnce();
+    await this.auth.loadCurrentUser();
+    await this.ensureWorkspaceWithRentalProperties();
+  }
+
+  /**
+   * Crew on live + test often land in a workspace with zero properties. Try another membership
+   * before showing an empty home (pull-to-refresh calls syncSession).
+   */
+  async ensureWorkspaceWithRentalProperties(): Promise<void> {
+    if (this.tenants().length < 2) return;
+    if ((await this.rentalPropertyCountForCurrentWorkspace()) > 0) return;
+
+    const startSlug = this.currentSlug();
+    const ordered = [...this.tenants()].sort(
+      (a, b) => (b.rentalPropertyCount ?? 0) - (a.rentalPropertyCount ?? 0),
+    );
+    for (const t of ordered) {
+      if (t.slug === startSlug) continue;
+      await this.applyWorkspaceSlug(t.slug);
+      if ((await this.rentalPropertyCountForCurrentWorkspace()) > 0) return;
+    }
+    await this.applyWorkspaceSlug(startSlug);
+  }
+
+  private async rentalPropertyCountForCurrentWorkspace(): Promise<number> {
+    try {
+      const list = await firstValueFrom(this.api.get<unknown[]>('/stays/properties'));
+      return list.length;
+    } catch {
+      return -1;
+    }
+  }
+
+  private async applyWorkspaceSlug(slug: string): Promise<void> {
+    if (!slug) return;
+    this.storedSlug = slug;
+    this.currentSlug.set(slug);
+    await this.auth.loadCurrentUser();
   }
 
   private async loadOnce(): Promise<void> {
@@ -66,20 +117,17 @@ export class TenantService {
     try {
       const list = await firstValueFrom(this.api.get<TenantOption[]>('/tenants/mine'));
       this.tenants.set(list);
-      const storedValid = slugBefore && list.some((t) => t.slug === slugBefore) ? slugBefore : '';
-      const own = list.find((t) => t.id === me.tenantId);
       const slug =
         me.isSuper && list.some((t) => t.slug === slugBefore)
           ? slugBefore
-          : storedValid || (list.length === 1 ? list[0].slug : list[0]?.slug ?? own?.slug ?? '');
+          : this.pickWorkspaceSlug(list, slugBefore, me.tenantId);
       this.currentSlug.set(slug);
       if (me.isSuper) {
         if (slug) this.storedSlug = slug;
       } else {
         this.storedSlug = list.length > 1 ? slug : '';
       }
-      const slugAfter = this.headerSlugCache;
-      if (slugAfter && slugAfter !== slugBefore) {
+      if (this.headerSlugCache !== slugBefore || this.currentSlug() !== slugBefore) {
         await this.auth.loadCurrentUser();
       }
     } catch {
@@ -104,5 +152,17 @@ export class TenantService {
 
   private refreshHeaderSlugCache(): void {
     this.headerSlugCache = localStorage.getItem(STORAGE_KEY) ?? '';
+  }
+
+  /** Prefer a saved workspace when it has rentals; otherwise the workspace with the most rentals. */
+  private pickWorkspaceSlug(list: TenantOption[], stored: string, meTenantId: string | null): string {
+    if (!list.length) return '';
+    if (list.length === 1) return list[0].slug;
+    const withRentals = list.filter((t) => (t.rentalPropertyCount ?? 0) > 0);
+    const storedRow = stored ? list.find((t) => t.slug === stored) : undefined;
+    if (storedRow && (storedRow.rentalPropertyCount ?? 0) > 0) return stored;
+    if (withRentals.length) return withRentals[0].slug;
+    const own = list.find((t) => t.id === meTenantId);
+    return own?.slug ?? list[0].slug;
   }
 }
