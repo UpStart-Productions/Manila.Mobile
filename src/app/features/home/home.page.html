@@ -52,43 +52,5 @@
     </div>
   }
 
-  <!-- Today -->
-  <div class="manila-section-head">
-    Today
-    @if (tasksLoaded()) { <span class="count-badge">{{ today().length }}</span> }
-    @if (overdueCount() > 0) {
-      <a class="manila-section-action t-danger" routerLink="/tabs/tasks">See overdue ({{ overdueCount() }})</a>
-    }
-  </div>
-  @if (tasksLoaded() && !today().length) {
-    <p class="manila-note">Nothing due today.</p>
-  } @else if (today().length) {
-    <div class="manila-card">
-      <ion-list>
-        @for (task of today(); track task.id) {
-          <app-task-row [task]="task" [showProject]="true" [busy]="busy().has(task.id)" (toggle)="toggle($event)" (open)="openTask($event)"></app-task-row>
-        }
-      </ion-list>
-    </div>
-  }
-  <!-- Since last time -->
-  @if (recent().length) {
-    <div class="manila-section-head">
-      Since last time
-      <button type="button" class="manila-section-action" (click)="overlays.openNotifications()">See all</button>
-    </div>
-    <div class="manila-card">
-      <ion-list>
-        @for (n of recent(); track n.id) {
-          <ion-item lines="full" button [detail]="false" (click)="openNote(n)">
-            <ion-label>
-              <p class="manila-row__title" [class.t-body]="n.readAt">{{ n.title }}</p>
-              @if (n.body) { <p class="manila-row__sub">{{ n.body }}</p> }
-            </ion-label>
-            <span slot="end" class="t-caption t-faint">{{ ago(n.createdAt) }}</span>
-          </ion-item>
-        }
-      </ion-list>
-    </div>
-  }
+  <app-my-week-panel></app-my-week-panel>
 </ion-content>

@@ -5,9 +5,6 @@ import {
   IonContent,
   IonRefresher,
   IonRefresherContent,
-  IonList,
-  IonItem,
-  IonLabel,
   ModalController,
   RefresherCustomEvent,
   ToastController,
@@ -17,29 +14,26 @@ import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { WeatherHeroComponent } from '../../shared/weather-hero.component';
 import { Weather } from '../../core/weather';
-import { TaskRowComponent } from '../../shared/task-row.component';
-import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { pickProject, pickProjectTask } from '../../shared/project-picker';
 import { TimeEntrySheet } from '../time/time-entry.sheet';
 import { PickerService } from '../../shared/sheets/picker.service';
 import { AuthService } from '../../core/auth.service';
 import { OverlaysService } from '../../core/overlays.service';
-import { TasksService, dueBucket } from '../../core/tasks.service';
+import { TasksService } from '../../core/tasks.service';
 import { TimerService } from '../../core/timer.service';
 import { ProjectsService } from '../../core/projects.service';
 import { ApiService } from '../../core/api.service';
-import { AppNotification, Invoice, Task, TimeEntry, canUseArea, toNumber } from '../../core/models';
+import { Invoice, Task, TimeEntry, canUseArea, toNumber } from '../../core/models';
 import { TimeEntriesService, entryMinutes, formatElapsed, formatMinutes, startOfWeek } from '../../core/time-entries.service';
 import { MoneyService } from '../../core/money.service';
-import { NotificationsService } from '../../core/notifications.service';
-import { Browser } from '@capacitor/browser';
-import { notificationTarget } from '../../core/push.service';
 import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service';
+import { MyWeekPanelComponent } from './my-week-panel.component';
+import { MyWeekService } from './my-week.service';
 
 /**
  * Home: what needs you right now across Manila, not just tasks. Greeting with weather, quick adds,
- * info tiles for your role, today's tasks, and what changed since last time.
+ * info tiles for your role, and My week (today, this week, waiting).
  * Mani is header search + tab bar only (no Home panel). See docs/HOME.md.
  */
 @Component({
@@ -51,13 +45,10 @@ import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service
     LucideAngularModule,
     MainHeaderComponent,
     WeatherHeroComponent,
-    TaskRowComponent,
+    MyWeekPanelComponent,
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    IonList,
-    IonItem,
-    IonLabel,
   ],
 })
 export class HomePage implements ViewWillEnter {
@@ -74,18 +65,16 @@ export class HomePage implements ViewWillEnter {
 
   private readonly money = inject(MoneyService);
   private readonly timeEntries = inject(TimeEntriesService);
-  private readonly notifications = inject(NotificationsService);
+  private readonly myWeek = inject(MyWeekService);
   private readonly peopleSheets = inject(PeopleSheetService);
   private readonly accountSheets = inject(AccountsSheetService);
 
-  readonly tasks = signal<Task[]>([]);
-  readonly busy = signal(new Set<string>());
-  readonly tasksLoaded = signal(false);
   readonly weather = signal<Weather | null>(null);
   readonly invoices = signal<Invoice[] | null>(null);
   readonly unbilled = signal<Unbilled | null>(null);
   readonly weekEntries = signal<TimeEntry[] | null>(null);
-  readonly notes = signal<AppNotification[]>([]);
+  readonly tasksLoaded = signal(false);
+  readonly tasks = signal<Task[]>([]);
 
   readonly greeting = computed(() => {
     const h = new Date().getHours();
@@ -104,17 +93,13 @@ export class HomePage implements ViewWillEnter {
     return this.can('contacts');
   }
 
-  /** My tasks due today (checked ones stay until the next refresh). */
-  readonly today = computed(() =>
-    this.tasks().filter((t) => dueBucket(t) === 'today' && (!t.isCompleted || this.justDone.has(t.id))),
-  );
-  readonly overdueCount = computed(() => this.tasks().filter((t) => !t.isCompleted && dueBucket(t) === 'overdue').length);
-
   private readonly outstanding = computed(() => (this.invoices() ?? []).filter((i) => i.status === 'SENT'));
   private readonly overdueInvoices = computed(() => this.outstanding().filter((i) => i.dueDate && i.dueDate.slice(0, 10) < isoToday()));
   private balance(i: Invoice): number {
     return toNumber(i.total) - toNumber(i.amountPaid);
   }
+
+  private readonly overdueCount = computed(() => this.tasks().filter((t) => !t.isCompleted && t.dueOn && t.dueOn < isoToday()).length);
 
   /** Info tiles, only for areas your role can see. */
   readonly tiles = computed(() => {
@@ -139,50 +124,19 @@ export class HomePage implements ViewWillEnter {
     return out;
   });
 
-  /** Since last time: the latest few notifications. */
-  readonly recent = computed(() => this.notes().slice(0, 4));
-
-  /** Same as tapping it in Notifications: mark it read and go to its record. */
-  async openNote(n: AppNotification): Promise<void> {
-    if (!n.readAt) {
-      this.notes.update((list) => list.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
-      this.notifications.unread.update((c) => Math.max(0, c - 1));
-      void firstValueFrom(this.notifications.markRead(n.id)).catch(() => undefined);
-    }
-    const target = notificationTarget(n.meta);
-    if (!target) await this.overlays.openNotifications();
-    else if ('app' in target) await this.router.navigate(target.app);
-    else await Browser.open({ url: target.web });
-  }
-
-  ago(iso: string): string {
-    const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (mins < 60) return `${Math.max(mins, 1)}m`;
-    const hrs = Math.round(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    const days = Math.round(hrs / 24);
-    return days === 1 ? '1 day' : `${days}d`;
-  }
-
   readonly elapsed = computed(() => {
     const r = this.timer.running();
     return r ? formatElapsed(r.startedAt, this.timer.now()) : '';
   });
 
-  private readonly justDone = new Set<string>();
-
   ionViewWillEnter(): void {
+    this.myWeek.stampVisit();
     void this.load();
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
     await this.load();
     await event.target.complete();
-  }
-
-  async toggle(task: Task): Promise<void> {
-    if (!task.isCompleted) this.justDone.add(task.id);
-    await toggleTaskCompleted(task, this.tasks, this.busy, this.tasksService, this.toasts);
   }
 
   async startTimer(): Promise<void> {
@@ -226,10 +180,6 @@ export class HomePage implements ViewWillEnter {
     if (role === 'saved') void this.load();
   }
 
-  openTask(task: Task): void {
-    void this.router.navigate(['/tabs/tasks', task.id]);
-  }
-
   async addTask(): Promise<void> {
     if (await this.overlays.addTask()) await this.load();
   }
@@ -256,11 +206,9 @@ export class HomePage implements ViewWillEnter {
     const yearAgo = new Date(Date.now() - 365 * 86_400_000);
     await Promise.all([
       this.timer.refresh().catch(() => undefined),
+      this.myWeek.load().catch(() => undefined),
       firstValueFrom(this.tasksService.mine(0))
-        .then((t) => {
-          this.justDone.clear();
-          this.tasks.set(t);
-        })
+        .then((t) => this.tasks.set(t))
         .catch(() => undefined)
         .finally(() => this.tasksLoaded.set(true)),
       firstValueFrom(this.api.get<Weather | { unavailable: true }>('/organization-profile/weather'))
@@ -285,9 +233,6 @@ export class HomePage implements ViewWillEnter {
             .then((list) => this.weekEntries.set(list))
             .catch(() => this.weekEntries.set(null))
         : Promise.resolve(),
-      firstValueFrom(this.notifications.list())
-        .then((r) => this.notes.set(r.notifications))
-        .catch(() => undefined),
     ]);
   }
 

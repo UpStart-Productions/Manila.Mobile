@@ -69,9 +69,9 @@ export class AuthService {
           return;
         }
         this.cachedIdToken = idToken;
-        // Screens filter by the person's id (time, expenses), so have it before they load.
-        await this.syncTenantWorkspaces();
+        // /users/me first: TenantService.load() needs currentUser for /tenants/mine and slug pick.
         await withTimeout(this.loadCurrentUser(), 10000, 'profile').catch(() => undefined);
+        await this.syncTenantWorkspaces();
         this.state.set('authenticated');
         return;
       } catch (err) {
@@ -81,7 +81,7 @@ export class AuthService {
           // Slow or no network. The saved session is still good; stay signed in and let requests retry.
           if (await this.hasStoredSession()) {
             this.state.set('authenticated');
-            void this.syncTenantWorkspaces().then(() => this.loadCurrentUser()).catch(() => undefined);
+            void this.loadCurrentUser().then(() => this.syncTenantWorkspaces()).catch(() => undefined);
             return;
           }
           break;
@@ -171,12 +171,12 @@ export class AuthService {
   private async completeSignIn(): Promise<void> {
     const session = await fetchAuthSession();
     this.cachedIdToken = session.tokens?.idToken?.toString() ?? null;
-    await this.syncTenantWorkspaces();
     await this.loadCurrentUser();
+    await this.syncTenantWorkspaces();
     this.state.set('authenticated');
   }
 
-  /** Resolve workspace slug once after profile load (not on every auth signal tick). */
+  /** After profile is loaded (needs tenantId / isSuper for slug pick). */
   private async syncTenantWorkspaces(): Promise<void> {
     const { TenantService } = await import('./tenant.service');
     await this.injector.get(TenantService).load();

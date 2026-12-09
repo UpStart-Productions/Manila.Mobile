@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ViewWillEnter } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { IonContent, IonSpinner, IonToggle, AlertController, ToastController } from '@ionic/angular/standalone';
 import { firstValueFrom } from 'rxjs';
@@ -26,7 +27,7 @@ import { AppLockService, LOCK_AFTER_MS } from '../../core/app-lock.service';
   styleUrls: ['more.page.scss'],
   imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonSpinner, IonToggle],
 })
-export class MorePage {
+export class MorePage implements ViewWillEnter {
   private readonly push = inject(PushService);
   private readonly api = inject(ApiService);
   private readonly camera = inject(ReceiptCameraService);
@@ -62,6 +63,13 @@ export class MorePage {
     private readonly router: Router,
     private readonly alerts: AlertController,
   ) {}
+
+  ionViewWillEnter(): void {
+    // Recover if tenant list never loaded (e.g. sync ran before /users/me on cold start).
+    if (this.user() && this.tenant.tenants().length === 0) {
+      void this.tenant.load();
+    }
+  }
 
   open(t: ToolDef): void {
     void this.router.navigateByUrl(t.route ?? `/tabs/tools/${t.key}`);
