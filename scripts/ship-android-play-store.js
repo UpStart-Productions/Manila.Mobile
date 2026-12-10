@@ -73,6 +73,18 @@ function assertNoLiveReloadServerInNativeConfig(filePath) {
   }
 }
 
+// Google Play rejects READ_MEDIA_IMAGES / READ_MEDIA_VIDEO for apps where photo access isn't core
+// (receipts use the system photo picker instead). Fail the build if either sneaks back into the manifest.
+function assertNoBroadMediaPermissions() {
+  const manifest = path.join(root, 'android/app/src/main/AndroidManifest.xml');
+  const text = fs.readFileSync(manifest, 'utf8');
+  const found = text.match(/android\.permission\.READ_MEDIA_(IMAGES|VIDEO)/g);
+  if (found) {
+    console.error(`ship-android-play-store: remove ${[...new Set(found)].join(', ')} from ${manifest} (Play photo/video permissions policy)`);
+    process.exit(1);
+  }
+}
+
 function loadVersion() {
   try {
     return JSON.parse(fs.readFileSync(versionFile, 'utf8'));
@@ -99,6 +111,7 @@ run('node scripts/lint-styles.mjs');
 run('npx ng build --configuration production');
 run('npx cap sync android');
 stripLiveReloadServerFromAndroidConfig();
+assertNoBroadMediaPermissions();
 
 const gradlewCmd = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
 run(`cd android && ${gradlewCmd} bundleRelease`);

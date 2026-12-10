@@ -63,8 +63,11 @@ export class ReceiptCameraService {
   }
 
   private async ensurePermissions(source: ReceiptCaptureSource): Promise<void> {
+    // Android picks library photos through the system photo picker, which needs no permission
+    // (Play policy forbids READ_MEDIA_IMAGES for occasional use like receipts). Only iOS asks for photos access.
+    const photosNeedPermission = Capacitor.getPlatform() !== 'android';
     const wantsCamera = source === 'camera' || source === 'prompt';
-    const wantsPhotos = source === 'photos' || source === 'prompt';
+    const wantsPhotos = photosNeedPermission && (source === 'photos' || source === 'prompt');
     const need: Array<'camera' | 'photos'> = [];
     if (wantsCamera) need.push('camera');
     if (wantsPhotos) need.push('photos');
@@ -74,7 +77,7 @@ export class ReceiptCameraService {
       current = await Camera.requestPermissions({ permissions: need });
     }
 
-    if (wantsCamera && current.camera === 'denied' && !wantsPhotos) {
+    if (wantsCamera && current.camera === 'denied' && !wantsPhotos && (photosNeedPermission || source === 'camera')) {
       throw new ReceiptCaptureError('Allow camera access in Settings to take a photo.', 'permission');
     }
     if (wantsPhotos && current.photos === 'denied' && !wantsCamera) {
@@ -83,7 +86,7 @@ export class ReceiptCameraService {
     if (source === 'camera' && current.camera !== 'granted') {
       throw new ReceiptCaptureError('Allow camera access in Settings to take a photo.', 'permission');
     }
-    if (source === 'prompt' && current.camera === 'denied' && current.photos === 'denied') {
+    if (photosNeedPermission && source === 'prompt' && current.camera === 'denied' && current.photos === 'denied') {
       throw new ReceiptCaptureError('Allow camera or photo access in Settings to add a photo.', 'permission');
     }
   }
