@@ -74,13 +74,23 @@ function assertNoLiveReloadServerInNativeConfig(filePath) {
 }
 
 // Google Play rejects READ_MEDIA_IMAGES / READ_MEDIA_VIDEO for apps where photo access isn't core
-// (receipts use the system photo picker instead). Fail the build if either sneaks back into the manifest.
-function assertNoBroadMediaPermissions() {
-  const manifest = path.join(root, 'android/app/src/main/AndroidManifest.xml');
-  const text = fs.readFileSync(manifest, 'utf8');
-  const found = text.match(/android\.permission\.READ_MEDIA_(IMAGES|VIDEO)/g);
+// (receipts use the system photo picker instead). The app manifest strips them with tools:node="remove",
+// and this checks the MERGED release manifest after the build, so a plugin can't sneak them back in.
+const BROAD_MEDIA = /android\.permission\.(READ_MEDIA_(IMAGES|VIDEO)|READ_EXTERNAL_STORAGE)"(?![^>]*tools:node="remove")/g;
+function assertNoBroadMediaPermissions(merged = false) {
+  const manifest = merged
+    ? path.join(root, 'android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml')
+    : path.join(root, 'android/app/src/main/AndroidManifest.xml');
+  if (!fs.existsSync(manifest)) {
+    console.error(`ship-android-play-store: can't find ${manifest} to check media permissions`);
+    process.exit(1);
+  }
+  const found = fs.readFileSync(manifest, 'utf8').match(BROAD_MEDIA);
   if (found) {
-    console.error(`ship-android-play-store: remove ${[...new Set(found)].join(', ')} from ${manifest} (Play photo/video permissions policy)`);
+    console.error(
+      `ship-android-play-store: ${[...new Set(found)].join(', ')} in ${manifest} (Play photo/video permissions policy). ` +
+        'Add a tools:node="remove" line for it in android/app/src/main/AndroidManifest.xml.',
+    );
     process.exit(1);
   }
 }
@@ -115,6 +125,7 @@ assertNoBroadMediaPermissions();
 
 const gradlewCmd = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
 run(`cd android && ${gradlewCmd} bundleRelease`);
+assertNoBroadMediaPermissions(true);
 
 if (!fs.existsSync(aabOutputPath)) {
   console.error('ship-android-play-store: expected output not found at', aabOutputPath);
@@ -128,7 +139,11 @@ console.log(`  Upload:   ${versionedAabPath}`);
 console.log('Upload the versioned .aab to Play Console → your release track.');
 
 try {
-  execSync(`open "${distPlayDir}"`, { stdio: 'ignore' });
+  execSync(`open -R ${JSON.stringify(versionedAabPath)}`, { stdio: 'ignore' });
 } catch {
-  // Non-macOS or headless — ignore.
+  try {
+    execSync(`open ${JSON.stringify(distPlayDir)}`, { stdio: 'ignore' });
+  } catch {
+    // Non-macOS or headless — ignore.
+  }
 }

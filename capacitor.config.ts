@@ -30,6 +30,7 @@ const config: CapacitorConfig = {
       // Reminders scheduled on the phone. No 'badge': the icon number only ever mirrors the bell
       // (NotificationsService), so a local reminder must never change it.
       presentationOptions: ['sound', 'banner', 'list'],
+      smallIcon: 'ic_stat_manila',
       iconColor: '#1B6FA0',
     },
     CapacitorUpdater: {

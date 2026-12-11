@@ -11,6 +11,8 @@ import { AppVersionService } from './app-version.service';
 import { WEB_APP_URL } from './record-links';
 
 const TOKEN_KEY = 'manila.push.token';
+/** Must match the API's FCM channel_id and the manifest's default_notification_channel_id. */
+const ANDROID_CHANNEL_ID = 'manila';
 const SENT_AT_KEY = 'manila.push.sentAt';
 /** Re-confirm a known token with the server about once a week, in case the server lost it. */
 const RESEND_AFTER_MS = 7 * 24 * 3600 * 1000;
@@ -44,6 +46,16 @@ export class PushService {
         perm = await PushNotifications.requestPermissions();
       }
       if (perm.receive !== 'granted') return;
+      if (Capacitor.getPlatform() === 'android') {
+        // Android 8+: pushes land in a channel; the server sends channel_id "manila" (high importance = heads-up banner).
+        await PushNotifications.createChannel({
+          id: ANDROID_CHANNEL_ID,
+          name: 'Manila',
+          description: 'Messages, bookings, tasks and other Manila notifications',
+          importance: 4,
+          visibility: 0,
+        }).catch(() => undefined);
+      }
       await PushNotifications.register();
     } catch (err) {
       console.warn('Push setup failed', err);

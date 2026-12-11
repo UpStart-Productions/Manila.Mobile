@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for notifications: the Manila mark as three white bars (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="660"
+    android:viewportHeight="660">
+    <group android:rotation="45" android:pivotX="188.444" android:pivotY="329.944">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M148.444,203.444 A40,40 0 0 1 228.444,203.444 L228.444,456.444 A40,40 0 0 1 148.444,456.444 Z" />
+    </group>
+    <group android:rotation="45" android:pivotX="329.444" android:pivotY="329.944">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M289.444,203.444 A40,40 0 0 1 369.444,203.444 L369.444,456.444 A40,40 0 0 1 289.444,456.444 Z" />
+    </group>
+    <group android:rotation="45" android:pivotX="470.444" android:pivotY="329.944">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M430.444,203.444 A40,40 0 0 1 510.444,203.444 L510.444,456.444 A40,40 0 0 1 430.444,456.444 Z" />
+    </group>
+</vector>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ocean blue: tints the notification icon on Android. -->
+    <color name="notification_tint">#1B6FA0</color>
+</resources>

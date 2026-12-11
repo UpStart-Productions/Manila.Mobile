@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1041481701888",
+    "project_id": "manila-a1fa6",
+    "storage_bucket": "manila-a1fa6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1041481701888:android:c5552ab54d56b7791096e5",
+        "android_client_info": {
+          "package_name": "com.yourmanila.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr3CpAAhtWi4vy6vnjd3oFoChBvroRlxQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

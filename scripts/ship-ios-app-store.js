@@ -145,7 +145,11 @@ function archiveAndExportForAppStore(versionData) {
   console.log('ship-ios-app-store: .ipa (export folder):', ipaPath);
   console.log('ship-ios-app-store: .ipa (versioned copy):', versionedIpa);
   console.log('\nOpening archive in Xcode Organizer…');
-  run(`open ${JSON.stringify(archivePath)}`);
+  if (!fs.existsSync(archivePath)) {
+    console.error('ship-ios-app-store: archive missing at', archivePath);
+    process.exit(1);
+  }
+  run(`open -a Xcode ${JSON.stringify(archivePath)}`);
 }
 
 run(`node scripts/bump-version.js ${bumpArg}`);
