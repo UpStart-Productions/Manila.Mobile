@@ -194,7 +194,12 @@ export class ManilaCalendarSheet implements OnInit {
     const date = this.selectedIso();
     if (!date || !this.rental) return [];
     const id = this.currentProperty();
-    const kindName = { GUEST: 'Guests', OWNER: 'Owner stay', BLOCK: 'Blocked' } as const;
+    const kindName = {
+      GUEST: 'Guests',
+      OWNER: 'Owner stay',
+      BLOCK: 'Blocked',
+      WORK_ORDER: 'Work order',
+    } as const;
     const lines: { title: string; sub?: string }[] = [];
     for (const s of this.stays().filter((x) => x.clientId === id && x.status === 'BOOKED')) {
       const party = s.adults != null || s.children != null ? `${(s.adults ?? 0) + (s.children ?? 0)} guests` : '';

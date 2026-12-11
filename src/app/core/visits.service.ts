@@ -10,8 +10,12 @@ export class VisitsService {
   private readonly api = inject(ApiService);
   private readonly stays = inject(StaysService);
 
-  list(from: Date, to: Date): Observable<Visit[]> {
-    return this.api.get<Visit[]>('/visits', { from: from.toISOString(), to: to.toISOString() });
+  list(from: Date, to: Date, clientId?: string): Observable<Visit[]> {
+    return this.api.get<Visit[]>('/visits', {
+      from: from.toISOString(),
+      to: to.toISOString(),
+      ...(clientId ? { clientId } : {}),
+    });
   }
 
   get(id: string): Observable<VisitDetail> {

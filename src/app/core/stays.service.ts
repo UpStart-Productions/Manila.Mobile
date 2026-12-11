@@ -16,11 +16,12 @@ export interface CalendarStay extends StayOccupancyRow {
   id: string;
   clientId: string;
   clientName: string;
-  kind: 'GUEST' | 'OWNER' | 'BLOCK';
+  kind: 'GUEST' | 'OWNER' | 'BLOCK' | 'WORK_ORDER';
   checkInTime: string;
   checkOutTime: string;
   adults: number | null;
   children: number | null;
+  guestName?: string | null;
 }
 
 /** Address on GET /stays/properties (account fields). */
@@ -44,6 +45,17 @@ export interface RentalProperty {
   timezone: string;
   checkInTime: string;
   checkOutTime: string;
+}
+
+/** GET /stays/properties/:clientId — setup, guest contact and owner. */
+export interface RentalPropertyDetail extends RentalProperty {
+  owner: { id: string; name: string } | null;
+  ownerRezPropertyId?: number | null;
+  contactWebsiteUrl: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  contactTextPhone: string | null;
+  contactTextingOk?: boolean;
 }
 
 /** "24495 Sandlake Road, Cloverdale, OR 97112", or null. */
@@ -88,9 +100,9 @@ export class StaysService {
     return this.api.get<RentalProperty[]>('/stays/properties');
   }
 
-  /** One rental; 404 when the person is not on that property's People list. */
-  property(clientId: string): Observable<RentalProperty | null> {
-    return this.api.get<RentalProperty | null>(`/stays/properties/${clientId}`);
+  /** One rental; null when out of reach. */
+  property(clientId: string): Observable<RentalPropertyDetail | null> {
+    return this.api.get<RentalPropertyDetail | null>(`/stays/properties/${clientId}`);
   }
 
   /** Property guide entries the signed-in user may see (crew: only crew-visible ones). */

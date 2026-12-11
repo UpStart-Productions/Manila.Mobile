@@ -55,6 +55,15 @@ export const TOOLS: ToolDef[] = [
     blurb: 'Appointments people booked with you.',
   },
   {
+    key: 'properties',
+    label: 'Properties',
+    icon: 'house',
+    area: 'stays',
+    route: '/tabs/properties',
+    webPath: '/properties',
+    blurb: 'Rental properties, booking calendar and visits.',
+  },
+  {
     key: 'schedule',
     label: 'Schedule',
     icon: 'calendar-clock',

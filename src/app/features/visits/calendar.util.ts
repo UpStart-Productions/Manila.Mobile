@@ -20,7 +20,12 @@ export interface CalDay {
   visits: Visit[];
 }
 
-const KIND: Record<CalendarStay['kind'], CalKind> = { GUEST: 'guest', OWNER: 'owner', BLOCK: 'block' };
+const KIND: Record<CalendarStay['kind'], CalKind> = {
+  GUEST: 'guest',
+  OWNER: 'owner',
+  BLOCK: 'block',
+  WORK_ORDER: 'block',
+};
 
 /** "YYYY-MM-DD" plus n days. */
 export function addDays(date: string, n: number): string {

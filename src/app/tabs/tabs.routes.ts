@@ -41,6 +41,8 @@ export const routes: Routes = [
       { path: 'expenses/:id', loadComponent: () => import('../features/money/expense-detail.page').then((m) => m.ExpenseDetailPage) },
       { path: 'time/reports', loadComponent: () => import('../features/time/time-reports.page').then((m) => m.TimeReportsPage) },
       { path: 'bookings', loadComponent: () => import('../features/bookings/bookings-list.page').then((m) => m.BookingsListPage) },
+      { path: 'properties', loadComponent: () => import('../features/properties/properties-list.page').then((m) => m.PropertiesListPage) },
+      { path: 'properties/:clientId', loadComponent: () => import('../features/properties/property-office.page').then((m) => m.PropertyOfficePage) },
       { path: 'people', loadComponent: () => import('../features/people/people-list.page').then((m) => m.PeopleListPage) },
       { path: 'accounts', loadComponent: () => import('../features/accounts/accounts-list.page').then((m) => m.AccountsListPage) },
       { path: 'accounts/:accountId/projects/:id', loadComponent: () => import('../features/projects/project-detail.page').then((m) => m.ProjectDetailPage) },

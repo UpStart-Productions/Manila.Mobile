@@ -257,6 +257,7 @@ export function money(value: string | number | null | undefined): string {
 export function canUseArea(user: CurrentUser | null, area: string): boolean {
   if (!user) return false;
   if (area === 'bookings' && user.modules && !user.modules.includes('bookings')) return false;
+  if (area === 'stays' && user.modules && !user.modules.includes('str')) return false;
   if (user.role === 'ADMIN' || user.isSuper) return true;
   if (user.role !== 'USER') return false;
   return !!user.permissions?.[area];
