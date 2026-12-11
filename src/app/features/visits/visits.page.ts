@@ -66,6 +66,11 @@ function selectedPropertyStorageKey(userId: string): string {
           <div class="week-strip-top">
             @if (canSwitchProperty()) {
               <button type="button" class="week-property-switch manila-page-pad" (click)="pickProperty()">
+                @if (prop.photoUrl; as photo) {
+                  <span class="manila-avatar manila-avatar--sm property-avatar-lead">
+                    <img [src]="resolveAssetUrl(photo, 'sm')" alt="" loading="lazy" />
+                  </span>
+                }
                 <span class="t-caption t-muted">{{ prop.clientName }}</span>
                 <i-lucide name="chevrons-up-down" [size]="16" class="t-muted" aria-hidden="true"></i-lucide>
               </button>
@@ -74,6 +79,8 @@ function selectedPropertyStorageKey(userId: string): string {
               [calendar]="true"
               [rangeLabel]="stripWeekRange()"
               [days]="weekStripDays()"
+              [prevDays]="weekStripPrevDays()"
+              [nextDays]="weekStripNextDays()"
               (goToday)="goWeekToday()"
               (openCalendar)="pickWeekFromCalendar()"
               (prevWeek)="shiftWeek(-1)"
@@ -84,10 +91,16 @@ function selectedPropertyStorageKey(userId: string): string {
 
           <div class="manila-card">
             <a class="manila-row" [routerLink]="['/tabs/visits/properties', prop.clientId]">
-              <span class="manila-tile"><i-lucide name="house" [size]="18"></i-lucide></span>
+              @if (prop.photoUrl; as photo) {
+                <span class="manila-avatar property-avatar-lead">
+                  <img [src]="resolveAssetUrl(photo, 'sm')" alt="" loading="lazy" />
+                </span>
+              } @else {
+                <span class="manila-tile"><i-lucide name="house" [size]="18"></i-lucide></span>
+              }
               <span class="manila-row__text">
                 <span class="manila-row__title">{{ prop.clientName }}</span>
-                <span class="manila-row__sub">Guest Guide, messages &amp; access</span>
+                <span class="manila-row__sub">Property guide, messages &amp; access</span>
               </span>
               <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
             </a>
@@ -227,7 +240,7 @@ function selectedPropertyStorageKey(userId: string): string {
               <p>{{ pe }}</p>
               <p class="t-caption t-muted">Pull down to try again.</p>
             } @else {
-              <p>When you’re on a property’s crew team, it shows up here with its calendar and Guest Guide.</p>
+              <p>When you’re on a property’s crew team, it shows up here with its calendar and property guide.</p>
             }
             @if (tenant.canSwitch()) {
               <p class="t-caption t-muted">On more than one workspace? Open Me → Switch workspace, then pull to refresh.</p>
@@ -259,10 +272,21 @@ function selectedPropertyStorageKey(userId: string): string {
         margin-bottom: var(--space-4);
       }
       /* Property switcher: caption + chevrons, not a second header. */
+      /* Property photo circles on home: slightly larger than default row avatars. */
+      .property-avatar-lead.manila-avatar {
+        width: calc(var(--size-avatar) * 1.2);
+        height: calc(var(--size-avatar) * 1.2);
+      }
+
+      .property-avatar-lead.manila-avatar--sm {
+        width: calc(var(--size-avatar-sm) * 1.2);
+        height: calc(var(--size-avatar-sm) * 1.2);
+      }
+
       .week-property-switch {
         display: inline-flex;
         align-items: center;
-        gap: var(--space-1);
+        gap: var(--space-2);
         margin: 0 0 var(--space-2);
         padding: 0;
         border: 0;
@@ -399,23 +423,22 @@ export class VisitsPage {
     return propertyMessageBadge(this.propertyInboxTopics(), id).urgent;
   });
 
-  /** Monday–Sunday rental calendar for the selected property. */
-  readonly week = computed<CalDay[]>(() => {
+  readonly stripWeekRange = computed(() => weekRangeLabel(this.weekStart()));
+
+  readonly weekStripDays = computed(() => this.weekStripDaysForStart(this.weekStart()));
+  readonly weekStripPrevDays = computed(() => this.weekStripDaysForStart(addDays(this.weekStart(), -7)));
+  readonly weekStripNextDays = computed(() => this.weekStripDaysForStart(addDays(this.weekStart(), 7)));
+
+  private weekStripDaysForStart(start: string) {
+    const selected = this.weekSelected();
     const id = this.selectedPropertyId();
     if (!id) return [];
-    const start = this.weekStart();
-    return calendarDays(
+    const days = calendarDays(
       Array.from({ length: 7 }, (_, i) => addDays(start, i)),
       this.weekStays().filter((s) => s.clientId === id),
       this.mine().filter((v) => v.clientId === id),
     );
-  });
-
-  readonly stripWeekRange = computed(() => weekRangeLabel(this.weekStart()));
-
-  readonly weekStripDays = computed(() => {
-    const selected = this.weekSelected();
-    return this.week().map((d) => ({
+    return days.map((d) => ({
       id: d.date,
       dow: isoDow(d.date),
       num: d.day,
@@ -425,7 +448,7 @@ export class VisitsPage {
       showDot: d.visits.length > 0,
       ariaLabel: calDayAria(d),
     }));
-  });
+  }
 
   /** No People assignment and nothing else on the home stack. */
   readonly showUnassignedEmpty = computed(
@@ -628,8 +651,8 @@ export class VisitsPage {
   }
 
   private async loadWeekStays(): Promise<void> {
-    const start = this.weekStart();
-    const end = addDays(start, 6);
+    const start = addDays(this.weekStart(), -7);
+    const end = addDays(this.weekStart(), 13);
     const clientId = this.selectedPropertyId();
     try {
       this.weekStays.set(await firstValueFrom(this.staysService.list(start, end, clientId)));

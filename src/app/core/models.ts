@@ -438,7 +438,7 @@ export interface VisitDetail extends Visit {
   canClaim?: boolean;
   property?: VisitProperty | null;
   pay?: VisitPay | null;
-  /** The property's Guest Guide (crew only get the entries crew can see). */
+  /** The property's guide for crew (only crew-visible entries). */
   guide?: PropertyGuideItem[];
 }
 

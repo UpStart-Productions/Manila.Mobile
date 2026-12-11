@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { from, switchMap, catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
+import { ImpersonationService } from './impersonation.service';
 import { TenantService } from './tenant.service';
 
 /** Attaches the Cognito id token as a Bearer header on API requests. On a 401 it refreshes the
@@ -12,6 +13,7 @@ import { TenantService } from './tenant.service';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const tenant = inject(TenantService);
+  const impersonation = inject(ImpersonationService);
   const router = inject(Router);
 
   const isApiRequest = req.url.startsWith(environment.apiBaseUrl);
@@ -22,8 +24,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const withAuth = (token: string | null) => {
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const slug = tenant.headerSlug();
-    if (slug) headers['x-tenant-slug'] = slug;
+    const impersonateId = impersonation.headerUserId();
+    if (impersonateId) headers['x-impersonate-user-id'] = impersonateId;
+    else {
+      const slug = tenant.headerSlug();
+      if (slug) headers['x-tenant-slug'] = slug;
+    }
     return Object.keys(headers).length ? req.clone({ setHeaders: headers }) : req;
   };
 

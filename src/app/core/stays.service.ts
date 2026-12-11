@@ -93,7 +93,7 @@ export class StaysService {
     return this.api.get<RentalProperty | null>(`/stays/properties/${clientId}`);
   }
 
-  /** Guest Guide entries the signed-in user may see (crew: only the ones crew can see). */
+  /** Property guide entries the signed-in user may see (crew: only crew-visible ones). */
   guide(clientId: string): Observable<PropertyGuideItem[]> {
     return this.api.get<PropertyGuideItem[]>(`/stays/properties/${clientId}/guide`);
   }

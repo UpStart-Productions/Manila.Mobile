@@ -6,7 +6,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
 import { DynamicLucideComponent } from '../../shared/dynamic-lucide.component';
 import { guideBodyHtml, guideFields, guideHasBody } from './property-guide.util';
 
-/** One Guest Guide topic: photo, a standard entry's fields (Wi-Fi network and password…) and instructions. */
+/** One property guide entry: photo, a standard entry's fields (Wi-Fi network and password…) and instructions. */
 @Component({
   selector: 'app-property-guide-entry-sheet',
   imports: [LucideAngularModule, DynamicLucideComponent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],

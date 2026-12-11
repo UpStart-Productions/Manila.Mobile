@@ -4,7 +4,6 @@ import { firstValueFrom } from 'rxjs';
 import { AlertController, IonButton, IonContent, IonSpinner, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
-import { MenuItem } from '../../core/overlays.service';
 import { money, toNumber } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
 import { AuthService } from '../../core/auth.service';
@@ -19,7 +18,7 @@ import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-acce
   selector: 'app-invoice-detail',
   imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent, IonButton, IonSpinner],
   template: `
-    <app-detail-header [backHref]="backHref" [menu]="menu()"></app-detail-header>
+    <app-detail-header [backHref]="backHref"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
         <div class="manila-hero">
@@ -73,6 +72,9 @@ import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-acce
               @if (sending()) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ i.billTo === 'TENANT' ? 'Send to ' + (i.billToName || 'the business') : 'Email to client' }} }
             </ion-button>
           }
+          @if (canDelete()) {
+            <ion-button fill="clear" color="danger" expand="block" (click)="confirmDelete()">Delete invoice</ion-button>
+          }
         </div>
       } @else if (error()) {
         <div class="manila-state"><p>{{ error() }}</p></div>
@@ -119,19 +121,6 @@ export class InvoiceDetailPage implements ViewWillEnter {
   readonly canDelete = computed(() => {
     const i = this.invoice();
     return !!i && canDeleteInvoice(this.auth.currentUser(), i);
-  });
-
-  readonly menu = computed<MenuItem[]>(() => {
-    const i = this.invoice();
-    if (!i) return [];
-    const items: MenuItem[] = [];
-    if (this.canEdit()) {
-      items.push({ label: 'Edit invoice', handler: () => this.edit() });
-    }
-    if (this.canDelete()) {
-      items.push({ label: 'Delete invoice', role: 'destructive', handler: () => void this.confirmDelete() });
-    }
-    return items;
   });
 
   readonly invoiceStatusListLabel = invoiceStatusListLabel;
@@ -190,7 +179,7 @@ export class InvoiceDetailPage implements ViewWillEnter {
     }
   }
 
-  private async confirmDelete(): Promise<void> {
+  async confirmDelete(): Promise<void> {
     const i = this.invoice();
     if (!i || !canDeleteInvoice(this.auth.currentUser(), i)) return;
     const sent = i.status !== 'DRAFT';

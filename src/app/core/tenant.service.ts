@@ -49,6 +49,12 @@ export class TenantService {
     this.loadPromise = null;
   }
 
+  /** Clears x-tenant-slug when a super user starts impersonating (matches web AuthStore). */
+  clearWorkspaceSlugForImpersonation(): void {
+    this.storedSlug = '';
+    this.currentSlug.set('');
+  }
+
   /** Once per sign-in / restore; concurrent callers share one in-flight request. */
   load(): Promise<void> {
     if (this.loadPromise) return this.loadPromise;

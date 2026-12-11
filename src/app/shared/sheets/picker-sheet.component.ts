@@ -11,6 +11,8 @@ export interface PickOption {
   label: string;
   /** Grey second line (a person's email, a project's account). */
   sub?: string | null;
+  /** Trailing column in the picker row (e.g. a person's workspace role, right-aligned). */
+  sub2?: string | null;
   /** People: show an avatar (photo, or coloured initials). */
   person?: boolean;
   avatarUrl?: string | null;
@@ -65,6 +67,7 @@ export interface PickerOptions {
             <span class="t-body t-ellipsis">{{ o.label }}@if (o.tag) { <span class="manila-chip manila-chip--warn">{{ o.tag }}</span> }</span>
             @if (o.sub) { <span class="manila-row__sub">{{ o.sub }}</span> }
           </span>
+          @if (o.sub2) { <span class="manila-chip manila-chip--outline picker-row__trail">{{ o.sub2 }}</span> }
           @if (o.id === options.selectedId) { <i-lucide name="check" [size]="20" class="t-accent"></i-lucide> }
         </button>
       }
@@ -76,6 +79,17 @@ export interface PickerOptions {
       .picker-row {
         border-bottom: 0;
         padding-left: var(--space-5);
+        padding-right: var(--space-4);
+      }
+
+      .picker-row__trail {
+        flex: 0 0 auto;
+        margin-left: auto;
+        max-width: 45%;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     `,
   ],

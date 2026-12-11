@@ -76,5 +76,9 @@
 	<string>Choose receipt or product photos to attach to expenses.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save expense photos to your library when you choose to.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Add scheduled visits to your calendar.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Add scheduled visits to your calendar.</string>
 </dict>
 </plist>

@@ -48,6 +48,35 @@
     </div>
   }
 
+  @if (showImpersonatePicker()) {
+    <div class="manila-card manila-card--pad tenant-switch impersonate-switch">
+      @if (impersonateBusy()) {
+        <div class="manila-field manila-field--row">
+          <span class="manila-field__label">Impersonate</span>
+          <ion-spinner name="crescent"></ion-spinner>
+        </div>
+      } @else {
+        <app-picker-field
+          label="Impersonate"
+          title="Impersonate user"
+          placeholder="Choose someone"
+          [options]="impersonateOptions()"
+          value=""
+          (valueChange)="onImpersonate($event)"
+        ></app-picker-field>
+      }
+    </div>
+  }
+
+  @if (impersonating()) {
+    <div class="manila-card manila-card--pad impersonation-status">
+      <p class="t-secondary impersonation-status__note">
+        Viewing as {{ impersonation.userName() }}. Changes you make are saved as this user.
+      </p>
+      <button type="button" class="manila-btn manila-btn--block" (click)="stopImpersonating()">Stop impersonating</button>
+    </div>
+  }
+
   @if (appLock.biometryLabel(); as label) {
     <div class="manila-card manila-form app-lock-setting">
       <div class="manila-field manila-field--row">

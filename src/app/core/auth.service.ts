@@ -169,6 +169,8 @@ export class AuthService {
   }
 
   private async completeSignIn(): Promise<void> {
+    const { ImpersonationService } = await import('./impersonation.service');
+    this.injector.get(ImpersonationService).stop();
     const session = await fetchAuthSession();
     this.cachedIdToken = session.tokens?.idToken?.toString() ?? null;
     await this.loadCurrentUser();
@@ -200,6 +202,8 @@ export class AuthService {
   }
 
   async signOutUser(): Promise<void> {
+    const { ImpersonationService } = await import('./impersonation.service');
+    this.injector.get(ImpersonationService).stop();
     const { TenantService } = await import('./tenant.service');
     this.injector.get(TenantService).reset();
     this.cachedIdToken = null;
@@ -257,6 +261,9 @@ export class AuthService {
 
   /** Called by the auth interceptor on a 401 — drops local session state only. */
   handleUnauthorized(): void {
+    void import('./impersonation.service').then(({ ImpersonationService }) =>
+      this.injector.get(ImpersonationService).stop(),
+    );
     void import('./tenant.service').then(({ TenantService }) => this.injector.get(TenantService).reset());
     this.cachedIdToken = null;
     this.currentUser.set(null);

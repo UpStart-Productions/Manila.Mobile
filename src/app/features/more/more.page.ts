@@ -18,8 +18,10 @@ import { PickerFieldComponent } from '../../shared/sheets/picker-field.component
 import { TOOLS, ToolDef } from '../../core/tools';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
-import { shellFor } from '../../core/shell';
+import { homeUrlFor, shellFor } from '../../core/shell';
 import { AppLockService, LOCK_AFTER_MS } from '../../core/app-lock.service';
+import { ImpersonationService } from '../../core/impersonation.service';
+import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
 @Component({
   selector: 'app-more',
@@ -56,6 +58,12 @@ export class MorePage implements ViewWillEnter {
   readonly tenantOptions = computed(() =>
     this.tenant.tenants().map((t) => ({ id: t.slug, label: t.name })),
   );
+  readonly impersonation = inject(ImpersonationService);
+  readonly impersonateOptions = signal<PickOption[]>([]);
+  readonly impersonateBusy = signal(false);
+  /** Super users only, and not while already viewing as someone else. */
+  readonly showImpersonatePicker = computed(() => !!this.user()?.isSuper && !this.impersonation.active());
+  readonly impersonating = computed(() => this.impersonation.active());
 
   constructor(
     private readonly authService: AuthService,
@@ -68,6 +76,9 @@ export class MorePage implements ViewWillEnter {
     // Recover if tenant list never loaded (e.g. sync ran before /users/me on cold start).
     if (this.user() && this.tenant.tenants().length === 0) {
       void this.tenant.load();
+    }
+    if (this.showImpersonatePicker() && this.tenant.currentSlug()) {
+      void this.loadImpersonateOptions();
     }
   }
 
@@ -108,7 +119,51 @@ export class MorePage implements ViewWillEnter {
   }
 
   onTenant(slug: string): void {
-    void this.tenant.switchTo(slug);
+    void this.tenant.switchTo(slug).then(() => {
+      if (this.showImpersonatePicker()) void this.loadImpersonateOptions();
+    });
+  }
+
+  async onImpersonate(userId: string): Promise<void> {
+    if (!userId) return;
+    const row = this.impersonateOptions().find((o) => o.id === userId);
+    if (!row) return;
+    this.impersonation.start(userId, row.label);
+    await this.authService.loadCurrentUser();
+    await this.tenant.load();
+    await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+  }
+
+  async stopImpersonating(): Promise<void> {
+    this.impersonation.stop();
+    await this.authService.loadCurrentUser();
+    await this.tenant.load();
+    await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+  }
+
+  private async loadImpersonateOptions(): Promise<void> {
+    const me = this.user();
+    if (!me?.isSuper) return;
+    this.impersonateBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.get<{ users: ImpersonateUserRow[] }>('/users'));
+      const options = res.users
+        .filter((u) => u.isActive && u.id !== me.id)
+        .map((u) => ({
+          id: u.id,
+          label: u.name?.trim() || u.email,
+          sub: u.email,
+          sub2: listUserRoleLabel(u),
+          person: true,
+          avatarUrl: u.avatarUrl,
+        }));
+      options.sort((a, b) => a.label.localeCompare(b.label));
+      this.impersonateOptions.set(options);
+    } catch {
+      this.impersonateOptions.set([]);
+    } finally {
+      this.impersonateBusy.set(false);
+    }
   }
 
   async signOut(): Promise<void> {
@@ -129,6 +184,23 @@ export class MorePage implements ViewWillEnter {
     });
     await alert.present();
   }
+}
+
+interface ImpersonateUserRow {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  role: string;
+  roleName: string | null;
+  isActive: boolean;
+}
+
+function listUserRoleLabel(u: ImpersonateUserRow): string {
+  if (u.roleName) return u.roleName;
+  if (u.role === 'ADMIN') return 'Admin';
+  if (u.role === 'USER') return 'Team member';
+  return u.role.charAt(0) + u.role.slice(1).toLowerCase();
 }
 
 /** A photo as base64 JPEG, at most `max` pixels on its longest side (an avatar needs no more; keeps the upload small). */

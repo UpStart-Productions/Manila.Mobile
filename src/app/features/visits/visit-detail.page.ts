@@ -28,6 +28,7 @@ import { PropertyTopic } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
 import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
+import { addVisitToDeviceCalendar } from './visit-device-calendar';
 import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util';
 
 /**
@@ -39,7 +40,12 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
   selector: 'app-visit-detail',
   imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, DynamicLucideComponent, PropertyMessagesRowComponent, IonContent, IonRefresher, IonRefresherContent, IonButton, IonSpinner],
   template: `
-    <app-detail-header backHref="/tabs/visits"></app-detail-header>
+    <app-detail-header
+      backHref="/tabs/visits"
+      [headerIcon]="visit() ? 'calendar' : undefined"
+      headerIconLabel="Add to calendar"
+      (headerIconClick)="onAddToCalendar()"
+    ></app-detail-header>
     <ion-content class="manila-list-content">
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
@@ -134,7 +140,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
               >
                 <i-lucide name="chevron-down" [size]="20" aria-hidden="true"></i-lucide>
                 <span class="manila-row__text">
-                  <span class="manila-row__title">Guest Guide</span>
+                  <span class="manila-row__title">Property guide</span>
                 </span>
                 <span class="count-badge count-badge--muted">{{ guide.length }}</span>
               </button>
@@ -260,6 +266,20 @@ export class VisitDetailPage implements ViewWillEnter {
     const day = visitDayLabel(v.startAt, v.timezone);
     if (v.allDay) return `${day} · Sometime today`;
     return `${day}, ${visitWhen(v)}`;
+  }
+
+  onAddToCalendar(): void {
+    const v = this.visit();
+    if (v) void this.addToCalendar(v);
+  }
+
+  async addToCalendar(v: VisitDetail): Promise<void> {
+    const outcome = await addVisitToDeviceCalendar(v);
+    if (outcome === 'denied') {
+      await this.toast('Calendar access is off. Turn it on in Settings to add this visit.');
+    } else if (outcome === 'failed') {
+      await this.toast('Could not open the calendar. Try again.');
+    }
   }
 
   async openGuideEntry(entry: PropertyGuideItem): Promise<void> {

@@ -34,7 +34,7 @@ import { clockLabel } from './visits.util';
 const AHEAD_DAYS = 90;
 
 /**
- * Property-only drill-in for crew: photo, access times, messages and Guest Guide — no visit checklist.
+ * Property-only drill-in for crew: photo, access times, messages and property guide — no visit checklist.
  * Reachable from the Visits home property bar when they have no visit that day.
  */
 @Component({
@@ -112,7 +112,7 @@ const AHEAD_DAYS = 90;
             >
               <i-lucide name="chevron-down" [size]="20" aria-hidden="true"></i-lucide>
               <span class="manila-row__text">
-                <span class="manila-row__title">Guest Guide</span>
+                <span class="manila-row__title">Property guide</span>
               </span>
               <span class="count-badge count-badge--muted">{{ guide().length }}</span>
             </button>

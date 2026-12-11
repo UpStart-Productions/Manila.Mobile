@@ -95,16 +95,27 @@ export class TimePage implements ViewWillEnter {
     return this.dayEntries().reduce((s, e) => s + entryMinutes(e, now), 0);
   });
 
-  readonly stripDays = computed(() =>
-    this.days().map((d) => ({
-      id: localIsoDate(d.date),
-      dow: d.dow,
-      num: d.num,
-      isToday: d.isToday,
-      isSelected: d.isSelected,
-      footer: formatMinutes(d.total),
-    })),
-  );
+  readonly stripDays = computed(() => this.stripDaysForWeek(this.weekStart()));
+  readonly stripPrevDays = computed(() => this.stripDaysForWeek(addDays(this.weekStart(), -7)));
+  readonly stripNextDays = computed(() => this.stripDaysForWeek(addDays(this.weekStart(), 7)));
+
+  private stripDaysForWeek(weekStart: Date) {
+    const now = this.timer.now();
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(weekStart, i);
+      const total = this.entries()
+        .filter((e) => sameDay(new Date(e.startedAt), date))
+        .reduce((s, e) => s + entryMinutes(e, now), 0);
+      return {
+        id: localIsoDate(date),
+        dow: date.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase(),
+        num: date.getDate(),
+        isToday: sameDay(date, new Date()),
+        isSelected: sameDay(date, this.selected()),
+        footer: formatMinutes(total),
+      };
+    });
+  }
 
   readonly weekTotal = computed(() => this.days().reduce((s, d) => s + d.total, 0));
   readonly weekBillable = computed(() => {
@@ -271,7 +282,11 @@ export class TimePage implements ViewWillEnter {
     try {
       const userId = this.auth.currentUser()?.id;
       const list = await firstValueFrom(
-        this.entriesService.list({ userId, from: start.toISOString(), to: addDays(start, 7).toISOString() }),
+        this.entriesService.list({
+          userId,
+          from: addDays(start, -7).toISOString(),
+          to: addDays(start, 14).toISOString(),
+        }),
       );
       if (!sameDay(start, this.weekStart())) return; // a newer week was requested meanwhile
       this.entries.set(list);

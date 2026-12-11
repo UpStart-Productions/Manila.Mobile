@@ -41,6 +41,11 @@ import { HeaderToolsComponent } from './header-tools.component';
               {{ primaryLabel }}
             </button>
           }
+          @if (headerIcon) {
+            <button type="button" class="manila-icon-btn" [attr.aria-label]="headerIconLabel ?? headerIcon" (click)="headerIconClick.emit()">
+              <i-lucide [name]="headerIcon" [size]="22"></i-lucide>
+            </button>
+          }
           <!-- Screen extras (board members) first, then search and the bell, then ••• -->
           <ng-content select="[headerEnd]"></ng-content>
           <app-header-tools [showBell]="showBell"></app-header-tools>
@@ -72,6 +77,10 @@ export class DetailHeaderComponent {
   @Input() showBell = true;
   /** Background colour for the header (a project's light colour band). */
   @Input() band?: string | null;
+  /** Lucide icon name for an extra action left of search and the bell (visit calendar, etc.). */
+  @Input() headerIcon?: string;
+  @Input() headerIconLabel?: string;
+  @Output() readonly headerIconClick = new EventEmitter<void>();
   @Output() readonly primary = new EventEmitter<void>();
 
   private readonly router = inject(Router);

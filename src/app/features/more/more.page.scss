@@ -29,6 +29,23 @@
   }
 }
 
+/* "Impersonate" is wider than date/picker defaults (Workspace uses the action-row layout). */
+.impersonate-switch {
+  --manila-picker-label-width: 7rem;
+}
+
+.impersonation-status {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  &__note {
+    margin: 0;
+  }
+}
+
 .tile {
   display: flex;
   flex-direction: column;
