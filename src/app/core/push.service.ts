@@ -70,6 +70,7 @@ export class PushService {
       await Preferences.remove({ key: SENT_AT_KEY });
     }
     await PushNotifications.removeAllDeliveredNotifications().catch(() => undefined);
+    await this.notifications.clearForSignOut();
   }
 
   private listen(): void {

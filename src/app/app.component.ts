@@ -9,6 +9,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { AuthService } from './core/auth.service';
 import { PushService } from './core/push.service';
+import { NotificationsService } from './core/notifications.service';
 import { DeepLinkService } from './core/deep-links';
 import { effect, inject } from '@angular/core';
 import { QuickAddTaskComponent } from './shared/quick-add/quick-add-task.component';
@@ -22,18 +23,25 @@ import { AppLockComponent } from './shared/app-lock.component';
 })
 export class AppComponent implements OnInit {
   private readonly push = inject(PushService);
+  private readonly notifications = inject(NotificationsService);
   private readonly deepLinks = inject(DeepLinkService);
   readonly appLock = inject(AppLockService);
 
   constructor(private readonly authService: AuthService) {
     // Whenever someone is signed in (launch or fresh login), make sure the phone is set up for push.
     effect(() => {
-      if (this.authService.state() === 'authenticated') void this.push.start();
+      if (this.authService.state() === 'authenticated') {
+        void this.push.start();
+        void this.notifications.refreshUnread();
+      }
     });
     // Only if the server doesn't have this phone yet (an earlier try failed, e.g. offline):
     // try again when the app comes back to the front instead of waiting for a relaunch.
     void App.addListener('resume', async () => {
-      if (this.authService.state() === 'authenticated' && !(await this.push.isRegistered())) void this.push.start();
+      if (this.authService.state() !== 'authenticated') return;
+      // Things may have been read on the web while the app was away: re-sync the bell (and so the icon).
+      void this.notifications.refreshUnread();
+      if (!(await this.push.isRegistered())) void this.push.start();
     });
   }
 

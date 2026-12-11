@@ -26,6 +26,12 @@ const config: CapacitorConfig = {
       // Show banners, sounds and the badge even when the app is open.
       presentationOptions: ['badge', 'sound', 'alert'],
     },
+    LocalNotifications: {
+      // Reminders scheduled on the phone. No 'badge': the icon number only ever mirrors the bell
+      // (NotificationsService), so a local reminder must never change it.
+      presentationOptions: ['sound', 'banner', 'list'],
+      iconColor: '#1B6FA0',
+    },
     CapacitorUpdater: {
       // Download a new web bundle when the app opens; switch to it when the app is next
       // backgrounded, never mid-use (applying on open caused white flashes in LoveINC).

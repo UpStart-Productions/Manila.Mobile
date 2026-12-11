@@ -80,5 +80,13 @@
 	<string>Add scheduled visits to your calendar.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Add scheduled visits to your calendar.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Record where you check in and out of visits and clock time.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Record where you check in and out of visits and clock time.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>
