@@ -9,7 +9,17 @@
 
   <meta name="color-scheme" content="light" />
   <meta name="theme-color" content="#fcfcfb" />
-  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- viewport-fit=cover on iOS only. On Android, Capacitor's SystemBars sees cover and draws the app
+       under the system bars while also shrinking it for the keyboard, so newer web views shrink it
+       twice (message box at the top, tab bar behind the nav buttons). Without cover, Android pads the
+       app between the bars and above the keyboard once. -->
+  <script>
+    if ((window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios') || /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      var viewport = document.querySelector('meta[name=viewport]');
+      viewport.content = 'viewport-fit=cover, ' + viewport.content;
+    }
+  </script>
   <meta name="format-detection" content="telephone=no" />
   <meta name="msapplication-tap-highlight" content="no" />
 

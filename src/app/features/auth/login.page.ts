@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { ApiService } from '../../core/api.service';
 import { IonContent, IonInput, IonInputPasswordToggle, IonButton, IonSpinner } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { AuthService } from '../../core/auth.service';
@@ -8,7 +11,20 @@ import { SignInCancelledError } from '../../core/google-sign-in';
 import { homeUrlFor } from '../../core/shell';
 import { DeepLinkService } from '../../core/deep-links';
 
-type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm';
+type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm' | 'invite';
+
+/** GET /invites/:token (public; the same invite the web's accept-invite page uses). */
+interface InviteInfo {
+  status: 'valid' | 'expired' | 'accepted';
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  inviterName: string | null;
+  projectName: string | null;
+  usesPassword: boolean;
+  selfSignup?: boolean;
+  workspaceName?: string;
+}
 
 @Component({
   selector: 'app-login',
@@ -38,6 +54,8 @@ export class LoginPage {
         return 'Reset your password';
       case 'newPassword':
         return 'Choose a new password';
+      case 'invite':
+        return this.invite()?.selfSignup ? 'Welcome to Manila' : 'You’re invited';
       default:
         return 'Log in to your workspace';
     }
@@ -46,10 +64,85 @@ export class LoginPage {
   /** A Manila link that opened the app while signed out: it opens once the person is in. */
   private readonly deepLinks = inject(DeepLinkService);
 
+  private readonly api = inject(ApiService);
+  /** Invite link token (/accept-invite?token=…). */
+  private readonly inviteToken = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  readonly invite = signal<InviteInfo | null>(null);
+  firstName = '';
+  lastName = '';
+
+  /** One line under the title: who invited them to what. */
+  readonly inviteIntro = computed(() => {
+    const i = this.invite();
+    if (!i) return '';
+    if (i.selfSignup) return `Your workspace, ${i.workspaceName ?? 'Manila'}, is ready. Create a password to finish setting up.`;
+    const who = i.inviterName || 'Someone';
+    return i.projectName ? `${who} shared ${i.projectName} with you. Set a password to get started.` : `${who} invited you to ${i.workspaceName ?? 'Manila'}. Set a password to get started.`;
+  });
+
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
-  ) {}
+  ) {
+    if (this.inviteToken) {
+      this.mode.set('invite');
+      void this.loadInvite(this.inviteToken);
+    }
+  }
+
+  private async loadInvite(token: string): Promise<void> {
+    await this.run(async () => {
+      try {
+        const info = await firstValueFrom(this.api.get<InviteInfo>(`/invites/${encodeURIComponent(token)}`));
+        if (info.status === 'accepted') return this.inviteDone(info.email, 'You already accepted this invitation. Log in with your email and password.');
+        if (info.status === 'expired') {
+          throw new Error(info.selfSignup ? 'This setup link has expired. Sign up again on yourmanila.app to get a new one.' : 'This invitation has expired. Ask the person who sent it for a new one.');
+        }
+        this.invite.set(info);
+        this.firstName = info.firstName ?? '';
+        this.lastName = info.lastName ?? '';
+      } catch (err) {
+        throw new Error(serverMessage(err) ?? (err instanceof Error && !(err instanceof HttpErrorResponse) ? err.message : 'This invitation link is not valid.'));
+      }
+    });
+  }
+
+  async acceptInvite(): Promise<void> {
+    const info = this.invite();
+    if (!info || !this.inviteToken) return;
+    if (info.usesPassword && this.newPassword !== this.confirmNewPassword) {
+      this.error.set('Those passwords do not match.');
+      return;
+    }
+    await this.run(async () => {
+      let email: string;
+      try {
+        const res = await firstValueFrom(
+          this.api.post<{ email: string }>(`/invites/${encodeURIComponent(this.inviteToken!)}/accept`, {
+            firstName: this.firstName.trim(),
+            lastName: this.lastName.trim(),
+            ...(info.usesPassword ? { password: this.newPassword } : {}),
+          }),
+        );
+        email = res.email;
+      } catch (err) {
+        throw new Error(serverMessage(err) ?? 'That did not work. Try again.');
+      }
+      if (!info.usesPassword) return this.inviteDone(email, 'You’re all set. Log in to continue.');
+      // The invite may have opened while someone else was signed in on this phone.
+      if (this.authService.isAuthenticated()) await this.authService.signOutUser();
+      await this.authService.signInWithPassword(email, this.newPassword);
+      await this.router.navigateByUrl(homeUrlFor(this.authService.currentUser()), { replaceUrl: true });
+    });
+  }
+
+  /** Leave the invite step for plain log in, with the email filled in. */
+  private inviteDone(email: string, notice: string): void {
+    this.invite.set(null);
+    this.email = email;
+    this.mode.set('signIn');
+    this.notice.set(notice);
+  }
 
   async signIn(): Promise<void> {
     if (!this.email || !this.password) return;
@@ -147,4 +240,11 @@ export class LoginPage {
     if (/network/i.test(message)) return 'You appear to be offline. Check your connection.';
     return message || 'Something went wrong. Try again.';
   }
+}
+
+/** The API's reason (Nest sends { message: string | string[] }). */
+function serverMessage(err: unknown): string | null {
+  const m = (err as { error?: { message?: string | string[] } })?.error?.message;
+  if (Array.isArray(m)) return m.join(' ');
+  return typeof m === 'string' && m.trim() ? m : null;
 }

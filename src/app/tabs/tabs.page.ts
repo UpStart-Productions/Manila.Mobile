@@ -5,7 +5,6 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -18,14 +17,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { OverlaysService } from '../core/overlays.service';
 import { TimerService } from '../core/timer.service';
 import { openTabRoot } from '../core/nav';
-import { AuthService } from '../core/auth.service';
-import { shellFor, type Shell } from '../core/shell';
-
-interface TabDef {
-  id: string;
-  label: string;
-  icon: string;
-}
+import { NavTabsService, type TabDef } from '../core/nav-tabs.service';
 
 @Component({
   selector: 'app-tabs',
@@ -40,38 +32,18 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('tabBarTrack', { read: ElementRef }) private tabBarTrackRef?: ElementRef<HTMLElement>;
 
-  private readonly auth = inject(AuthService);
+  private readonly navTabs = inject(NavTabsService);
 
-  /** Each shell's tabs (core/shell.ts). Crew get only what they need for their visits. */
-  private static readonly TABS: Record<Shell, TabDef[]> = {
-    full: [
-      { id: 'home', label: 'Home', icon: 'house' },
-      { id: 'accounts', label: 'Accounts', icon: 'building-2' },
-      { id: 'tasks', label: 'Tasks', icon: 'list-checks' },
-      { id: 'time', label: 'Time', icon: 'timer' },
-      { id: 'money', label: 'Money', icon: 'wallet' },
-      { id: 'more', label: 'More', icon: 'menu' },
-    ],
-    crew: [
-      { id: 'visits', label: 'Services', icon: 'calendar-check' },
-      { id: 'time', label: 'Time', icon: 'timer' },
-      { id: 'invoices', label: 'Invoices', icon: 'receipt' },
-      { id: 'me', label: 'Me', icon: 'user-round' },
-    ],
-  };
-
-  readonly tabsList = computed(() => TabsPage.TABS[shellFor(this.auth.currentUser())]);
-
-  /** The current shell's tabs. */
+  /** The current shell's tabs, with any tools this person put on the bar (core/nav-tabs.service.ts). */
   get tabs(): TabDef[] {
-    return this.tabsList();
+    return this.navTabs.tabs();
   }
 
   readonly highlightTransform = signal('translate(0px, 0px)');
   readonly highlightVisible = signal(false);
   readonly highlightAnimate = signal(false);
   readonly keyboardOpen = signal(false);
-  /** Drill-in routes (invoice, task detail, …) hide the floating tab bar. */
+  /** Message-box screens (task, message topic) hide the floating tab bar. */
   readonly tabBarHidden = signal(false);
 
   private activeTabId: string | null = null;
@@ -150,9 +122,14 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
 
   private updateTabBarVisibility(): void {
     const path = this.router.url.split('?')[0];
-    const onTabRoot = this.tabs.some((t) => path === `/tabs/${t.id}`);
-    this.tabBarHidden.set(path.startsWith('/tabs/') && !onTabRoot);
+    this.tabBarHidden.set(TabsPage.COMPOSER_ROUTES.some((r) => r.test(path)));
   }
+
+  /** Screens with a message box at the bottom: the bar would crowd it, so only these hide it. */
+  private static readonly COMPOSER_ROUTES = [
+    /^\/tabs\/tasks\/[^/]+$/,
+    /^\/tabs\/visits\/properties\/[^/]+\/messages\/[^/]+$/,
+  ];
 
   private updateHighlight(animate: boolean): void {
     const track = this.tabBarTrackRef?.nativeElement;

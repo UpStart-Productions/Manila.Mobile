@@ -41,6 +41,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="hq.yourmanila.app" />
                 <data android:path="/" />
+                <data android:path="/accept-invite" />
                 <data android:pathPrefix="/tasks/projects/" />
                 <data android:pathPrefix="/projects/" />
                 <data android:pathPrefix="/invoices/" />

@@ -27,7 +27,7 @@
     <div class="manila-section-head">Tools</div>
     <div class="grid">
       @for (t of tools(); track t.key) {
-        <button type="button" class="tile" (click)="open(t)">
+        <button type="button" class="tile" (click)="open(t)" (appLongPress)="pinToNavBar(t)">
           <span class="manila-tile manila-tile--lg"><i-lucide [name]="t.icon" [size]="24"></i-lucide></span>
           <span class="t-secondary t-ellipsis">{{ t.label }}</span>
         </button>

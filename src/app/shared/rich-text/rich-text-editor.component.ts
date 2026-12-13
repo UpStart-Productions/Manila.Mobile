@@ -138,7 +138,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
   private focusWhenVisible(editor: any, triesLeft = 60): void {
     const root = editor.root as HTMLElement;
     if (root.isConnected && root.getClientRects().length) {
-      editor.focus();
+      // setSelection focuses too; a separate focus() first moved the caret twice (double blink).
       editor.setSelection(editor.getLength(), 0, 'user');
       if (root.contains(document.activeElement)) {
         // Android's web view focuses without raising the keyboard when no tap started it.

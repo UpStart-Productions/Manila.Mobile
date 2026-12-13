@@ -57,7 +57,7 @@ export const TOOLS: ToolDef[] = [
   {
     key: 'properties',
     label: 'Properties',
-    icon: 'house',
+    icon: 'map-pin-house',
     area: 'stays',
     route: '/tabs/properties',
     webPath: '/properties',

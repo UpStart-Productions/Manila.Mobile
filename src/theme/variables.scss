@@ -135,14 +135,14 @@
   --manila-cal-day-size: 2.125rem;
   --manila-cal-legend-size: 1.375rem;
   --size-fab: 3rem;
-  /** Matches tabs.page floating bar; FAB uses this so drill-ins align with Money / Expenses. */
+  /** Matches tabs.page floating bar; the FAB position is derived from it. */
   --manila-tab-bar-pill-height: calc(3.5rem - 2px);
   --manila-tab-bar-bottom-gap: 0.75rem;
   --manila-fab-bottom: calc(
     var(--space-4) + var(--manila-tab-bar-pill-height) + var(--manila-tab-bar-bottom-gap) +
       max(0px, var(--ion-safe-area-bottom, 0px) - 1rem)
   );
-  /** Tab-root screens: FAB sits lower (content area ends above the bar; ~80px). */
+  /** FAB sits lower when the content area ends above the tab bar (~80px). */
   --manila-fab-tab-lower: 5rem;
   --size-tile: 2.5rem;
   /** Lucide inside a coloured square lead (.manila-tile, .manila-project-icon, .manila-state-icon). */

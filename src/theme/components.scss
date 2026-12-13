@@ -797,7 +797,7 @@ ion-item .manila-tile {
 .manila-fab {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--manila-fab-bottom);
+  bottom: calc(var(--manila-fab-bottom) - var(--manila-fab-tab-lower));
   z-index: 10;
   width: var(--size-fab);
   height: var(--size-fab);
@@ -812,10 +812,6 @@ ion-item .manila-tile {
 
   &:active {
     transform: scale(0.96);
-  }
-
-  &.manila-fab--in-tabs {
-    bottom: calc(var(--manila-fab-bottom) - var(--manila-fab-tab-lower));
   }
 }
 
@@ -1922,7 +1918,8 @@ app-detail-header.has-band ion-header {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: max(var(--space-3), calc(var(--ion-safe-area-bottom, 0px) - var(--space-2)));
+  /* The tab bar below already clears the home indicator. */
+  bottom: var(--space-3);
   z-index: 10;
   display: flex;
   align-items: center;

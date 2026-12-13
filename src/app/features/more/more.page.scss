@@ -57,6 +57,9 @@
   background: var(--manila-card);
   color: var(--manila-navy);
   font-weight: var(--weight-medium);
+  /* Long-press puts a tool on the nav bar; no iOS callout or text selection. */
+  -webkit-touch-callout: none;
+  user-select: none;
 
   &:active {
     background: var(--manila-ocean-50);

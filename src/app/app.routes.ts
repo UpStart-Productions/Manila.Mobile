@@ -7,6 +7,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
     canActivate: [guestGuard],
   },
+  // Invite email link: set your name and password (LoginPage's invite step). Open to anyone; the token is the key.
+  {
+    path: 'accept-invite',
+    loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+  },
   { path: 'accounts/:accountId/projects/:id', redirectTo: 'tabs/accounts/:accountId/projects/:id', pathMatch: 'full' },
   { path: 'accounts/:id', redirectTo: 'tabs/accounts/:id', pathMatch: 'full' },
   { path: 'bookings', redirectTo: 'tabs/bookings', pathMatch: 'full' },

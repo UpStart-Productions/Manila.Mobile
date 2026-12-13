@@ -17,6 +17,7 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
+import { AvatarStackComponent } from '../../shared/avatar-stack.component';
 import { CommentComposerComponent } from '../../shared/rich-text/comment-composer.component';
 import { MenuItem } from '../../shared/sheets/menu-sheet.component';
 import { PropertyMessagesService } from '../../core/property-messages.service';
@@ -33,7 +34,7 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
  */
 @Component({
   selector: 'app-property-topic',
-  imports: [LucideAngularModule, DetailHeaderComponent, CommentComposerComponent, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSpinner, IonButton],
+  imports: [LucideAngularModule, DetailHeaderComponent, AvatarStackComponent, CommentComposerComponent, IonContent, IonFooter, IonRefresher, IonRefresherContent, IonSpinner, IonButton],
   template: `
     <app-detail-header [backHref]="backHref" [title]="topic()?.title ?? 'Topic'" [menu]="menu()"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -58,7 +59,9 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
           </div>
         }
         <div class="manila-page-pad">
-          <p class="t-caption t-faint">{{ people() }}@if (t.visit) { · {{ t.visit.label }} }</p>
+          @if (t.visit) {
+            <p class="t-caption t-faint">{{ t.visit.label }}</p>
+          }
           @for (m of t.messages; track m.id) {
             <div class="manila-comment">
               <span class="manila-avatar manila-avatar--sm" [class]="m.author?.avatarUrl ? '' : color(m.author?.id)">
@@ -97,7 +100,11 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
         [photoBusy]="uploading()"
         (send)="send($event)"
         (photoClick)="sendPhoto()"
-      ></app-comment-composer>
+      >
+        @if (people().length) {
+          <app-avatar-stack composerEnd [people]="people()"></app-avatar-stack>
+        }
+      </app-comment-composer>
     </ion-footer>
   `,
 })
@@ -125,11 +132,10 @@ export class PropertyTopicPage implements ViewWillEnter {
   readonly uploading = signal(false);
   readonly busy = signal(false);
 
-  /** Who else is in the topic. */
+  /** Who else is in the topic (avatars beside send). */
   readonly people = computed(() => {
     const me = this.auth.currentUser()?.id;
-    const others = (this.topic()?.participants ?? []).filter((p) => p.id !== me).map((p) => p.name);
-    return others.length ? `With ${others.join(', ')}` : 'Just you';
+    return (this.topic()?.participants ?? []).filter((p) => p.id !== me);
   });
 
   readonly menu = computed<MenuItem[]>(() => {

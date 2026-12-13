@@ -69,6 +69,8 @@ import { MentionScope } from './mention.service';
         <!-- Optional extra controls beside the camera (a new topic's Urgent flag). -->
         <ng-content select="[composerTools]"></ng-content>
         <span class="spacer"></span>
+        <!-- Optional content just left of send (a topic's people). -->
+        <ng-content select="[composerEnd]"></ng-content>
         <button type="button" class="manila-icon-btn manila-icon-btn--primary" [disabled]="empty() || busy" aria-label="Post comment" (mousedown)="$event.preventDefault()" (click)="submit()">
           <i-lucide name="arrow-up" [size]="22"></i-lucide>
         </button>

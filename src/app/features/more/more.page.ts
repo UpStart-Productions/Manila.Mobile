@@ -16,6 +16,9 @@ import { MainHeaderComponent } from '../../shared/main-header.component';
 import { TenantService } from '../../core/tenant.service';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { TOOLS, ToolDef } from '../../core/tools';
+import { NavTabsService, toolTab } from '../../core/nav-tabs.service';
+import { OverlaysService, type MenuItem } from '../../core/overlays.service';
+import { LongPressDirective } from '../../shared/long-press.directive';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
 import { homeUrlFor, shellFor } from '../../core/shell';
@@ -27,7 +30,7 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
   selector: 'app-more',
   templateUrl: 'more.page.html',
   styleUrls: ['more.page.scss'],
-  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, IonContent, IonSpinner, IonToggle],
+  imports: [LucideAngularModule, MainHeaderComponent, PickerFieldComponent, LongPressDirective, IonContent, IonSpinner, IonToggle],
 })
 export class MorePage implements ViewWillEnter {
   private readonly push = inject(PushService);
@@ -53,8 +56,13 @@ export class MorePage implements ViewWillEnter {
   readonly isCrew = computed(() => shellFor(this.user()) === 'crew');
   readonly title = computed(() => (this.isCrew() ? 'Me' : 'More'));
   readonly appVersion = this.appVersionService.snapshot;
-  /** Only the tools this person's role and workspace allow, like the web app's menu. */
-  readonly tools = computed(() => TOOLS.filter((t) => canUseArea(this.user(), t.area)));
+  private readonly navTabs = inject(NavTabsService);
+  private readonly overlays = inject(OverlaysService);
+  /** Only the tools this person's role and workspace allow, like the web app's menu, then any tab swapped off the nav bar. */
+  readonly tools = computed<ToolDef[]>(() => [
+    ...TOOLS.filter((t) => canUseArea(this.user(), t.area)),
+    ...this.navTabs.offBar().map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon, area: '', route: `/tabs/${tab.id}`, webPath: '', blurb: '' })),
+  ]);
   readonly tenantOptions = computed(() =>
     this.tenant.tenants().map((t) => ({ id: t.slug, label: t.name })),
   );
@@ -84,6 +92,26 @@ export class MorePage implements ViewWillEnter {
 
   open(t: ToolDef): void {
     void this.router.navigateByUrl(t.route ?? `/tabs/tools/${t.key}`);
+  }
+
+  /** Long-press a tool: pick which nav bar tab it replaces (Home and More stay put). */
+  async pinToNavBar(t: ToolDef): Promise<void> {
+    const tab = toolTab(t);
+    if (!tab) {
+      const toast = await this.toasts.create({ message: `${t.label} can go on the nav bar once it has its own screen.`, duration: 2400, position: 'top' });
+      await toast.present();
+      return;
+    }
+    const items: MenuItem[] = this.navTabs.middle().map((slot, i) => ({
+      label: slot.label,
+      icon: slot.icon,
+      selected: slot.id === tab.id,
+      handler: () => this.navTabs.place(tab, i),
+    }));
+    if (this.navTabs.customized()) {
+      items.push({ label: 'Reset nav bar', icon: 'rotate-ccw', group: 'reset', handler: () => this.navTabs.reset() });
+    }
+    await this.overlays.openMenu(items, { title: `Put ${t.label} on the nav bar`, subtitle: 'Choose the tab it replaces' });
   }
 
   /** Take or pick a photo, shrink it to a small square-ish JPEG, and save it as your avatar (same as the web app). */

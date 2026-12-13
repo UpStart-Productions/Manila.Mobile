@@ -38,6 +38,17 @@ export function deepLinkTarget(url: string): string[] | null {
   return pushTarget({ route: path });
 }
 
+/** The token in an invite email's link (https://hq.yourmanila.app/accept-invite?token=…), else null. */
+export function inviteToken(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.host !== WEB_APP_HOST || parsed.pathname.replace(/\/+$/, '') !== '/accept-invite') return null;
+    return parsed.searchParams.get('token') || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Opens the right screen when a Manila link (https://hq.yourmanila.app/...) opens the app: iOS Universal Links
  * and Android App Links, both while running and from a cold start. Signed out, the person logs in first and
@@ -82,6 +93,13 @@ export class DeepLinkService {
     if (url === this.lastUrl && now - this.lastAt < 3000) return;
     this.lastUrl = url;
     this.lastAt = now;
+
+    // An invite opens the set-password screen, signed in or not (it may be for another account).
+    const token = inviteToken(url);
+    if (token) {
+      await this.router.navigate(['/accept-invite'], { queryParams: { token } });
+      return;
+    }
 
     const target = deepLinkTarget(url);
     if (!target) {

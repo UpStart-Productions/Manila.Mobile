@@ -83,11 +83,11 @@
 </ion-content>
 
 @if (loaded() && view() === 'expenses') {
-  <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New expense" (click)="newExpense()">
+  <button type="button" class="manila-fab" aria-label="New expense" (click)="newExpense()">
     <i-lucide name="plus" [size]="26"></i-lucide>
   </button>
 } @else if (loaded() && view() === 'invoices') {
-  <button type="button" class="manila-fab manila-fab--in-tabs" aria-label="New invoice" (click)="newInvoice()">
+  <button type="button" class="manila-fab" aria-label="New invoice" (click)="newInvoice()">
     <i-lucide name="plus" [size]="26"></i-lucide>
   </button>
 }
