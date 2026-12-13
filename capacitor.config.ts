@@ -59,9 +59,9 @@ const config: CapacitorConfig = {
     },
     Keyboard: {
       // We move the app with the keyboard ourselves (src/app/core/keyboard-layout.ts); the plugin's
-      // own resize lands half a second late.
+      // own resize lands half a second late. No resizeOnFullScreen: on Android, Capacitor's SystemBars
+      // already shrinks the web view above the keyboard and warns if this is set.
       resize: KeyboardResize.None,
-      resizeOnFullScreen: true,
     },
   },
 };

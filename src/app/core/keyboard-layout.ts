@@ -13,10 +13,19 @@ import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
  * While the keyboard is up --ion-safe-area-bottom is 0, so nothing leaves a home-indicator gap.
  *
  * Screens never handle the keyboard themselves; anything pinned to the bottom just works.
+ *
+ * Android: Capacitor's SystemBars already pads the window by the keyboard's height, so the web view
+ * is shrunk natively. Setting --keyboard-height there too lifts the app twice (login form shot off
+ * the top), so Android only gets the keyboard-open class.
  */
 export function startKeyboardLayout(): void {
   if (!Capacitor.isNativePlatform()) return;
   const root = document.documentElement;
+  if (Capacitor.getPlatform() === 'android') {
+    void Keyboard.addListener('keyboardWillShow', () => root.classList.add('keyboard-open'));
+    void Keyboard.addListener('keyboardWillHide', () => root.classList.remove('keyboard-open'));
+    return;
+  }
   // Also set in capacitor.config.ts; set here too so it applies without a native rebuild.
   void Keyboard.setResizeMode({ mode: KeyboardResize.None });
   // The page never scrolls as a whole (Ionic scrolls inside ion-content). Without this iOS pans the
