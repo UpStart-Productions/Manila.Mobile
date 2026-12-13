@@ -173,6 +173,15 @@ function selectedPropertyStorageKey(userId: string): string {
               </a>
             }
           </div>
+        } @else if (selectedProperty() && !weekVisits().length) {
+          <div class="manila-card">
+            <div class="manila-row">
+              <span class="manila-tile manila-tile--muted"><i-lucide name="calendar" [size]="18"></i-lucide></span>
+              <span class="manila-row__text">
+                <span class="manila-row__title">No visits this week</span>
+              </span>
+            </div>
+          </div>
         }
 
         @if (showMessagesSection() && messagesEntry(); as mp) {

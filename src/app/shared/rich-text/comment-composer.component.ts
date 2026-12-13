@@ -24,6 +24,7 @@ import { MentionScope } from './mention.service';
         [mentions]="mentions"
         [mentionAnchor]="card"
         minHeight="1.5rem"
+        [autofocus]="autofocus"
         [placeholder]="placeholder"
         (ready)="onReady($event)"
       ></app-rich-text-editor>
@@ -139,6 +140,8 @@ import { MentionScope } from './mention.service';
 })
 export class CommentComposerComponent {
   @Input() placeholder = '';
+  /** Caret in the box and keyboard up as soon as the screen opens (replying is the screen's job). */
+  @Input() autofocus = false;
   @Input() mentions: MentionScope = {};
   /** True while the parent is saving; the send button waits. */
   @Input() busy = false;

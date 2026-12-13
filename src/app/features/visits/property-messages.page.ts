@@ -90,6 +90,7 @@ import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
     <ion-footer>
       <app-comment-composer
         #composer
+        [autofocus]="true"
         [mentions]="{ clientId, context: 'property' }"
         [busy]="sending()"
         [photo]="true"

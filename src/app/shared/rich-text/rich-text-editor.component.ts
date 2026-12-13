@@ -2,6 +2,9 @@ import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, 
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { QuillEditorComponent } from 'ngx-quill';
 import 'quill-mention/autoregister';
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
+import { resetPageScroll } from '../../core/keyboard-layout';
 import { RichTextToolbarService } from './rich-text-toolbar.service';
 import { MentionScope, MentionService } from './mention.service';
 
@@ -105,6 +108,13 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
 
   created(editor: any): void {
     this.editor = editor;
+    // Quill scrolls every ancestor, the page included, to show the caret. Only scroll containers may
+    // move; scrolling the page lifts a bottom composer off-screen on Android (core/keyboard-layout.ts).
+    const scrollRectIntoView = editor.scrollRectIntoView.bind(editor);
+    editor.scrollRectIntoView = (rect: DOMRect) => {
+      scrollRectIntoView(rect);
+      resetPageScroll();
+    };
     const root = editor.root as HTMLElement;
     root.style.minHeight = this.minHeight;
     if (!this.useToolbar) root.style.paddingBottom = '0';
@@ -130,7 +140,11 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
     if (root.isConnected && root.getClientRects().length) {
       editor.focus();
       editor.setSelection(editor.getLength(), 0, 'user');
-      if (root.contains(document.activeElement)) return;
+      if (root.contains(document.activeElement)) {
+        // Android's web view focuses without raising the keyboard when no tap started it.
+        if (Capacitor.getPlatform() === 'android') void Keyboard.show().catch(() => undefined);
+        return;
+      }
     }
     if (triesLeft > 0) requestAnimationFrame(() => this.focusWhenVisible(editor, triesLeft - 1));
   }

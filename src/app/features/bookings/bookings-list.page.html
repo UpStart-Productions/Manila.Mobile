@@ -1,4 +1,4 @@
-<app-detail-header backHref="/tabs/more" title="Bookings"></app-detail-header>
+<app-detail-header backHref="/tabs/more" title="Appointments"></app-detail-header>
 
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
@@ -10,13 +10,13 @@
   } @else if (error()) {
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
-      <h2>Bookings did not load</h2>
+      <h2>Appointments did not load</h2>
       <p>{{ error() }}</p>
     </div>
   } @else if (!bookings().length) {
     <div class="manila-state">
       <div class="manila-state-icon"><i-lucide name="calendar-check" [size]="26"></i-lucide></div>
-      <h2>No bookings yet</h2>
+      <h2>No appointments yet</h2>
       <p>When someone books time with you, they show up here.</p>
     </div>
   } @else {

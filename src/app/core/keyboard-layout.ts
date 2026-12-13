@@ -17,12 +17,23 @@ import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
  * Android: Capacitor's SystemBars already pads the window by the keyboard's height, so the web view
  * is shrunk natively. Setting --keyboard-height there too lifts the app twice (login form shot off
  * the top), so Android only gets the keyboard-open class.
+ *
+ * The page itself never scrolls (Ionic scrolls inside ion-content). Android has no setScroll, and
+ * the web view (or Quill revealing its caret) scrolls the page to show a field near the bottom while
+ * the keyboard is still coming, which lifts it a second time (the message box shot to the top with
+ * no caret). So on Android the page is snapped back to the top whenever it moves.
  */
 export function startKeyboardLayout(): void {
   if (!Capacitor.isNativePlatform()) return;
   const root = document.documentElement;
   if (Capacitor.getPlatform() === 'android') {
-    void Keyboard.addListener('keyboardWillShow', () => root.classList.add('keyboard-open'));
+    window.addEventListener('scroll', resetPageScroll, { passive: true });
+    window.visualViewport?.addEventListener('scroll', resetPageScroll, { passive: true });
+    void Keyboard.addListener('keyboardWillShow', () => {
+      root.classList.add('keyboard-open');
+      resetPageScroll();
+    });
+    void Keyboard.addListener('keyboardDidShow', resetPageScroll);
     void Keyboard.addListener('keyboardWillHide', () => root.classList.remove('keyboard-open'));
     return;
   }
@@ -40,4 +51,9 @@ export function startKeyboardLayout(): void {
     root.style.setProperty('--keyboard-height', '0px');
     root.classList.remove('keyboard-open');
   });
+}
+
+/** Put the page back at the top if anything scrolled it as a whole. */
+export function resetPageScroll(): void {
+  if (window.scrollX || window.scrollY || window.visualViewport?.offsetTop) window.scrollTo(0, 0);
 }

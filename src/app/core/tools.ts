@@ -47,7 +47,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     key: 'bookings',
-    label: 'Bookings',
+    label: 'Appointments',
     icon: 'calendar-check',
     area: 'bookings',
     route: '/tabs/bookings',

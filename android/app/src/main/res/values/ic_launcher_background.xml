@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Same off-white as assets/icon-only.png, so the adaptive foreground has no visible square. -->
+    <color name="ic_launcher_background">#FCFCFB</color>
 </resources>
