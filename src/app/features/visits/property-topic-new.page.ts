@@ -106,7 +106,7 @@ export class PropertyTopicNewPage {
     if (this.saving()) return;
     const visitId = this.visitId;
     if (!visitId) {
-      this.error.set('Start a topic from the visit it is about: open the visit and tap Messages.');
+      this.error.set('Start a topic from the service it is about: open the service and tap Messages.');
       return;
     }
     if (!this.title.trim()) {

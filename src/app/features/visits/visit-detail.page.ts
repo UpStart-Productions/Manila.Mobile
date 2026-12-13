@@ -276,7 +276,7 @@ export class VisitDetailPage implements ViewWillEnter {
   async addToCalendar(v: VisitDetail): Promise<void> {
     const outcome = await addVisitToDeviceCalendar(v);
     if (outcome === 'denied') {
-      await this.toast('Calendar access is off. Turn it on in Settings to add this visit.');
+      await this.toast('Calendar access is off. Turn it on in Settings to add this service.');
     } else if (outcome === 'failed') {
       await this.toast('Could not open the calendar. Try again.');
     }
@@ -307,9 +307,9 @@ export class VisitDetailPage implements ViewWillEnter {
     const unfinished = v.forms.filter((f) => !f.submittedAt).length;
     const warning = unfinished ? `Your checklist isn't finished yet. ` : '';
     if (!pay || pay.flat) {
-      const what = pay ? `It goes on your timesheet as ${hoursLabel(planned)}${pay.amount != null ? `, ${money(pay.amount)} flat` : ' at your per-visit rate'}.` : '';
+      const what = pay ? `It goes on your timesheet as ${hoursLabel(planned)}${pay.amount != null ? `, ${money(pay.amount)} flat` : ' at your per-service rate'}.` : '';
       const alert = await this.alerts.create({
-        header: 'Mark this visit done?',
+        header: 'Mark this service done?',
         message: `${warning}${what}`.trim() || undefined,
         buttons: [
           { text: 'Not yet', role: 'cancel' },
@@ -374,7 +374,7 @@ export class VisitDetailPage implements ViewWillEnter {
       this.messageTopics.set(topics);
       this.loadError.set(null);
     } catch (err) {
-      this.loadError.set(apiErrorMessage(err, 'this visit'));
+      this.loadError.set(apiErrorMessage(err, 'this service'));
     }
   }
 

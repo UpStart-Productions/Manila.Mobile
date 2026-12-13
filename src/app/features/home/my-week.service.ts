@@ -62,9 +62,9 @@ type PendingSubmission = {
 
 function cleanBadge(visits: WeekStay['turnoverVisits']): MyWeekRow['badge'] {
   const live = (visits ?? []).filter((v) => v.status !== 'CANCELLED');
-  if (!live.length) return { label: 'No clean', tone: 'warn', hint: 'No turnover visit is scheduled after this stay' };
+  if (!live.length) return { label: 'No clean', tone: 'warn', hint: 'No turnover service is scheduled after this stay' };
   if (live.every((v) => v.status === 'COMPLETED')) return { label: 'Cleaned', tone: 'success' };
-  if (live.some((v) => !v.teamMember)) return { label: 'Clean unassigned', tone: 'danger', hint: 'The turnover visit has nobody on it' };
+  if (live.some((v) => !v.teamMember)) return { label: 'Clean unassigned', tone: 'danger', hint: 'The turnover service has nobody on it' };
   return {
     label: 'Clean scheduled',
     tone: 'info',

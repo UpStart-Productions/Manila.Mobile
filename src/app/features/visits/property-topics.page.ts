@@ -25,7 +25,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
       @if (visitId) {
         <div class="manila-segment">
           <ion-segment [value]="scope()" (ionChange)="setScope($any($event).detail.value)">
-            <ion-segment-button value="visit"><ion-label>This visit</ion-label></ion-segment-button>
+            <ion-segment-button value="visit"><ion-label>This service</ion-label></ion-segment-button>
             <ion-segment-button value="all"><ion-label>All topics</ion-label></ion-segment-button>
           </ion-segment>
         </div>
@@ -43,7 +43,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
         <div class="manila-state">
           <div class="manila-state-icon"><i-lucide name="message-square" [size]="26"></i-lucide></div>
           <h2>No topics yet</h2>
-          <p>{{ visitId ? 'Something broken, missing or running low? Tap New, and tag who should see it.' : 'To start a topic, open the visit it is about and tap Messages.' }}</p>
+          <p>{{ visitId ? 'Something broken, missing or running low? Tap New, and tag who should see it.' : 'To start a topic, open the service it is about and tap Messages.' }}</p>
         </div>
       } @else {
         <div class="manila-card">

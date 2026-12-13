@@ -86,7 +86,7 @@ export function calDayAria(d: CalDay): string {
   else if (d.left && d.right) parts.push(d.left === 'block' ? 'blocked' : 'occupied');
   else if (d.right) parts.push('check-in');
   else if (d.left) parts.push('check-out');
-  if (d.visits.length) parts.push(`${d.visits.length} visit${d.visits.length === 1 ? '' : 's'} of yours`);
+  if (d.visits.length) parts.push(`${d.visits.length} service${d.visits.length === 1 ? '' : 's'} of yours`);
   return parts.join(', ');
 }
 

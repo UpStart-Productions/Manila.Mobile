@@ -49,7 +49,7 @@ function selectedPropertyStorageKey(userId: string): string {
     IonRefresherContent,
   ],
   template: `
-    <app-main-header title="Visits"></app-main-header>
+    <app-main-header title="Services"></app-main-header>
     <ion-content class="manila-list-content">
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
@@ -58,7 +58,7 @@ function selectedPropertyStorageKey(userId: string): string {
       } @else if (error()) {
         <div class="manila-state">
           <div class="manila-state-icon"><i-lucide name="cloud-off" [size]="26"></i-lucide></div>
-          <h2>Visits did not load</h2>
+          <h2>Services did not load</h2>
           <p>{{ error() }}</p>
         </div>
       } @else {
@@ -178,7 +178,7 @@ function selectedPropertyStorageKey(userId: string): string {
             <div class="manila-row">
               <span class="manila-tile manila-tile--muted"><i-lucide name="calendar" [size]="18"></i-lucide></span>
               <span class="manila-row__text">
-                <span class="manila-row__title">No visits this week</span>
+                <span class="manila-row__title">No services this week</span>
               </span>
             </div>
           </div>
@@ -261,7 +261,7 @@ function selectedPropertyStorageKey(userId: string): string {
   `,
   styles: [
     `
-      /* The next visit: photo on top, then when, where and the stay times. Only this screen has it. */
+      /* The next service: photo on top, then when, where and the stay times. Only this screen has it. */
       .next-visit {
         display: block;
         color: inherit;
@@ -274,7 +274,7 @@ function selectedPropertyStorageKey(userId: string): string {
         gap: var(--space-3);
         padding: var(--space-4);
       }
-      /* Week calendar flush to top of content; property bar and visits follow. */
+      /* Week calendar flush to top of content; property bar and services follow. */
       .week-strip-top {
         padding-top: var(--space-2);
         padding-bottom: 0;
@@ -595,7 +595,7 @@ export class VisitsPage {
       this.nextDetail.set(next ? await this.visitsService.getWithOccupancy(next.id).catch(() => null) : null);
       void this.loadHomeExtras();
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'your visits'));
+      this.error.set(apiErrorMessage(err, 'your services'));
     } finally {
       this.loading.set(false);
     }

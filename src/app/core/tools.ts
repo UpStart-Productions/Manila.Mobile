@@ -61,7 +61,7 @@ export const TOOLS: ToolDef[] = [
     area: 'stays',
     route: '/tabs/properties',
     webPath: '/properties',
-    blurb: 'Rental properties, booking calendar and visits.',
+    blurb: 'Rental properties, booking calendar and services.',
   },
   {
     key: 'schedule',
@@ -69,7 +69,7 @@ export const TOOLS: ToolDef[] = [
     icon: 'calendar-clock',
     area: 'schedule',
     webPath: '/schedule',
-    blurb: 'Visits and the team calendar.',
+    blurb: 'Services and the team calendar.',
   },
   {
     key: 'forms',

@@ -273,7 +273,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   private async ensureRecord(): Promise<void> {
     if (this.recordId) return;
     const v = this.visit();
-    if (!v) throw new Error('Visit not loaded');
+    if (!v) throw new Error('Service not loaded');
     this.recordId = (await firstValueFrom(this.visitsService.openForm(this.formId, v.clientId, v.id))).id;
   }
 
@@ -285,7 +285,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       this.form.set(f);
       this.answers.set(normalizeFormValues(f, f?.values ?? {}));
       this.recordId = f?.recordId ?? null;
-      if (!f) this.loadError.set('This checklist is no longer on the visit.');
+      if (!f) this.loadError.set('This checklist is no longer on the service.');
     } catch (err) {
       this.loadError.set(apiErrorMessage(err, 'this checklist'));
     }

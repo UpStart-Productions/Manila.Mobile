@@ -48,7 +48,7 @@ type Tab = 'details' | 'calendar' | 'visits';
           <ion-segment [value]="tab()" (ionChange)="setTab($any($event).detail.value)">
             <ion-segment-button value="details"><ion-label>Details</ion-label></ion-segment-button>
             <ion-segment-button value="calendar"><ion-label>Calendar</ion-label></ion-segment-button>
-            <ion-segment-button value="visits"><ion-label>Visits</ion-label></ion-segment-button>
+            <ion-segment-button value="visits"><ion-label>Services</ion-label></ion-segment-button>
           </ion-segment>
         </div>
 
@@ -129,12 +129,12 @@ type Tab = 'details' | 'calendar' | 'visits';
           <app-property-calendar-panel [clientId]="clientId"></app-property-calendar-panel>
         } @else {
           @if (visitsLoading()) {
-            <div class="manila-state"><p>Loading visits…</p></div>
+            <div class="manila-state"><p>Loading services…</p></div>
           } @else if (visitsError()) {
             <div class="manila-state"><p>{{ visitsError() }}</p></div>
           } @else if (!visits().length) {
             <div class="manila-state">
-              <h2>No visits in this range</h2>
+              <h2>No services in this range</h2>
               <p>Nothing scheduled in the next few months.</p>
             </div>
           } @else {

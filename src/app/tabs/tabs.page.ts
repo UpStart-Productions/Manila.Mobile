@@ -53,7 +53,7 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
       { id: 'more', label: 'More', icon: 'menu' },
     ],
     crew: [
-      { id: 'visits', label: 'Visits', icon: 'calendar-check' },
+      { id: 'visits', label: 'Services', icon: 'calendar-check' },
       { id: 'time', label: 'Time', icon: 'timer' },
       { id: 'invoices', label: 'Invoices', icon: 'receipt' },
       { id: 'me', label: 'Me', icon: 'user-round' },
