@@ -8,6 +8,8 @@ import { pushTarget } from './push.service';
 import { WEB_APP_URL } from './record-links';
 
 const WEB_APP_HOST = new URL(WEB_APP_URL).host;
+/** The app's own URL scheme (Info.plist and the Android intent filter); Google sign-in returns on it too. */
+const APP_SCHEME = 'com.yourmanila.app';
 
 /**
  * App route for a link to Manila on the web (the buttons in Manila emails), or null when that page has no
@@ -38,11 +40,16 @@ export function deepLinkTarget(url: string): string[] | null {
   return pushTarget({ route: path });
 }
 
-/** The token in an invite email's link (https://hq.yourmanila.app/accept-invite?token=…), else null. */
+/**
+ * The invite token from the invite email's link (https://hq.yourmanila.app/accept-invite?token=…) or from the web
+ * accept page's "Open the Manila app" (com.yourmanila.app://accept-invite?token=…), else null.
+ */
 export function inviteToken(url: string): string | null {
   try {
     const parsed = new URL(url);
-    if (parsed.host !== WEB_APP_HOST || parsed.pathname.replace(/\/+$/, '') !== '/accept-invite') return null;
+    const web = parsed.protocol === 'https:' && parsed.host === WEB_APP_HOST && parsed.pathname.replace(/\/+$/, '') === '/accept-invite';
+    const app = parsed.protocol === `${APP_SCHEME}:` && parsed.host === 'accept-invite';
+    if (!web && !app) return null;
     return parsed.searchParams.get('token') || null;
   } catch {
     return null;
@@ -81,13 +88,6 @@ export class DeepLinkService {
   }
 
   private async open(url: string): Promise<void> {
-    // Google sign-in's own callback (com.yourmanila.app://) and anything not on the web app is not ours.
-    if (!url.startsWith('https://')) return;
-    try {
-      if (new URL(url).host !== WEB_APP_HOST) return;
-    } catch {
-      return;
-    }
     // A cold start can report the same link twice (launch URL and appUrlOpen).
     const now = Date.now();
     if (url === this.lastUrl && now - this.lastAt < 3000) return;
@@ -98,6 +98,15 @@ export class DeepLinkService {
     const token = inviteToken(url);
     if (token) {
       await this.router.navigate(['/accept-invite'], { queryParams: { token } });
+      return;
+    }
+
+    // Google sign-in's callback and the bare "Open the Manila app" (com.yourmanila.app://) need nothing here;
+    // anything not on the web app is not ours.
+    if (!url.startsWith('https://')) return;
+    try {
+      if (new URL(url).host !== WEB_APP_HOST) return;
+    } catch {
       return;
     }
 
