@@ -49,6 +49,7 @@
             </ion-button>
 
             <ion-button fill="clear" size="small" expand="block" (click)="startReset()">Forgot your password?</ion-button>
+            <ion-button fill="clear" size="small" expand="block" (click)="startInviteCode()">I have an invite code</ion-button>
           </form>
 
           @if (googleAvailable) {
@@ -144,6 +145,33 @@
           }
         }
 
+        @case ('inviteCode') {
+          <form (ngSubmit)="redeemInviteCode()">
+            <p class="t-secondary t-muted">Enter the email your invitation was sent to and the code in that email.</p>
+            <label class="manila-boxed-field">
+              <span class="manila-label">Email</span>
+              <div class="manila-input-box"><ion-input type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" [(ngModel)]="email" name="email" required></ion-input></div>
+            </label>
+            <label class="manila-boxed-field">
+              <span class="manila-label">Invite code</span>
+              <div class="manila-input-box"><ion-input autocapitalize="characters" autocomplete="one-time-code" placeholder="XXXX-XXXX" [(ngModel)]="inviteCode" name="inviteCode" required></ion-input></div>
+            </label>
+
+            @if (error()) {
+              <p class="manila-error" role="alert">{{ error() }}</p>
+            }
+
+            <ion-button expand="block" type="submit" [disabled]="loading() || !email || !inviteCode">
+              @if (loading()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              } @else {
+                Continue
+              }
+            </ion-button>
+            <ion-button fill="clear" size="small" expand="block" (click)="backToSignIn()">Back to log in</ion-button>
+          </form>
+        }
+
         @case ('resetRequest') {
           <form (ngSubmit)="requestReset()">
             <p class="t-secondary t-muted">Enter your email and we'll send you a code to reset your password.</p>
@@ -201,5 +229,7 @@
     @if (notice()) {
       <p class="t-secondary t-success t-center">{{ notice() }}</p>
     }
+
+    <p class="manila-note t-center">Manila {{ appVersion.displayFull }}</p>
   </div>
 </ion-content>

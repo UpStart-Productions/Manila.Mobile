@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { AppVersionService } from '../../core/app-version.service';
 import { IonContent, IonInput, IonInputPasswordToggle, IonButton, IonSpinner } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { AuthService } from '../../core/auth.service';
@@ -11,7 +12,7 @@ import { SignInCancelledError } from '../../core/google-sign-in';
 import { homeUrlFor } from '../../core/shell';
 import { DeepLinkService } from '../../core/deep-links';
 
-type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm' | 'invite';
+type Mode = 'signIn' | 'newPassword' | 'resetRequest' | 'resetConfirm' | 'invite' | 'inviteCode';
 
 /** GET /invites/:token (public; the same invite the web's accept-invite page uses). */
 interface InviteInfo {
@@ -56,6 +57,8 @@ export class LoginPage {
         return 'Choose a new password';
       case 'invite':
         return this.invite()?.selfSignup ? 'Welcome to Manila' : 'You’re invited';
+      case 'inviteCode':
+        return 'Set up your account';
       default:
         return 'Log in to your workspace';
     }
@@ -65,8 +68,11 @@ export class LoginPage {
   private readonly deepLinks = inject(DeepLinkService);
 
   private readonly api = inject(ApiService);
+  readonly appVersion = inject(AppVersionService).snapshot;
   /** Invite link token (/accept-invite?token=…). */
-  private readonly inviteToken = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  private inviteToken = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  /** The code from the invite email, for "I have an invite code" (a fresh install can't get the link). */
+  inviteCode = '';
   readonly invite = signal<InviteInfo | null>(null);
   firstName = '';
   lastName = '';
@@ -105,6 +111,29 @@ export class LoginPage {
         throw new Error(serverMessage(err) ?? (err instanceof Error && !(err instanceof HttpErrorResponse) ? err.message : 'This invitation link is not valid.'));
       }
     });
+  }
+
+  startInviteCode(): void {
+    this.error.set(null);
+    this.notice.set(null);
+    this.mode.set('inviteCode');
+  }
+
+  /** Email + code from the invite email → the same invite step the link opens. */
+  async redeemInviteCode(): Promise<void> {
+    if (!this.email || !this.inviteCode) return;
+    const found: { token?: string } = {};
+    await this.run(async () => {
+      try {
+        found.token = (await firstValueFrom(this.api.post<{ token: string }>('/invites/code', { email: this.email.trim(), code: this.inviteCode.trim() }))).token;
+      } catch (err) {
+        throw new Error(serverMessage(err) ?? 'That did not work. Try again.');
+      }
+    });
+    if (!found.token) return;
+    this.inviteToken = found.token;
+    this.mode.set('invite');
+    await this.loadInvite(found.token);
   }
 
   async acceptInvite(): Promise<void> {
