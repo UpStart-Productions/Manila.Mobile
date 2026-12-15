@@ -1524,6 +1524,11 @@ ion-header.manila-surface ion-toolbar {
     flex-wrap: wrap;
     gap: var(--space-3) var(--space-5);
   }
+
+  /* One pair per line, for long answers (submitted checklist). */
+  &.manila-facts--stacked {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Visit detail: type, when, then property stay facts. */

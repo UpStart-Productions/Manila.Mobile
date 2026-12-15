@@ -68,6 +68,11 @@ export class VisitsService {
     return this.api.post(`/client-forms/records/${recordId}/submit`);
   }
 
+  /** Back to In progress so the answers can change. */
+  reopenForm(recordId: string): Observable<unknown> {
+    return this.api.post(`/client-forms/records/${recordId}/reopen`);
+  }
+
   uploadFormFile(formId: string, file: Blob, fileName: string): Observable<FormFileRef> {
     return this.api.postFile<FormFileRef>(`/form-files/forms/${formId}`, file, fileName);
   }

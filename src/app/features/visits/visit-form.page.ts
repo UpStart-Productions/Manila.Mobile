@@ -2,7 +2,7 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonInput, IonSpinner, IonTextarea, IonToggle, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonInput, IonSpinner, IonTextarea, IonToggle, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
@@ -12,21 +12,48 @@ import { VisitsService } from '../../core/visits.service';
 import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
 import { FormField, FormFileRef, VisitDetail, VisitLogForm } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
+import { formAnswerText } from '../../core/form-formats';
 
 const SAVE_DELAY_MS = 700;
 
 /**
  * Fill in a visit's checklist (a form attached to its visit type), every field type. Answers save as you go;
- * when every required question is answered, it submits automatically (no save button). Photo questions use the
- * same camera flow as expense receipts.
+ * Submit finishes it, and a submitted checklist shows its answers read-only (Edit checklist reopens it). Photo
+ * questions use the same camera flow as expense receipts.
  */
 @Component({
   selector: 'app-visit-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonContent, IonInput, IonTextarea, IonToggle, IonSpinner],
+  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonButton, IonContent, IonInput, IonTextarea, IonToggle, IonSpinner],
   template: `
     <app-detail-header [backHref]="'/tabs/visits/' + visitId" [title]="form()?.formName"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (form(); as f) {
+        @if (f.submittedAt) {
+          @for (s of f.sections; track s.id) {
+            @if (f.sections.length > 1 && s.name) {
+              <div class="manila-section-head">{{ s.name }}</div>
+            }
+            @if (answerRows(s.fields); as rows) {
+              @if (rows.length) {
+                <div class="manila-card manila-card--pad manila-facts manila-facts--stacked">
+                  @for (r of rows; track r.id) {
+                    <div>{{ r.label }}<span class="manila-facts__value" [class.t-muted]="!r.text">{{ r.text || 'No answer' }}</span></div>
+                  }
+                </div>
+              }
+            }
+          }
+          @if (error()) {
+            <p class="manila-error">{{ error() }}</p>
+          }
+          @if (canEdit()) {
+            <div class="manila-page-pad manila-form-actions">
+              <ion-button expand="block" fill="outline" [disabled]="busy()" (click)="reopen()">
+                @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Edit checklist }
+              </ion-button>
+            </div>
+          }
+        } @else {
         @for (s of f.sections; track s.id) {
           @if (f.sections.length > 1 && s.name) {
             <div class="manila-section-head">{{ s.name }}</div>
@@ -118,6 +145,14 @@ const SAVE_DELAY_MS = 700;
         @if (error()) {
           <p class="manila-error">{{ error() }}</p>
         }
+        @if (canEdit()) {
+          <div class="manila-page-pad manila-form-actions">
+            <ion-button expand="block" [disabled]="busy()" (click)="submit()">
+              @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Submit }
+            </ion-button>
+          </div>
+        }
+        }
       } @else if (loadError()) {
         <div class="manila-state"><p>{{ loadError() }}</p></div>
       } @else {
@@ -145,23 +180,32 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   private changed: Record<string, unknown> = {};
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saving: Promise<void> | null = null;
-  private submitting = false;
+  /** Submitting or reopening. */
+  readonly busy = signal(false);
 
   /** Questions that take an answer (not text blocks or repeating groups). */
   private readonly questions = computed(() =>
     (this.form()?.sections ?? []).reduce<FormField[]>((all, s) => all.concat(s.fields), []).filter((q) => q.type !== 'CONTENT' && q.type !== 'GROUP'),
   );
 
+  /** Whoever can work the service can submit or reopen its checklists (not once it's cancelled). */
+  readonly canEdit = computed(() => {
+    const v = this.visit();
+    return !!v && v.canWork && v.status !== 'CANCELLED';
+  });
+
   ionViewWillEnter(): void {
     void this.load();
   }
 
   ngOnDestroy(): void {
-    void (async () => {
-      if (this.saveTimer) clearTimeout(this.saveTimer);
-      await this.flush();
-      await this.maybeSubmit();
-    })();
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    void this.flush().catch(() => undefined);
+  }
+
+  /** A section's questions with their answers as text (submitted view; text blocks left out). */
+  answerRows(fields: FormField[]): { id: string; label: string; text: string }[] {
+    return fields.filter((q) => q.type !== 'CONTENT').map((q) => ({ id: q.id, label: q.name, text: formAnswerText(q, this.answers()[q.id]) }));
   }
 
   optionsOf(q: FormField): PickOption[] {
@@ -214,7 +258,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
     this.changed[q.id] = value;
     this.error.set(null);
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
+    this.saveTimer = setTimeout(() => void this.flush().catch(() => undefined), SAVE_DELAY_MS);
   }
 
   async takePhoto(q: FormField): Promise<void> {
@@ -243,30 +287,53 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
     })();
     try {
       await this.saving;
-      await this.maybeSubmit();
     } catch (err) {
       this.changed = { ...values, ...this.changed };
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Your last answer did not save. Check your connection.');
+      throw err;
     } finally {
       this.saving = null;
     }
   }
 
-  /** Once required questions are saved, mark the checklist submitted (server validates). */
-  private async maybeSubmit(): Promise<void> {
+  /** Finish the checklist: save what's pending, check required questions (the server checks too), then show the answers. */
+  async submit(): Promise<void> {
     const f = this.form();
-    if (!f || f.submittedAt || this.submitting || !this.recordId) return;
+    if (!f || this.busy()) return;
     const missing = this.questions().filter((q) => q.required && !answerFilled(q, this.answers()[q.id]));
-    if (missing.length) return;
-    this.submitting = true;
+    if (missing.length) {
+      this.error.set(`Answer the required questions first: ${missing.map((q) => q.name).join(', ')}.`);
+      return;
+    }
+    this.busy.set(true);
     try {
-      await firstValueFrom(this.visitsService.submitForm(this.recordId));
+      if (this.saveTimer) clearTimeout(this.saveTimer);
+      await this.flush();
+      await this.ensureRecord();
+      await firstValueFrom(this.visitsService.submitForm(this.recordId!));
       this.form.set({ ...f, submittedAt: new Date().toISOString() });
-      await this.toast('Checklist finished.');
+      this.error.set(null);
+      await this.toast('Checklist submitted.');
     } catch (err) {
-      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not finish the checklist. Your answers are saved.');
+      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not submit the checklist. Your answers are saved.');
     } finally {
-      this.submitting = false;
+      this.busy.set(false);
+    }
+  }
+
+  /** Back to In progress so the answers can change. */
+  async reopen(): Promise<void> {
+    const f = this.form();
+    if (!f || !this.recordId || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.visitsService.reopenForm(this.recordId));
+      this.form.set({ ...f, submittedAt: null });
+      this.error.set(null);
+    } catch (err) {
+      this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not reopen the checklist.');
+    } finally {
+      this.busy.set(false);
     }
   }
 

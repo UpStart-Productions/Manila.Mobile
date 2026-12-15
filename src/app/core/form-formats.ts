@@ -2,6 +2,7 @@
  * Typed field formatting aligned with Manila Platform (@upstart/back-office/shared forms.ts,
  * admin money-input and phone-input). Use via shared field components — not copy-pasted per screen.
  */
+import type { FormField, FormFileRef } from './models';
 
 /** US phone: up to 10 digits; leading 1 dropped. */
 export function phoneDigits(raw: string): string {
@@ -95,4 +96,40 @@ export function formatMoneyAmount(n: number | null, fractionDigits = 2): string 
     maximumFractionDigits: fractionDigits,
     useGrouping: false,
   }).format(n);
+}
+
+/**
+ * An answer as text for a read-only checklist (same as Platform's formatFormValue): option labels, Yes/No for a
+ * toggle, a readable date, $ amounts, SSNs masked, photo names. Empty → ''.
+ */
+export function formAnswerText(field: FormField, value: unknown): string {
+  if (field.type === 'CONTENT' || value === null || value === undefined || value === '') return '';
+  const label = (id: unknown) => field.options.find((o) => o.id === id)?.label ?? String(id);
+  switch (field.type) {
+    case 'SINGLE_SELECT':
+      return label(value);
+    case 'MULTI_SELECT':
+      return Array.isArray(value) ? value.map(label).join(', ') : label(value);
+    case 'CHECKBOX':
+      return value === true ? 'Yes' : '';
+    case 'TOGGLE':
+      return value === true ? 'Yes' : value === false ? 'No' : '';
+    case 'DATE': {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+      if (!m) return String(value);
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    case 'CURRENCY':
+      return formatCurrency(value);
+    case 'SSN': {
+      const d = String(value).replace(/\D/g, '');
+      return d.length >= 4 ? `***-**-${d.slice(-4)}` : '';
+    }
+    case 'FILE':
+      return Array.isArray(value) ? (value as FormFileRef[]).map((f) => f?.name).filter(Boolean).join(', ') : '';
+    case 'GROUP':
+      return Array.isArray(value) && value.length ? 'Answered (see Manila on the web)' : '';
+    default:
+      return String(value);
+  }
 }
