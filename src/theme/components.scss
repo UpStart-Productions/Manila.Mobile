@@ -997,6 +997,21 @@ ion-item .manila-tile {
     min-height: var(--size-control);
   }
 
+  /* A value shown for checking, not editing (the invite's email): grey box, full-strength text. Pair with readonly, not disabled (Ionic fades disabled text). */
+  &.manila-input-box--readonly {
+    background: var(--manila-surface-muted);
+    border-color: var(--manila-border);
+
+    &:focus-within {
+      border-color: var(--manila-border);
+      box-shadow: none;
+    }
+
+    ion-input {
+      color: var(--manila-navy-text);
+    }
+  }
+
   /* Opens picker-sheet (state, …); same chrome as ion-input inside the box. */
   &.manila-input-box--pick {
     display: flex;
