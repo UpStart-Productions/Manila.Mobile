@@ -31,7 +31,7 @@ import { keyboardStandIn, releaseStandInWhenFocusMoves } from '../../shared/keyb
 import { PickerService } from '../../shared/sheets/picker.service';
 import { DatePickerService } from '../../shared/sheets/date-picker.service';
 import { blurOnClose, keyboardSyncedEnter } from '../../shared/sheets/bottom-sheet';
-import { leaveDrillIn, safeInAppReturn, withReturnTo } from '../../core/nav';
+import { leaveDeleted, safeInAppReturn, withReturnTo } from '../../core/nav';
 
 /** One task, Asana style: complete, rename, assign, date, describe, subtasks and comments. */
 @Component({
@@ -293,7 +293,7 @@ export class TaskDetailPage implements ViewWillEnter {
             try {
               await firstValueFrom(this.tasksService.remove(t.id));
               await this.toast('Task deleted.');
-              void leaveDrillIn(this.router, this.backHref());
+              void leaveDeleted(this.router, `/tabs/tasks/${t.id}`, this.backHref());
             } catch {
               await this.toast('That task could not be deleted.');
             }

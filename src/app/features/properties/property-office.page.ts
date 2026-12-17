@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Capacitor } from '@capacitor/core';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -170,7 +171,9 @@ type Tab = 'details' | 'calendar' | 'visits';
 export class PropertyOfficePage implements ViewWillEnter {
   private readonly stays = inject(StaysService);
   private readonly visitsService = inject(VisitsService);
-  readonly clientId = inject(ActivatedRoute).snapshot.paramMap.get('clientId') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly clientId = this.route.snapshot.paramMap.get('clientId') ?? '';
 
   readonly resolveAssetUrl = resolveAssetUrl;
   readonly clockLabel = clockLabel;
@@ -189,15 +192,30 @@ export class PropertyOfficePage implements ViewWillEnter {
 
   readonly address = computed(() => propertyAddressLine(this.property()?.address));
 
+  constructor() {
+    // The segment lives in the address (?tab=calendar|visits), so Back steps from Calendar or Services to Details, and
+    // back from a service lands on Services again.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
+      const t = q.get('tab');
+      const next: Tab = t === 'calendar' || t === 'visits' ? t : 'details';
+      this.tab.set(next);
+      if (next === 'visits') void this.loadVisits();
+    });
+  }
+
   ionViewWillEnter(): void {
     void this.loadProperty();
-    if (this.tab() === 'visits') void this.loadVisits();
+    // Back from a service: reload, it may have moved or been done.
+    if (this.tab() === 'visits') {
+      this.visitsLoaded = false;
+      void this.loadVisits();
+    }
   }
 
   setTab(value: Tab): void {
     if (value !== 'details' && value !== 'calendar' && value !== 'visits') return;
-    this.tab.set(value);
-    if (value === 'visits') void this.loadVisits();
+    if (value === this.tab()) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: value === 'details' ? null : value }, queryParamsHandling: 'merge' });
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {

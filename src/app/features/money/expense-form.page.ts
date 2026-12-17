@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AlertController, IonContent, IonInput, IonToggle, IonSpinner, IonButton, ToastController } from '@ionic/angular/standalone';
-import { leaveDrillIn, safeInAppReturn } from '../../core/nav';
+import { leaveDeleted, leaveDrillIn, safeInAppReturn } from '../../core/nav';
 import { AuthService } from '../../core/auth.service';
 import { shellFor } from '../../core/shell';
 import { LucideAngularModule } from 'lucide-angular';
@@ -298,7 +298,7 @@ export class ExpenseFormPage implements OnInit {
     try {
       await firstValueFrom(this.moneyService.deleteExpense(this.editId));
       await this.toast('Expense deleted.');
-      void leaveDrillIn(this.router, this.returnTo);
+      void leaveDeleted(this.router, `/tabs/expenses/${this.editId}`, this.returnTo);
     } catch (err) {
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'That expense could not be deleted.');
     } finally {

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from '@capacitor/app';
@@ -15,6 +15,7 @@ import { effect, inject } from '@angular/core';
 import { QuickAddTaskComponent } from './shared/quick-add/quick-add-task.component';
 import { AppLockService } from './core/app-lock.service';
 import { AppLockComponent } from './shared/app-lock.component';
+import { NavHistoryService } from './core/nav-history.service';
 
 @Component({
   selector: 'app-root',
@@ -26,8 +27,17 @@ export class AppComponent implements OnInit {
   private readonly notifications = inject(NotificationsService);
   private readonly deepLinks = inject(DeepLinkService);
   readonly appLock = inject(AppLockService);
+  /** Created at launch so it sees every screen from the first one (Back follows that trail). */
+  private readonly navHistory = inject(NavHistoryService);
+  private readonly platform = inject(Platform);
 
   constructor(private readonly authService: AuthService) {
+    // Android's back button follows the same trail as the on-screen back arrow. Sheets and menus (higher priority)
+    // still close first; with nothing to go back to, Ionic's default runs (leave the app).
+    this.platform.backButton.subscribeWithPriority(10, (processNextHandler) => {
+      if (this.navHistory.canGoBack()) void this.navHistory.back('/tabs/home');
+      else processNextHandler();
+    });
     // Whenever someone is signed in (launch or fresh login), make sure the phone is set up for push.
     effect(() => {
       if (this.authService.state() === 'authenticated') {

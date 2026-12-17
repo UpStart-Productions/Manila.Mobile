@@ -10,7 +10,7 @@ import { AuthService } from '../../core/auth.service';
 import { Expense, money, toNumber } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
-import { leaveDrillIn, safeInAppReturn } from '../../core/nav';
+import { leaveDeleted, safeInAppReturn } from '../../core/nav';
 import { shellFor } from '../../core/shell';
 
 /** One expense: amount, receipt, billing status. Edit or delete when it is not locked on an invoice. */
@@ -193,7 +193,7 @@ export class ExpenseDetailPage implements ViewWillEnter {
       await firstValueFrom(this.moneyService.deleteExpense(this.id));
       const t = await this.toasts.create({ message: 'Expense deleted.', duration: 2200, position: 'top' });
       await t.present();
-      void leaveDrillIn(this.router, this.returnTo);
+      void leaveDeleted(this.router, `/tabs/expenses/${this.id}`, this.returnTo);
     } catch (err) {
       const t = await this.toasts.create({
         message: (err as { error?: { message?: string } })?.error?.message ?? 'That expense could not be deleted.',

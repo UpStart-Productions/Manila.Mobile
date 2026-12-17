@@ -357,6 +357,8 @@ export interface Visit {
   durationMin: number | null;
   allDay?: boolean;
   timezone?: string;
+  /** Set when the service follows a stay (a turnover from OwnerRez, or one linked to a stay when it was added). */
+  turnoverStayId?: string | null;
 }
 
 export type FormFieldType =

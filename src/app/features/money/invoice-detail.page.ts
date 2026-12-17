@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../../shared/initials';
 import { AuthService } from '../../core/auth.service';
 import { InvoiceDetailResponse, MoneyService } from '../../core/money.service';
 import { shellFor } from '../../core/shell';
-import { leaveDrillIn } from '../../core/nav';
+import { leaveDeleted } from '../../core/nav';
 import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
 import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
 
@@ -201,7 +201,7 @@ export class InvoiceDetailPage implements ViewWillEnter {
       await firstValueFrom(this.moneyService.deleteInvoice(this.id));
       const t = await this.toasts.create({ message: 'Invoice deleted.', duration: 2200, position: 'top' });
       await t.present();
-      void leaveDrillIn(this.router, this.backHref);
+      void leaveDeleted(this.router, `/tabs/invoices/${this.id}`, this.backHref);
     } catch (err) {
       const t = await this.toasts.create({
         message: (err as { error?: { message?: string } })?.error?.message ?? 'That invoice could not be deleted.',

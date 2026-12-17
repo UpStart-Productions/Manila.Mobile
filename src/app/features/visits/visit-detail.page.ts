@@ -88,7 +88,8 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
             <p class="manila-facts-panel__type">{{ v.visitType.name }}</p>
             <p class="manila-facts-panel__when t-secondary t-muted">{{ visitWhenLine(v) }}</p>
           </div>
-          @if (v.property; as p) {
+          <!-- Check-out, party size and next check-in only matter after a stay (turnovers), not for an inspection. -->
+          @if (v.turnoverStayId && v.property; as p) {
             <div class="manila-facts manila-facts--inline">
               <div>Check-out<span class="manila-facts__value">{{ clockLabel(p.checkOutTime) }}</span></div>
               @if (p.nextCheckIn?.partySize != null) {
@@ -168,7 +169,12 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
 
         @if (v.notes) {
           <div class="manila-section-head">Notes</div>
-          <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
+          @if (isRichText(v.notes)) {
+            <!-- Notes written on the web are rich text; Angular sanitizes the HTML. -->
+            <div class="manila-card manila-card--pad t-body t-rich" [innerHTML]="v.notes"></div>
+          } @else {
+            <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
+          }
         }
 
         @if (error()) {
@@ -293,6 +299,11 @@ export class VisitDetailPage implements ViewWillEnter {
   }
 
   /** Apple Maps on iPhone, Google Maps elsewhere. */
+  /** Notes saved from the web's editor are HTML; ones typed elsewhere are plain text with line breaks. */
+  isRichText(notes: string): boolean {
+    return /<\/?[a-z][^>]*>/i.test(notes);
+  }
+
   mapsUrl(address: string): string {
     const q = encodeURIComponent(address);
     return Capacitor.getPlatform() === 'ios' ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`;
