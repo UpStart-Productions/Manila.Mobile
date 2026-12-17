@@ -132,10 +132,10 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
 
         @if (v.guide; as guide) {
           @if (guide.length) {
-            <div class="manila-card manila-guide-card" [class.is-open]="guideOpen()">
+            <div class="manila-card manila-collapsible" [class.is-open]="guideOpen()">
               <button
                 type="button"
-                class="manila-row manila-guide-accordion-head"
+                class="manila-row manila-collapsible__head"
                 (click)="guideOpen.set(!guideOpen())"
                 [attr.aria-expanded]="guideOpen()"
               >

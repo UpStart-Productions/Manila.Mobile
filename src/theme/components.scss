@@ -2996,13 +2996,13 @@ html.keyboard-open {
   }
 }
 
-/* Visit property guide: one collapsible card — toggle row, then plain list rows. */
-.manila-guide-card.is-open .manila-guide-accordion-head {
+/* A collapsible card: a toggle row, then its contents (property guide, form sections). */
+.manila-collapsible.is-open .manila-collapsible__head {
   border-bottom: 1px solid var(--manila-border);
 }
 
-.manila-guide-accordion-head {
-  /* Leading chevron only on the section toggle, not on topics. */
+.manila-collapsible__head {
+  /* Leading chevron only on the toggle row, not on the rows inside. */
   > i-lucide:first-child {
     flex: 0 0 auto;
     color: var(--manila-text-muted);

@@ -1,8 +1,9 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IonButton, IonContent, IonInput, IonSpinner, IonTextarea, IonToggle, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonInput, IonProgressBar, IonSpinner, IonTextarea, IonToggle, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
@@ -10,22 +11,28 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
 import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
 import { VisitsService } from '../../core/visits.service';
 import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
-import { FormAnswerNote, FormField, FormFileRef, VisitDetail, VisitLogForm } from '../../core/models';
+import { FormAnswerNote, FormField, FormFileRef, FormSection, VisitDetail, VisitLogForm } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
 import { answerFails, formAnswerText, isFailable, measurementRangeText } from '../../core/form-formats';
 
 const SAVE_DELAY_MS = 700;
+/** One question per page: a picked dropdown answer moves on after this. */
+const ADVANCE_DELAY_MS = 300;
+
+type FormPage = { title: string | null; fields: FormField[] };
 
 /**
  * Fill in a visit's checklist (a form attached to its visit type), every field type. Answers save as you go;
  * Submit finishes it, and a submitted checklist shows its answers read-only (Edit checklist reopens it). Photo
  * questions use the same camera flow as expense receipts. Inspection questions (Button bar, Measurement, Photo,
  * Attestation) work here too: a failing answer asks for its comment and photos, and a form that locks on submit
- * can't be reopened.
+ * can't be reopened. The form's layout is followed while filling in: one section or one question per page (Back and
+ * Next), collapsible sections (Tabs shows this way too, the phone has no room for tabs), or all on one page.
+ * Submitted answers are always one page.
  */
 @Component({
   selector: 'app-visit-form',
-  imports: [FormsModule, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonButton, IonContent, IonInput, IonTextarea, IonToggle, IonSpinner],
+  imports: [FormsModule, NgTemplateOutlet, LucideAngularModule, DetailHeaderComponent, PickerFieldComponent, CurrencyInputComponent, IonButton, IonContent, IonInput, IonTextarea, IonToggle, IonSpinner, IonProgressBar],
   template: `
     <app-detail-header [backHref]="'/tabs/visits/' + visitId" [title]="form()?.formName"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -67,198 +74,70 @@ const SAVE_DELAY_MS = 700;
             </div>
           }
         } @else {
-        @for (s of f.sections; track s.id) {
-          @if (f.sections.length > 1 && s.name) {
-            <div class="manila-section-head">{{ s.name }}</div>
-          }
-          <div class="manila-card manila-card--pad manila-form">
-            @for (q of s.fields; track q.id) {
-              @switch (q.type) {
-                @case ('CONTENT') {
-                  <div class="manila-field t-body" [innerHTML]="q.name"></div>
-                }
-                @case ('TOGGLE') {
-                  <label class="manila-field manila-field--row">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-toggle [ngModel]="toggleOn(q)" (ngModelChange)="setToggle(q, $event)"></ion-toggle>
-                  </label>
-                }
-                @case ('CHECKBOX') {
-                  <label class="manila-field manila-field--row">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-toggle [ngModel]="answers()[q.id] === true" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
-                  </label>
-                }
-                @case ('SINGLE_SELECT') {
-                  <app-picker-field [label]="q.name" [options]="optionsOf(q)" [value]="text(q)" noneLabel="No answer" (valueChange)="set(q, $event || null)"></app-picker-field>
-                }
-                @case ('MULTI_SELECT') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    @for (o of q.options; track o.id) {
-                      <label class="manila-field manila-field--row">
-                        <span class="manila-field__label">{{ o.label }}</span>
-                        <ion-toggle [checked]="picked(q, o.id)" (ionChange)="toggleOption(q, o.id, $any($event).detail.checked)"></ion-toggle>
-                      </label>
-                    }
+        @switch (mode()) {
+          @case ('accordion') {
+            @for (s of f.sections; track s.id) {
+              <div class="manila-card manila-collapsible" [class.is-open]="openSection() === s.id">
+                <button
+                  type="button"
+                  class="manila-row manila-collapsible__head"
+                  (click)="openSection.set(openSection() === s.id ? null : s.id)"
+                  [attr.aria-expanded]="openSection() === s.id"
+                >
+                  <i-lucide name="chevron-down" [size]="20" aria-hidden="true"></i-lucide>
+                  <span class="manila-row__text">
+                    <span class="manila-row__title">{{ s.name || 'Section ' + ($index + 1) }}</span>
+                  </span>
+                </button>
+                @if (openSection() === s.id) {
+                  <div class="manila-form">
+                    <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: s.fields }"></ng-container>
                   </div>
                 }
-                @case ('LONG_TEXT') {
-                  <label class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-textarea [value]="text(q)" [autoGrow]="true" [rows]="2" autocapitalize="sentences" (ionInput)="set(q, $any($event).detail.value || null)"></ion-textarea>
-                  </label>
-                }
-                @case ('CURRENCY') {
-                  <label class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <app-currency-input [ngModel]="answers()[q.id] ?? null" (ngModelChange)="set(q, $event)"></app-currency-input>
-                  </label>
-                }
-                @case ('FILE') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    @for (file of filesOf(q); track file.key) {
-                      <div class="manila-row">
-                        <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
-                        <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
-                      </div>
-                    }
-                    <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === q.id" (click)="takePhoto(q)">
-                      @if (uploading() === q.id) {
-                        <ion-spinner name="crescent"></ion-spinner>
-                      } @else {
-                        <i-lucide name="camera" [size]="18"></i-lucide>{{ filesOf(q).length && !q.multiple ? 'Retake photo' : filesOf(q).length ? 'Add another photo' : 'Take photo' }}
-                      }
-                    </button>
-                  </div>
-                }
-                @case ('BUTTON_BAR') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <div class="manila-choice-row" role="radiogroup" [attr.aria-label]="q.name">
-                      @for (o of q.options; track o.id) {
-                        <button
-                          type="button"
-                          role="radio"
-                          class="manila-choice"
-                          [class.manila-choice--on]="answers()[q.id] === o.id"
-                          [attr.data-color]="o.color || 'gray'"
-                          [attr.aria-checked]="answers()[q.id] === o.id"
-                          (click)="set(q, answers()[q.id] === o.id ? null : o.id)"
-                        >{{ o.label }}</button>
-                      }
-                    </div>
-                  </div>
-                }
-                @case ('MEASUREMENT') {
-                  <label class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-input type="number" inputmode="decimal" [value]="text(q)" (ionInput)="setTyped(q, $any($event).detail.value)">
-                      @if (q.measurement?.unit) {
-                        <span slot="end" class="t-secondary t-muted">{{ q.measurement?.unit }}</span>
-                      }
-                    </ion-input>
-                    @if (range(q); as r) {
-                      <p class="manila-field-hint t-secondary t-muted">OK: {{ r }}</p>
-                    }
-                  </label>
-                }
-                @case ('PHOTO') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    @for (file of filesOf(q); track file.key) {
-                      <div class="manila-row">
-                        <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
-                        <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
-                        <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeFile(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
-                      </div>
-                    }
-                    <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === q.id" (click)="takePhoto(q)">
-                      @if (uploading() === q.id) {
-                        <ion-spinner name="crescent"></ion-spinner>
-                      } @else {
-                        <i-lucide name="camera" [size]="18"></i-lucide>{{ filesOf(q).length && !q.multiple ? 'Retake photo' : filesOf(q).length ? 'Add another photo' : 'Take photo' }}
-                      }
-                    </button>
-                  </div>
-                }
-                @case ('ATTESTATION') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <p class="t-body">{{ q.attestationText || 'I confirm: ' + q.name + '.' }}</p>
-                    <label class="manila-field manila-field--row">
-                      <span class="manila-field__label">I confirm</span>
-                      <ion-toggle [ngModel]="attested(q)" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
-                    </label>
-                    @if (attestedText(q); as t) {
-                      <p class="manila-field-hint t-secondary t-muted">{{ t }}</p>
-                    }
-                  </div>
-                }
-                @case ('GROUP') {
-                  <div class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}</span>
-                    <p class="t-secondary t-muted">Fill in this part in Manila on the web.</p>
-                  </div>
-                }
-                @default {
-                  <label class="manila-field">
-                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
-                    <ion-input
-                      [type]="q.type === 'NUMBER' ? 'number' : q.type === 'DATE' ? 'date' : q.type === 'PHONE' ? 'tel' : 'text'"
-                      [inputmode]="q.type === 'NUMBER' ? 'decimal' : q.type === 'PHONE' || q.type === 'SSN' ? 'numeric' : undefined"
-                      [value]="text(q)"
-                      (ionInput)="setTyped(q, $any($event).detail.value)"
-                    ></ion-input>
-                  </label>
-                }
-              }
-              @if (q.helpText && q.type !== 'CONTENT') {
-                <p class="manila-field-hint t-secondary t-muted">{{ q.helpText }}</p>
-              }
-              @if (failing(q)) {
-                <div class="manila-fail-note">
-                  <span class="manila-fail-note__title">{{ q.type === 'MEASUREMENT' ? 'Out of range' : 'Failed' }}: {{ failAsk(q) }}</span>
-                  <ion-textarea
-                    [value]="noteOf(q).comment ?? ''"
-                    [autoGrow]="true"
-                    [rows]="2"
-                    autocapitalize="sentences"
-                    placeholder="What's wrong?"
-                    [attr.aria-label]="'Comment on ' + q.name"
-                    (ionInput)="setComment(q, $any($event).detail.value)"
-                  ></ion-textarea>
-                  @for (file of noteOf(q).photos ?? []; track file.key) {
-                    <div class="manila-row">
-                      <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
-                      <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
-                      <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeNotePhoto(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
-                    </div>
-                  }
-                  <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === 'note:' + q.id" (click)="takeNotePhoto(q)">
-                    @if (uploading() === 'note:' + q.id) {
-                      <ion-spinner name="crescent"></ion-spinner>
-                    } @else {
-                      <i-lucide name="camera" [size]="18"></i-lucide>{{ (noteOf(q).photos ?? []).length ? 'Add another photo' : 'Take photo' }}
-                    }
-                  </button>
-                </div>
-              }
+              </div>
             }
-          </div>
+          }
+          @case ('paged') {
+            @if (page(); as p) {
+              <div class="manila-page-pad">
+                <p class="t-caption t-muted">Step {{ step() + 1 }} of {{ pages().length }}</p>
+                <ion-progress-bar [value]="(step() + 1) / pages().length"></ion-progress-bar>
+              </div>
+              @if (p.title) {
+                <div class="manila-section-head">{{ p.title }}</div>
+              }
+              <div class="manila-card manila-card--pad manila-form">
+                <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: p.fields }"></ng-container>
+              </div>
+            }
+          }
+          @default {
+            @for (s of f.sections; track s.id) {
+              @if (f.sections.length > 1 && s.name) {
+                <div class="manila-section-head">{{ s.name }}</div>
+              }
+              <div class="manila-card manila-card--pad manila-form">
+                <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: s.fields }"></ng-container>
+              </div>
+            }
+          }
         }
 
         @if (error()) {
           <p class="manila-error">{{ error() }}</p>
         }
-        @if (canEdit()) {
-          <div class="manila-page-pad manila-form-actions">
+        <div class="manila-page-pad manila-form-actions">
+          @if (hasNext()) {
+            <ion-button expand="block" (click)="next()">Next</ion-button>
+          } @else if (canEdit()) {
             <ion-button expand="block" [disabled]="busy()" (click)="submit()">
               @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Submit }
             </ion-button>
-          </div>
-        }
+          }
+          @if (mode() === 'paged' && step() > 0) {
+            <ion-button expand="block" fill="clear" (click)="back()">Back</ion-button>
+          }
+        </div>
         }
       } @else if (loadError()) {
         <div class="manila-state"><p>{{ loadError() }}</p></div>
@@ -266,6 +145,183 @@ const SAVE_DELAY_MS = 700;
         <div class="manila-state"><p>Loading…</p></div>
       }
     </ion-content>
+
+    <ng-template #fieldsTpl let-fields>
+        @for (q of fields; track q.id) {
+          @switch (q.type) {
+            @case ('CONTENT') {
+              <div class="manila-field t-body" [innerHTML]="q.name"></div>
+            }
+            @case ('TOGGLE') {
+              <label class="manila-field manila-field--row">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <ion-toggle [ngModel]="toggleOn(q)" (ngModelChange)="setToggle(q, $event)"></ion-toggle>
+              </label>
+            }
+            @case ('CHECKBOX') {
+              <label class="manila-field manila-field--row">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <ion-toggle [ngModel]="answers()[q.id] === true" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
+              </label>
+            }
+            @case ('SINGLE_SELECT') {
+              <app-picker-field [label]="q.name" [options]="optionsOf(q)" [value]="text(q)" noneLabel="No answer" (valueChange)="pick(q, $event || null)"></app-picker-field>
+            }
+            @case ('MULTI_SELECT') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                @for (o of q.options; track o.id) {
+                  <label class="manila-field manila-field--row">
+                    <span class="manila-field__label">{{ o.label }}</span>
+                    <ion-toggle [checked]="picked(q, o.id)" (ionChange)="toggleOption(q, o.id, $any($event).detail.checked)"></ion-toggle>
+                  </label>
+                }
+              </div>
+            }
+            @case ('LONG_TEXT') {
+              <label class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <ion-textarea [value]="text(q)" [autoGrow]="true" [rows]="2" autocapitalize="sentences" (ionInput)="set(q, $any($event).detail.value || null)"></ion-textarea>
+              </label>
+            }
+            @case ('CURRENCY') {
+              <label class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <app-currency-input [ngModel]="answers()[q.id] ?? null" (ngModelChange)="set(q, $event)"></app-currency-input>
+              </label>
+            }
+            @case ('FILE') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                @for (file of filesOf(q); track file.key) {
+                  <div class="manila-row">
+                    <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
+                    <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
+                  </div>
+                }
+                <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === q.id" (click)="takePhoto(q)">
+                  @if (uploading() === q.id) {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    <i-lucide name="camera" [size]="18"></i-lucide>{{ filesOf(q).length && !q.multiple ? 'Retake photo' : filesOf(q).length ? 'Add another photo' : 'Take photo' }}
+                  }
+                </button>
+              </div>
+            }
+            @case ('BUTTON_BAR') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <div class="manila-choice-row" role="radiogroup" [attr.aria-label]="q.name">
+                  @for (o of q.options; track o.id) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="manila-choice"
+                      [class.manila-choice--on]="answers()[q.id] === o.id"
+                      [attr.data-color]="o.color || 'gray'"
+                      [attr.aria-checked]="answers()[q.id] === o.id"
+                      (click)="set(q, answers()[q.id] === o.id ? null : o.id)"
+                    >{{ o.label }}</button>
+                  }
+                </div>
+              </div>
+            }
+            @case ('MEASUREMENT') {
+              <label class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <ion-input type="number" inputmode="decimal" [value]="text(q)" (ionInput)="setTyped(q, $any($event).detail.value)">
+                  @if (q.measurement?.unit) {
+                    <span slot="end" class="t-secondary t-muted">{{ q.measurement?.unit }}</span>
+                  }
+                </ion-input>
+                @if (range(q); as r) {
+                  <p class="manila-field-hint t-secondary t-muted">OK: {{ r }}</p>
+                }
+              </label>
+            }
+            @case ('PHOTO') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                @for (file of filesOf(q); track file.key) {
+                  <div class="manila-row">
+                    <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
+                    <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
+                    <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeFile(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
+                  </div>
+                }
+                <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === q.id" (click)="takePhoto(q)">
+                  @if (uploading() === q.id) {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    <i-lucide name="camera" [size]="18"></i-lucide>{{ filesOf(q).length && !q.multiple ? 'Retake photo' : filesOf(q).length ? 'Add another photo' : 'Take photo' }}
+                  }
+                </button>
+              </div>
+            }
+            @case ('ATTESTATION') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <p class="t-body">{{ q.attestationText || 'I confirm: ' + q.name + '.' }}</p>
+                <label class="manila-field manila-field--row">
+                  <span class="manila-field__label">I confirm</span>
+                  <ion-toggle [ngModel]="attested(q)" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
+                </label>
+                @if (attestedText(q); as t) {
+                  <p class="manila-field-hint t-secondary t-muted">{{ t }}</p>
+                }
+              </div>
+            }
+            @case ('GROUP') {
+              <div class="manila-field">
+                <span class="manila-field__label">{{ q.name }}</span>
+                <p class="t-secondary t-muted">Fill in this part in Manila on the web.</p>
+              </div>
+            }
+            @default {
+              <label class="manila-field">
+                <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                <ion-input
+                  [type]="q.type === 'NUMBER' ? 'number' : q.type === 'DATE' ? 'date' : q.type === 'PHONE' ? 'tel' : 'text'"
+                  [inputmode]="q.type === 'NUMBER' ? 'decimal' : q.type === 'PHONE' || q.type === 'SSN' ? 'numeric' : undefined"
+                  [value]="text(q)"
+                  (ionInput)="setTyped(q, $any($event).detail.value)"
+                ></ion-input>
+              </label>
+            }
+          }
+          @if (q.helpText && q.type !== 'CONTENT') {
+            <p class="manila-field-hint t-secondary t-muted">{{ q.helpText }}</p>
+          }
+          @if (failing(q)) {
+            <div class="manila-fail-note">
+              <span class="manila-fail-note__title">{{ q.type === 'MEASUREMENT' ? 'Out of range' : 'Failed' }}: {{ failAsk(q) }}</span>
+              <ion-textarea
+                [value]="noteOf(q).comment ?? ''"
+                [autoGrow]="true"
+                [rows]="2"
+                autocapitalize="sentences"
+                placeholder="What's wrong?"
+                [attr.aria-label]="'Comment on ' + q.name"
+                (ionInput)="setComment(q, $any($event).detail.value)"
+              ></ion-textarea>
+              @for (file of noteOf(q).photos ?? []; track file.key) {
+                <div class="manila-row">
+                  <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
+                  <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
+                  <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeNotePhoto(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
+                </div>
+              }
+              <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === 'note:' + q.id" (click)="takeNotePhoto(q)">
+                @if (uploading() === 'note:' + q.id) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <i-lucide name="camera" [size]="18"></i-lucide>{{ (noteOf(q).photos ?? []).length ? 'Add another photo' : 'Take photo' }}
+                }
+              </button>
+            </div>
+          }
+        }
+    </ng-template>
   `,
 })
 export class VisitFormPage implements OnDestroy, ViewWillEnter {
@@ -292,6 +348,27 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   private saving: Promise<void> | null = null;
   /** Submitting or reopening. */
   readonly busy = signal(false);
+  private readonly content = viewChild(IonContent);
+
+  readonly mode = computed<'page' | 'paged' | 'accordion'>(() => {
+    const layout = this.form()?.layout;
+    if (layout === 'steps' || layout === 'questions') return 'paged';
+    if (layout === 'accordion' || layout === 'tabs') return 'accordion';
+    return 'page';
+  });
+  /** Paged layouts: a section per page, or a question (or text block) per page. */
+  readonly pages = computed<FormPage[]>(() => {
+    const f = this.form();
+    if (!f) return [];
+    const titled = (s: FormSection) => (f.sections.length > 1 && s.name ? s.name : null);
+    if (f.layout === 'questions') return f.sections.reduce<FormPage[]>((all, s) => all.concat(s.fields.map((q) => ({ title: titled(s), fields: [q] }))), []);
+    return f.sections.filter((s) => s.fields.length).map((s) => ({ title: titled(s), fields: s.fields }));
+  });
+  readonly step = signal(0);
+  readonly page = computed(() => this.pages()[Math.min(this.step(), this.pages().length - 1)] ?? null);
+  readonly hasNext = computed(() => this.mode() === 'paged' && this.step() < this.pages().length - 1);
+  /** Collapsible sections: the open one (the first to start). */
+  readonly openSection = signal<string | null>(null);
 
   /** Questions that take an answer (not text blocks or repeating groups). */
   private readonly questions = computed(() =>
@@ -449,6 +526,16 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
     this.set(q, value);
   }
 
+  /** Dropdown answer; one question per page moves on by itself once something is picked. */
+  pick(q: FormField, value: string | null): void {
+    this.set(q, value);
+    if (!value || this.form()?.layout !== 'questions') return;
+    const at = this.step();
+    setTimeout(() => {
+      if (this.step() === at && this.hasNext()) this.next();
+    }, ADVANCE_DELAY_MS);
+  }
+
   set(q: FormField, value: unknown): void {
     this.answers.update((a) => ({ ...a, [q.id]: value }));
     this.changed[q.id] = value;
@@ -504,18 +591,9 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   async submit(): Promise<void> {
     const f = this.form();
     if (!f || this.busy()) return;
-    const missing = this.questions().filter((q) => q.required && !answerFilled(q, this.answers()[q.id]));
-    if (missing.length) {
-      this.error.set(`Answer the required questions first: ${missing.map((q) => q.name).join(', ')}.`);
-      return;
-    }
-    const notesNeeded = this.questions().filter((q) => {
-      if (!this.failing(q)) return false;
-      const n = this.noteOf(q);
-      return (q.commentOnFail && !n.comment?.trim()) || (q.photoOnFail && !n.photos?.length);
-    });
-    if (notesNeeded.length) {
-      this.error.set(`Failed answers need their comment or photo: ${notesNeeded.map((q) => q.name).join(', ')}.`);
+    const problem = this.problemIn(this.questions());
+    if (problem) {
+      this.error.set(problem);
       return;
     }
     this.busy.set(true);
@@ -536,6 +614,41 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
     }
   }
 
+  /** Paged layouts: on to the next page once this one's required answers (and failed-answer notes) are in. */
+  next(): void {
+    const page = this.page();
+    const problem = page && this.canEdit() ? this.problemIn(page.fields.filter((q) => q.type !== 'CONTENT' && q.type !== 'GROUP')) : null;
+    if (problem) {
+      this.error.set(problem);
+      return;
+    }
+    this.error.set(null);
+    this.goTo(this.step() + 1);
+  }
+
+  back(): void {
+    this.error.set(null);
+    this.goTo(this.step() - 1);
+  }
+
+  private goTo(step: number): void {
+    this.step.set(Math.max(0, Math.min(step, this.pages().length - 1)));
+    void this.content()?.scrollToTop(200);
+  }
+
+  /** What's still missing among these questions, as an error message; null when they're done. */
+  private problemIn(questions: FormField[]): string | null {
+    const missing = questions.filter((q) => q.required && !answerFilled(q, this.answers()[q.id]));
+    if (missing.length) return `Answer the required questions first: ${missing.map((q) => q.name).join(', ')}.`;
+    const notesNeeded = questions.filter((q) => {
+      if (!this.failing(q)) return false;
+      const n = this.noteOf(q);
+      return (q.commentOnFail && !n.comment?.trim()) || (q.photoOnFail && !n.photos?.length);
+    });
+    if (notesNeeded.length) return `Failed answers need their comment or photo: ${notesNeeded.map((q) => q.name).join(', ')}.`;
+    return null;
+  }
+
   /** Back to In progress so the answers can change. */
   async reopen(): Promise<void> {
     const f = this.form();
@@ -544,6 +657,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
     try {
       await firstValueFrom(this.visitsService.reopenForm(this.recordId));
       this.form.set({ ...f, submittedAt: null });
+      this.step.set(0);
       this.error.set(null);
     } catch (err) {
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not reopen the checklist.');
@@ -568,6 +682,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       this.answers.set(normalizeFormValues(f, f?.values ?? {}));
       this.notes.set({ ...(f?.notes ?? {}) });
       this.recordId = f?.recordId ?? null;
+      if (f && !this.openSection()) this.openSection.set(f.sections[0]?.id ?? null);
       if (!f) this.loadError.set('This checklist is no longer on the service.');
     } catch (err) {
       this.loadError.set(apiErrorMessage(err, 'this checklist'));

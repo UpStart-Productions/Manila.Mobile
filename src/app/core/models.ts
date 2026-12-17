@@ -426,9 +426,14 @@ export interface FormFileRef {
 }
 
 /** A checklist (form attached to the visit's type) and this visit's answers. */
+/** How a form shows its sections (Manila form Settings > Layout). */
+export type FormLayout = 'page' | 'steps' | 'questions' | 'accordion' | 'tabs';
+
 export interface VisitLogForm {
   formId: string;
   formName: string;
+  /** Missing from older servers: all on one page. */
+  layout?: FormLayout;
   /** Null until the first answer is saved. */
   recordId: string | null;
   /** Null: not finished yet. */
