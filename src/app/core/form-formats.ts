@@ -107,7 +107,17 @@ export function formAnswerText(field: FormField, value: unknown): string {
   const label = (id: unknown) => field.options.find((o) => o.id === id)?.label ?? String(id);
   switch (field.type) {
     case 'SINGLE_SELECT':
+    case 'BUTTON_BAR':
       return label(value);
+    case 'MEASUREMENT':
+      return `${value}${field.measurement?.unit ? ` ${field.measurement.unit}` : ''}`;
+    case 'ATTESTATION': {
+      if (value === true) return 'Confirmed';
+      const a = value as { confirmed?: boolean; name?: string; at?: string };
+      if (!a || a.confirmed !== true) return '';
+      const when = a.at ? new Date(a.at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      return `Confirmed by ${a.name ?? 'someone'}${when ? ` on ${when}` : ''}`;
+    }
     case 'MULTI_SELECT':
       return Array.isArray(value) ? value.map(label).join(', ') : label(value);
     case 'CHECKBOX':
@@ -126,10 +136,40 @@ export function formAnswerText(field: FormField, value: unknown): string {
       return d.length >= 4 ? `***-**-${d.slice(-4)}` : '';
     }
     case 'FILE':
+    case 'PHOTO':
       return Array.isArray(value) ? (value as FormFileRef[]).map((f) => f?.name).filter(Boolean).join(', ') : '';
     case 'GROUP':
       return Array.isArray(value) && value.length ? 'Answered (see Manila on the web)' : '';
     default:
       return String(value);
   }
+}
+
+/** "95 to 104 °F", "at least 1 ppm", "up to 120 °F", or '' (Platform measurementRangeText). */
+export function measurementRangeText(m: FormField['measurement']): string {
+  if (!m) return '';
+  const u = m.unit ? ` ${m.unit}` : '';
+  const has = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+  if (has(m.min) && has(m.max)) return `${m.min} to ${m.max}${u}`;
+  if (has(m.min)) return `at least ${m.min}${u}`;
+  if (has(m.max)) return `up to ${m.max}${u}`;
+  return '';
+}
+
+/** Button bar / Measurement: the answer can fail. */
+export function isFailable(field: FormField): boolean {
+  return field.type === 'BUTTON_BAR' || field.type === 'MEASUREMENT';
+}
+
+/** A failing answer (Platform formAnswerFails): a button marked as failing, or a reading outside the OK range. Empty never fails. */
+export function answerFails(field: FormField, value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return false;
+  if (field.type === 'BUTTON_BAR') return !!field.options.find((o) => o.id === value)?.fails;
+  if (field.type === 'MEASUREMENT' && field.measurement) {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n)) return false;
+    const { min, max } = field.measurement;
+    return (typeof min === 'number' && n < min) || (typeof max === 'number' && n > max);
+  }
+  return false;
 }

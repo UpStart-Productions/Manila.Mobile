@@ -10,16 +10,18 @@ import { PickOption } from '../../shared/sheets/picker-sheet.component';
 import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
 import { VisitsService } from '../../core/visits.service';
 import { ReceiptCameraService, ReceiptCaptureError } from '../../core/receipt-camera.service';
-import { FormField, FormFileRef, VisitDetail, VisitLogForm } from '../../core/models';
+import { FormAnswerNote, FormField, FormFileRef, VisitDetail, VisitLogForm } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
-import { formAnswerText } from '../../core/form-formats';
+import { answerFails, formAnswerText, isFailable, measurementRangeText } from '../../core/form-formats';
 
 const SAVE_DELAY_MS = 700;
 
 /**
  * Fill in a visit's checklist (a form attached to its visit type), every field type. Answers save as you go;
  * Submit finishes it, and a submitted checklist shows its answers read-only (Edit checklist reopens it). Photo
- * questions use the same camera flow as expense receipts.
+ * questions use the same camera flow as expense receipts. Inspection questions (Button bar, Measurement, Photo,
+ * Attestation) work here too: a failing answer asks for its comment and photos, and a form that locks on submit
+ * can't be reopened.
  */
 @Component({
   selector: 'app-visit-form',
@@ -29,6 +31,9 @@ const SAVE_DELAY_MS = 700;
     <ion-content class="manila-list-content">
       @if (form(); as f) {
         @if (f.submittedAt) {
+          @if (f.lockedAt) {
+            <p class="manila-note"><span class="manila-chip manila-chip--muted"><i-lucide name="lock" [size]="14"></i-lucide>Submitted and locked</span></p>
+          }
           @for (s of f.sections; track s.id) {
             @if (f.sections.length > 1 && s.name) {
               <div class="manila-section-head">{{ s.name }}</div>
@@ -37,7 +42,15 @@ const SAVE_DELAY_MS = 700;
               @if (rows.length) {
                 <div class="manila-card manila-card--pad manila-facts manila-facts--stacked">
                   @for (r of rows; track r.id) {
-                    <div>{{ r.label }}<span class="manila-facts__value" [class.t-muted]="!r.text">{{ r.text || 'No answer' }}</span></div>
+                    <div>
+                      {{ r.label }}<span class="manila-facts__value" [class.t-muted]="!r.text">{{ r.text || 'No answer' }}</span>
+                      @if (r.failed) {
+                        <span class="manila-chip manila-chip--alert manila-chip--invoice">Failed</span>
+                      }
+                      @if (r.note) {
+                        <span class="manila-facts__value t-secondary">{{ r.note }}</span>
+                      }
+                    </div>
                   }
                 </div>
               }
@@ -46,7 +59,7 @@ const SAVE_DELAY_MS = 700;
           @if (error()) {
             <p class="manila-error">{{ error() }}</p>
           }
-          @if (canEdit()) {
+          @if (canEdit() && !f.lockedAt) {
             <div class="manila-page-pad manila-form-actions">
               <ion-button expand="block" fill="outline" [disabled]="busy()" (click)="reopen()">
                 @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Edit checklist }
@@ -120,6 +133,69 @@ const SAVE_DELAY_MS = 700;
                     </button>
                   </div>
                 }
+                @case ('BUTTON_BAR') {
+                  <div class="manila-field">
+                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                    <div class="manila-choice-row" role="radiogroup" [attr.aria-label]="q.name">
+                      @for (o of q.options; track o.id) {
+                        <button
+                          type="button"
+                          role="radio"
+                          class="manila-choice"
+                          [class.manila-choice--on]="answers()[q.id] === o.id"
+                          [attr.data-color]="o.color || 'gray'"
+                          [attr.aria-checked]="answers()[q.id] === o.id"
+                          (click)="set(q, answers()[q.id] === o.id ? null : o.id)"
+                        >{{ o.label }}</button>
+                      }
+                    </div>
+                  </div>
+                }
+                @case ('MEASUREMENT') {
+                  <label class="manila-field">
+                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                    <ion-input type="number" inputmode="decimal" [value]="text(q)" (ionInput)="setTyped(q, $any($event).detail.value)">
+                      @if (q.measurement?.unit) {
+                        <span slot="end" class="t-secondary t-muted">{{ q.measurement?.unit }}</span>
+                      }
+                    </ion-input>
+                    @if (range(q); as r) {
+                      <p class="manila-field-hint t-secondary t-muted">OK: {{ r }}</p>
+                    }
+                  </label>
+                }
+                @case ('PHOTO') {
+                  <div class="manila-field">
+                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                    @for (file of filesOf(q); track file.key) {
+                      <div class="manila-row">
+                        <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
+                        <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
+                        <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeFile(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
+                      </div>
+                    }
+                    <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === q.id" (click)="takePhoto(q)">
+                      @if (uploading() === q.id) {
+                        <ion-spinner name="crescent"></ion-spinner>
+                      } @else {
+                        <i-lucide name="camera" [size]="18"></i-lucide>{{ filesOf(q).length && !q.multiple ? 'Retake photo' : filesOf(q).length ? 'Add another photo' : 'Take photo' }}
+                      }
+                    </button>
+                  </div>
+                }
+                @case ('ATTESTATION') {
+                  <div class="manila-field">
+                    <span class="manila-field__label">{{ q.name }}@if (q.required) {<span class="manila-required-dot" aria-label="Required"></span>}</span>
+                    <p class="t-body">{{ q.attestationText || 'I confirm: ' + q.name + '.' }}</p>
+                    <label class="manila-field manila-field--row">
+                      <span class="manila-field__label">I confirm</span>
+                      <ion-toggle [ngModel]="attested(q)" (ngModelChange)="set(q, $event ? true : null)"></ion-toggle>
+                    </label>
+                    @if (attestedText(q); as t) {
+                      <p class="manila-field-hint t-secondary t-muted">{{ t }}</p>
+                    }
+                  </div>
+                }
                 @case ('GROUP') {
                   <div class="manila-field">
                     <span class="manila-field__label">{{ q.name }}</span>
@@ -137,6 +213,37 @@ const SAVE_DELAY_MS = 700;
                     ></ion-input>
                   </label>
                 }
+              }
+              @if (q.helpText && q.type !== 'CONTENT') {
+                <p class="manila-field-hint t-secondary t-muted">{{ q.helpText }}</p>
+              }
+              @if (failing(q)) {
+                <div class="manila-fail-note">
+                  <span class="manila-fail-note__title">{{ q.type === 'MEASUREMENT' ? 'Out of range' : 'Failed' }}: {{ failAsk(q) }}</span>
+                  <ion-textarea
+                    [value]="noteOf(q).comment ?? ''"
+                    [autoGrow]="true"
+                    [rows]="2"
+                    autocapitalize="sentences"
+                    placeholder="What's wrong?"
+                    [attr.aria-label]="'Comment on ' + q.name"
+                    (ionInput)="setComment(q, $any($event).detail.value)"
+                  ></ion-textarea>
+                  @for (file of noteOf(q).photos ?? []; track file.key) {
+                    <div class="manila-row">
+                      <span class="manila-tile"><i-lucide name="check" [size]="18"></i-lucide></span>
+                      <span class="manila-row__text"><span class="manila-row__sub">{{ file.name }}</span></span>
+                      <button type="button" class="manila-btn manila-btn--text" [attr.aria-label]="'Remove ' + file.name" (click)="removeNotePhoto(q, file.key)"><i-lucide name="x" [size]="18"></i-lucide></button>
+                    </div>
+                  }
+                  <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" [disabled]="uploading() === 'note:' + q.id" (click)="takeNotePhoto(q)">
+                    @if (uploading() === 'note:' + q.id) {
+                      <ion-spinner name="crescent"></ion-spinner>
+                    } @else {
+                      <i-lucide name="camera" [size]="18"></i-lucide>{{ (noteOf(q).photos ?? []).length ? 'Add another photo' : 'Take photo' }}
+                    }
+                  </button>
+                </div>
               }
             }
           </div>
@@ -172,12 +279,15 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   readonly visit = signal<VisitDetail | null>(null);
   readonly form = signal<VisitLogForm | null>(null);
   readonly answers = signal<Record<string, unknown>>({});
+  /** fieldId -> the comment and photos on a failing answer. */
+  readonly notes = signal<Record<string, FormAnswerNote>>({});
   readonly loadError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly uploading = signal<string | null>(null);
 
   private recordId: string | null = null;
   private changed: Record<string, unknown> = {};
+  private changedNotes: Record<string, FormAnswerNote | null> = {};
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saving: Promise<void> | null = null;
   /** Submitting or reopening. */
@@ -204,8 +314,94 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   }
 
   /** A section's questions with their answers as text (submitted view; text blocks left out). */
-  answerRows(fields: FormField[]): { id: string; label: string; text: string }[] {
-    return fields.filter((q) => q.type !== 'CONTENT').map((q) => ({ id: q.id, label: q.name, text: formAnswerText(q, this.answers()[q.id]) }));
+  answerRows(fields: FormField[]): { id: string; label: string; text: string; failed: boolean; note: string }[] {
+    return fields
+      .filter((q) => q.type !== 'CONTENT')
+      .map((q) => {
+        const n = this.notes()[q.id];
+        const photos = n?.photos?.length ? `${n.photos.length} ${n.photos.length === 1 ? 'photo' : 'photos'}` : '';
+        return {
+          id: q.id,
+          label: q.name,
+          text: formAnswerText(q, this.answers()[q.id]),
+          failed: answerFails(q, this.answers()[q.id]),
+          note: [n?.comment, photos].filter(Boolean).join(' · '),
+        };
+      });
+  }
+
+  range(q: FormField): string {
+    return measurementRangeText(q.measurement);
+  }
+
+  attested(q: FormField): boolean {
+    const v = this.answers()[q.id];
+    return v === true || (!!v && typeof v === 'object' && (v as { confirmed?: unknown }).confirmed === true);
+  }
+
+  /** "Confirmed by Pat on Dec 1, 2026, 10:00 AM" once the server has recorded it. */
+  attestedText(q: FormField): string {
+    const v = this.answers()[q.id];
+    return v && typeof v === 'object' ? formAnswerText(q, v) : '';
+  }
+
+  failing(q: FormField): boolean {
+    return isFailable(q) && answerFails(q, this.answers()[q.id]);
+  }
+
+  /** What a failing answer asks for. */
+  failAsk(q: FormField): string {
+    if (q.commentOnFail && q.photoOnFail) return 'add a comment and a photo';
+    if (q.commentOnFail) return 'add a comment';
+    if (q.photoOnFail) return 'add a photo';
+    return 'add a comment or photo if it helps';
+  }
+
+  noteOf(q: FormField): FormAnswerNote {
+    return this.notes()[q.id] ?? {};
+  }
+
+  setComment(q: FormField, raw: string | null | undefined): void {
+    this.setNote(q, { ...this.noteOf(q), comment: (raw ?? '').toString() });
+  }
+
+  removeNotePhoto(q: FormField, key: string): void {
+    this.setNote(q, { ...this.noteOf(q), photos: (this.noteOf(q).photos ?? []).filter((p) => p.key !== key) });
+  }
+
+  removeFile(q: FormField, key: string): void {
+    const next = this.filesOf(q).filter((f) => f.key !== key);
+    this.set(q, next.length ? next : null);
+  }
+
+  async takeNotePhoto(q: FormField): Promise<void> {
+    try {
+      const shot = await this.camera.capture('prompt');
+      if (!shot) return;
+      this.uploading.set('note:' + q.id);
+      const ref = await firstValueFrom(this.visitsService.uploadFormPhoto(this.formId, shot.blob, shot.fileName));
+      this.setNote(q, { ...this.noteOf(q), photos: [...(this.noteOf(q).photos ?? []), ref] });
+    } catch (err) {
+      await this.toast(err instanceof ReceiptCaptureError ? err.message : 'The photo did not upload. Try again.');
+    } finally {
+      this.uploading.set(null);
+    }
+  }
+
+  private setNote(q: FormField, note: FormAnswerNote): void {
+    const clean: FormAnswerNote = {
+      ...(note.comment?.trim() ? { comment: note.comment } : {}),
+      ...(note.photos?.length ? { photos: note.photos } : {}),
+    };
+    const empty = !clean.comment && !clean.photos?.length;
+    this.notes.update((n) => {
+      const next = { ...n };
+      if (empty) delete next[q.id];
+      else next[q.id] = clean;
+      return next;
+    });
+    this.changedNotes[q.id] = empty ? null : { comment: clean.comment ?? '', photos: clean.photos ?? [] };
+    this.scheduleSave();
   }
 
   optionsOf(q: FormField): PickOption[] {
@@ -246,7 +442,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   setTyped(q: FormField, raw: string | null | undefined): void {
     const value = (raw ?? '').toString();
     if (!value.trim()) return this.set(q, null);
-    if (q.type === 'NUMBER') {
+    if (q.type === 'NUMBER' || q.type === 'MEASUREMENT') {
       const n = Number(value);
       return this.set(q, Number.isFinite(n) ? n : null);
     }
@@ -256,6 +452,10 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   set(q: FormField, value: unknown): void {
     this.answers.update((a) => ({ ...a, [q.id]: value }));
     this.changed[q.id] = value;
+    this.scheduleSave();
+  }
+
+  private scheduleSave(): void {
     this.error.set(null);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => void this.flush().catch(() => undefined), SAVE_DELAY_MS);
@@ -266,7 +466,8 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       const shot = await this.camera.capture('prompt');
       if (!shot) return;
       this.uploading.set(q.id);
-      const ref = await firstValueFrom(this.visitsService.uploadFormFile(this.formId, shot.blob, shot.fileName));
+      const upload = q.type === 'PHOTO' ? this.visitsService.uploadFormPhoto : this.visitsService.uploadFormFile;
+      const ref = await firstValueFrom(upload.call(this.visitsService, this.formId, shot.blob, shot.fileName));
       this.set(q, q.multiple ? [...this.filesOf(q), ref] : [ref]);
     } catch (err) {
       await this.toast(err instanceof ReceiptCaptureError ? err.message : 'The photo did not upload. Try again.');
@@ -279,16 +480,19 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
   private async flush(): Promise<void> {
     if (this.saving) await this.saving.catch(() => undefined);
     const values = this.changed;
-    if (!Object.keys(values).length) return;
+    const notes = this.changedNotes;
+    if (!Object.keys(values).length && !Object.keys(notes).length) return;
     this.changed = {};
+    this.changedNotes = {};
     this.saving = (async () => {
       await this.ensureRecord();
-      await firstValueFrom(this.visitsService.saveAnswers(this.recordId!, values));
+      await firstValueFrom(this.visitsService.saveAnswers(this.recordId!, values, notes));
     })();
     try {
       await this.saving;
     } catch (err) {
       this.changed = { ...values, ...this.changed };
+      this.changedNotes = { ...notes, ...this.changedNotes };
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Your last answer did not save. Check your connection.');
       throw err;
     } finally {
@@ -305,6 +509,15 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       this.error.set(`Answer the required questions first: ${missing.map((q) => q.name).join(', ')}.`);
       return;
     }
+    const notesNeeded = this.questions().filter((q) => {
+      if (!this.failing(q)) return false;
+      const n = this.noteOf(q);
+      return (q.commentOnFail && !n.comment?.trim()) || (q.photoOnFail && !n.photos?.length);
+    });
+    if (notesNeeded.length) {
+      this.error.set(`Failed answers need their comment or photo: ${notesNeeded.map((q) => q.name).join(', ')}.`);
+      return;
+    }
     this.busy.set(true);
     try {
       if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -314,6 +527,8 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       this.form.set({ ...f, submittedAt: new Date().toISOString() });
       this.error.set(null);
       await this.toast('Checklist submitted.');
+      // Pick up what the server recorded: the lock, attestation names and times.
+      await this.load();
     } catch (err) {
       this.error.set((err as { error?: { message?: string } })?.error?.message ?? 'Could not submit the checklist. Your answers are saved.');
     } finally {
@@ -351,6 +566,7 @@ export class VisitFormPage implements OnDestroy, ViewWillEnter {
       this.visit.set(v);
       this.form.set(f);
       this.answers.set(normalizeFormValues(f, f?.values ?? {}));
+      this.notes.set({ ...(f?.notes ?? {}) });
       this.recordId = f?.recordId ?? null;
       if (!f) this.loadError.set('This checklist is no longer on the service.');
     } catch (err) {

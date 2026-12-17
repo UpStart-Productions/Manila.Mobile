@@ -373,16 +373,39 @@ export type FormFieldType =
   | 'TOGGLE'
   | 'FILE'
   | 'CONTENT'
-  | 'GROUP';
+  | 'GROUP'
+  | 'BUTTON_BAR'
+  | 'MEASUREMENT'
+  | 'PHOTO'
+  | 'ATTESTATION';
+
+/** A Button bar button's color (Platform FORM_BUTTON_COLORS). */
+export type FormButtonColor = 'green' | 'red' | 'amber' | 'gray' | 'blue';
 
 /** A question on a form. CONTENT is a text block (its name is formatted text) and takes no answer. */
 export interface FormField {
   id: string;
   name: string;
   type: FormFieldType;
-  options: { id: string; label: string }[];
+  /** Button bars add value, color and fails (picking it counts as a failure). */
+  options: { id: string; label: string; value?: string; color?: FormButtonColor; fails?: boolean }[];
   required: boolean;
   multiple?: boolean;
+  /** Shown under the question. */
+  helpText?: string | null;
+  /** Button bar / Measurement: a failing answer needs a comment, a photo, or both. */
+  commentOnFail?: boolean;
+  photoOnFail?: boolean;
+  /** Measurement: the unit and OK range (outside it fails). */
+  measurement?: { unit: string; min: number | null; max: number | null } | null;
+  /** Attestation: the statement people tick to confirm. */
+  attestationText?: string | null;
+}
+
+/** The comment and photos on a failing answer. */
+export interface FormAnswerNote {
+  comment?: string;
+  photos?: FormFileRef[];
 }
 
 export interface FormSection {
@@ -410,6 +433,10 @@ export interface VisitLogForm {
   submittedAt: string | null;
   sections: FormSection[];
   values: Record<string, unknown>;
+  /** fieldId -> the comment and photos on a failing answer. */
+  notes?: Record<string, FormAnswerNote>;
+  /** Set when the form locks on submit: it can't be changed or reopened. */
+  lockedAt?: string | null;
 }
 
 /** The rental property on a visit: never guest names or notes. */

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { FormFileRef, Visit, VisitDetail } from './models';
+import { FormAnswerNote, FormFileRef, Visit, VisitDetail } from './models';
 import { StaysService, propertyOccupiedToday, todayDateKey } from './stays.service';
 
 /** Visits (Schedule) and their checklists. Crew see their own visits plus open ones at their properties. */
@@ -58,9 +58,9 @@ export class VisitsService {
     return this.api.post<{ id: string }>('/client-forms/records', { formId, clientId, visitId });
   }
 
-  /** Save some answers (fields left out keep theirs). */
-  saveAnswers(recordId: string, values: Record<string, unknown>): Observable<unknown> {
-    return this.api.put(`/client-forms/records/${recordId}`, { values });
+  /** Save some answers and failed-answer notes (fields left out keep theirs; a null note clears it). */
+  saveAnswers(recordId: string, values: Record<string, unknown>, notes?: Record<string, FormAnswerNote | null>): Observable<unknown> {
+    return this.api.put(`/client-forms/records/${recordId}`, { values, ...(notes && Object.keys(notes).length ? { notes } : {}) });
   }
 
   /** Finished: the server checks required questions. */
@@ -75,5 +75,10 @@ export class VisitsService {
 
   uploadFormFile(formId: string, file: Blob, fileName: string): Observable<FormFileRef> {
     return this.api.postFile<FormFileRef>(`/form-files/forms/${formId}`, file, fileName);
+  }
+
+  /** A photo for a Photo question or a failing answer: the server keeps the original as taken. */
+  uploadFormPhoto(formId: string, file: Blob, fileName: string): Observable<FormFileRef> {
+    return this.api.postFile<FormFileRef>(`/form-files/forms/${formId}/photos`, file, fileName);
   }
 }

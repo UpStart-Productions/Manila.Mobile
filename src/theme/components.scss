@@ -501,6 +501,69 @@ ion-item .manila-tile {
   }
 }
 
+// ── Inspection answers (checklist Button bar, failed-answer note) ───────────
+
+/* A Button bar question: one tappable choice per option; the picked one takes its color. */
+.manila-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.manila-choice {
+  flex: 1 1 auto;
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: var(--manila-navy-text);
+  font: var(--t-body);
+
+  &.manila-choice--on {
+    border-color: transparent;
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+  }
+  &.manila-choice--on[data-color='green'] {
+    background: var(--manila-green-50);
+    color: var(--manila-green-dark);
+  }
+  &.manila-choice--on[data-color='red'] {
+    background: var(--manila-coral-50);
+    color: var(--manila-coral-dark);
+  }
+  &.manila-choice--on[data-color='amber'] {
+    background: var(--manila-warn-bg);
+    color: var(--manila-warn-fg);
+  }
+  &.manila-choice--on[data-color='gray'] {
+    background: var(--manila-surface-muted);
+    color: var(--manila-text-muted);
+  }
+}
+
+/* Under a failing answer: its comment and photos, on a tinted panel (no side stripe). */
+.manila-fail-note {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--manila-coral-50);
+
+  .manila-fail-note__title {
+    display: block;
+    margin-bottom: var(--space-2);
+    font: var(--t-secondary);
+    color: var(--manila-coral-dark);
+  }
+
+  ion-textarea {
+    --background: #ffffff;
+    margin-bottom: var(--space-2);
+  }
+}
+
 // ── Chips and badges ───────────────────────────────────────────────────────
 
 .manila-chip-row {
