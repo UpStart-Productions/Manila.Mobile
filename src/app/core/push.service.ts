@@ -149,7 +149,9 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   }
   // Visit notifications also carry the clientId: check visits before accounts so they open the visit.
   const visitId = d['visitId'] || (type === 'visit' ? id : undefined) || /^visits\/([^/?]+)/.exec(route)?.[1];
-  if (visitId) return ['/tabs/visits', visitId];
+  // A service's checklist (visits/:id/forms/:formId) opens on that checklist.
+  const visitFormId = /^visits\/[^/?]+\/forms\/([^/?]+)/.exec(route)?.[1];
+  if (visitId) return visitFormId ? ['/tabs/visits', visitId, 'forms', visitFormId] : ['/tabs/visits', visitId];
   if (type === 'stay' && d['clientId']) return ['/tabs/visits/properties', d['clientId']];
   const clientId = d['clientId'] || (type === 'client' ? id : undefined) || /^(?:clients|accounts)\/([^/?]+)/.exec(route)?.[1];
   if (clientId) return ['/tabs/accounts', clientId];

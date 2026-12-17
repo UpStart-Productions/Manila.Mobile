@@ -1,4 +1,5 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
+import { AlertController } from '@ionic/angular/standalone';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
@@ -7,6 +8,9 @@ import { AuthService } from './auth.service';
 
 /** Per phone, not per account: it's about who is holding this device. Cleared whenever the person is signed out. */
 const PREF_KEY = 'manila.appLock.enabled';
+
+/** Asked once per person per phone, right after they sign in: "Use Face ID to unlock Manila?". */
+const OFFERED_KEY = 'manila.appLock.offered';
 
 /** Away this long (app in the background) and Manila asks again. Short trips (camera, Google sign-in, a text) don't. */
 export const LOCK_AFTER_MS = 5 * 60 * 1000;
@@ -21,6 +25,7 @@ export const LOCK_AFTER_MS = 5 * 60 * 1000;
 @Injectable({ providedIn: 'root' })
 export class AppLockService {
   private readonly auth = inject(AuthService);
+  private readonly alerts = inject(AlertController);
 
   /** The person turned the lock on, on this phone. */
   readonly enabled = signal(false);
@@ -37,11 +42,16 @@ export class AppLockService {
     this.readyPromise = this.load();
 
     // Signed out (Log out, or a session Cognito rejected): drop the lock so the next person starts fresh.
+    // Signed in from the login screen (not a saved session at launch): offer the lock once.
+    let previous = this.auth.state();
     effect(() => {
-      if (this.auth.state() === 'unauthenticated') {
+      const state = this.auth.state();
+      if (state === 'unauthenticated') {
         this.locked.set(false);
         if (this.enabled()) void this.setEnabled(false);
       }
+      if (previous === 'unauthenticated' && state === 'authenticated') void this.offerAfterSignIn();
+      previous = state;
     });
 
     if (Capacitor.isNativePlatform()) {
@@ -101,6 +111,29 @@ export class AppLockService {
     }
     await this.setEnabled(true);
     return true;
+  }
+
+  /** "Use Face ID to unlock Manila?" after a sign-in, once per person on this phone. Skipped without Face ID or a fingerprint set up. */
+  private async offerAfterSignIn(): Promise<void> {
+    await this.ready();
+    const label = this.biometryLabel();
+    if (!label || label === 'Passcode' || label === 'PIN' || this.enabled()) return;
+    // Let the home screen land first.
+    await new Promise((r) => setTimeout(r, 800));
+    const userId = this.auth.currentUser()?.id;
+    if (!userId || this.auth.state() !== 'authenticated') return;
+    const key = `${OFFERED_KEY}.${userId}`;
+    if ((await Preferences.get({ key })).value) return;
+    await Preferences.set({ key, value: '1' });
+    const alert = await this.alerts.create({
+      header: `Use ${label} to unlock Manila?`,
+      message: 'You can change this anytime under More.',
+      buttons: [
+        { text: 'Not now', role: 'cancel' },
+        { text: 'Turn on', handler: () => void this.enable() },
+      ],
+    });
+    await alert.present();
   }
 
   async disable(): Promise<void> {
