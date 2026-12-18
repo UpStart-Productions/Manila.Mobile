@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PropertyGuideItem } from './models';
 
@@ -105,9 +105,14 @@ export class StaysService {
     return this.api.get<RentalPropertyDetail | null>(`/stays/properties/${clientId}`);
   }
 
-  /** Property guide entries the signed-in user may see (crew: only crew-visible ones). */
+  /**
+   * The property guide for working a property: crew entries, plus admins-only ones for admins. Guest-only entries
+   * (Guests on, Crew off) are left out for everyone, admins too; the web's editor gets them from the same endpoint.
+   */
   guide(clientId: string): Observable<PropertyGuideItem[]> {
-    return this.api.get<PropertyGuideItem[]>(`/stays/properties/${clientId}/guide`);
+    return this.api
+      .get<PropertyGuideItem[]>(`/stays/properties/${clientId}/guide`)
+      .pipe(map((entries) => entries.filter((e) => e.crewVisible !== false || !e.guestVisible)));
   }
 }
 
