@@ -32,10 +32,10 @@ import type { MyWeekBadgeTone, MyWeekNav, MyWeekRow } from './my-week.types';
       </ion-label>
       <div slot="end" class="my-week-row__end">
         @if (row.isNew) {
-          <span class="manila-chip manila-chip--outline">New</span>
+          <span class="manila-chip manila-chip--status manila-chip--outline">New</span>
         }
         @if (row.badge; as b) {
-          <span class="manila-chip" [class]="chipClass(b.tone)">{{ b.label }}</span>
+          <span class="manila-chip manila-chip--status" [class]="chipClass(b.tone)">{{ b.label }}</span>
         }
         @if (row.action) {
           <button type="button" class="manila-btn manila-btn--soft manila-btn--pill" (click)="onAction($event)">{{ row.action.label }}</button>

@@ -17,7 +17,7 @@ import { MoneyService } from '../../core/money.service';
 import { AuthService } from '../../core/auth.service';
 import { Expense, Invoice, money, toNumber } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
-import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
+import { invoiceIsOverdue, invoiceListAccountName, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
 
 type View = 'invoices' | 'expenses';
 
@@ -35,6 +35,7 @@ export class MoneyPage implements ViewWillEnter {
   readonly money = money;
   readonly invoiceStatusChipClass = invoiceStatusChipClass;
   readonly invoiceStatusListLabel = invoiceStatusListLabel;
+  readonly invoiceAccountName = invoiceListAccountName;
   readonly view = signal<View>('invoices');
   readonly invoices = signal<Invoice[]>([]);
   readonly expenses = signal<Expense[]>([]);

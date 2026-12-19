@@ -66,7 +66,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-6) var(--space-5) var(--space-2);
+  margin: var(--space-6) var(--space-4) var(--space-2);
   font: var(--t-heading);
   color: var(--manila-navy);
 
@@ -268,6 +268,8 @@ ion-item-sliding.manila-sliding-row--exit {
 
 ion-list ion-item {
   --min-height: auto;
+  --padding-top: var(--space-2);
+  --padding-bottom: var(--space-2);
 
   /* Let the label shrink beside slot="end" (counts, times, …); titles use `.manila-row__*` ellipsis. */
   ion-label {
@@ -608,11 +610,8 @@ ion-item .manila-tile {
   }
 
   &.manila-chip--warn {
-    margin-left: var(--space-2);
-    padding: 0 var(--space-2);
     background: var(--manila-warn-bg);
     color: var(--manila-warn-fg);
-    font: var(--t-caption);
   }
 
   &.manila-chip--alert {
@@ -620,10 +619,15 @@ ion-item .manila-tile {
     color: var(--manila-coral-dark);
   }
 
-  /* Invoice list + detail: compact status (Not sent / Sent / Paid / Overdue). */
+  /**
+   * Status pills on list rows (My week Cleaned / Same-day turn, invoice Sent / Paid, …).
+   * Always pair with a color modifier; never change padding or font on those modifiers.
+   */
+  &.manila-chip--status,
   &.manila-chip--invoice {
-    padding: 0 var(--space-2);
-    font: var(--t-caption);
+    padding: var(--space-1) var(--space-2);
+    font: var(--t-secondary);
+    white-space: nowrap;
   }
 
   &.manila-chip--invoice-draft {
@@ -664,6 +668,7 @@ ion-item .manila-tile {
   text-overflow: unset;
 }
 
+/* Section / list counts (projects, money groups, search). Coral is for action alerts (.manila-badge on the bell). */
 .count-badge {
   display: inline-flex;
   align-items: center;
@@ -672,8 +677,8 @@ ion-item .manila-tile {
   height: 1.5rem;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--manila-badge-bg);
-  color: var(--manila-badge-fg);
+  background: var(--manila-surface-muted);
+  color: var(--manila-text-muted);
   font: var(--t-caption);
 }
 

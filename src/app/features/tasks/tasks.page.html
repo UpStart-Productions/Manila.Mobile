@@ -15,7 +15,10 @@
     </div>
   } @else {
     <app-due-today-overdue-list
-      [tasks]="dueNow()"
+      [tasks]="dueSoon().shown"
+      [inWindow]="dueSoon().inWindow"
+      [moreInWindow]="dueSoon().inWindow - dueSoon().shown.length"
+      [olderOverdue]="dueSoon().olderOverdue"
       [busy]="busy()"
       (toggle)="toggle($event)"
       (open)="openTask($event)"

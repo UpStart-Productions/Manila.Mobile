@@ -64,7 +64,7 @@ export interface PickerOptions {
             <span class="manila-dot" [style.background]="o.color || null"></span>
           }
           <span class="manila-row__text">
-            <span class="t-body t-ellipsis">{{ o.label }}@if (o.tag) { <span class="manila-chip manila-chip--warn">{{ o.tag }}</span> }</span>
+            <span class="t-body t-ellipsis">{{ o.label }}@if (o.tag) { <span class="manila-chip manila-chip--warn picker-row__tag">{{ o.tag }}</span> }</span>
             @if (o.sub) { <span class="manila-row__sub">{{ o.sub }}</span> }
           </span>
           @if (o.sub2) { <span class="manila-chip manila-chip--outline picker-row__trail">{{ o.sub2 }}</span> }
@@ -80,6 +80,10 @@ export interface PickerOptions {
         border-bottom: 0;
         padding-left: var(--space-5);
         padding-right: var(--space-4);
+      }
+
+      .picker-row__tag {
+        margin-left: var(--space-2);
       }
 
       .picker-row__trail {

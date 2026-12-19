@@ -23,17 +23,31 @@ export function invoiceStatusListLabel(i: Pick<Invoice, 'status' | 'dueDate'>): 
   return invoiceStatusLabel(i);
 }
 
-/** Theme modifier for `.manila-chip.manila-chip--invoice` (stack with status class). */
+/** Theme modifier for `.manila-chip.manila-chip--status` on invoice rows. */
 export function invoiceStatusChipClass(status: InvoiceStatus, overdue = false): string {
-  if (status === 'SENT' && overdue) return 'manila-chip--invoice-overdue';
+  if (status === 'SENT' && overdue) return 'manila-chip--alert';
   return (
     {
-      DRAFT: 'manila-chip--invoice-draft',
-      SENT: 'manila-chip--invoice-sent',
-      PAID: 'manila-chip--invoice-paid',
-      VOID: 'manila-chip--invoice-void',
+      DRAFT: 'manila-chip--warn',
+      SENT: 'manila-chip--muted',
+      PAID: 'manila-chip--success',
+      VOID: 'manila-chip--muted',
     }[status] ?? 'manila-chip--muted'
   );
+}
+
+type InvoiceListAccount = Pick<Invoice, 'client' | 'billToName'> & {
+  lineItems?: { project?: { name: string; client?: { name: string } | null } | null }[] | null;
+};
+
+/** Account / property line on Money and lists (client, bill-to snapshot, or work project). */
+export function invoiceListAccountName(i: InvoiceListAccount): string {
+  if (i.client?.name) return i.client.name;
+  if (i.billToName?.trim()) return i.billToName.trim();
+  const project = i.lineItems?.[0]?.project;
+  if (project?.client?.name) return project.client.name;
+  if (project?.name) return project.name;
+  return 'No account';
 }
 
 /** Visit type / task from the invoice line (e.g. "Cleaning"). */

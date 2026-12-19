@@ -9,7 +9,7 @@ import { invoiceDueFlag, isUnpaidInvoiceStatus } from '../../core/invoice-due.ut
 import { Booking, Invoice, Person, Task, Visit, VisitStatus, canUseArea, money, toNumber } from '../../core/models';
 import { MoneyService } from '../../core/money.service';
 import { StaysService } from '../../core/stays.service';
-import { TasksService } from '../../core/tasks.service';
+import { TasksService, dueBucket, dueOnDateKey } from '../../core/tasks.service';
 import { VisitsService } from '../../core/visits.service';
 import type { MyWeekNav, MyWeekRow } from './my-week.types';
 import {
@@ -167,14 +167,15 @@ export class MyWeekService {
   }
 
   private dueBadge(dueOn: string | null): MyWeekRow['badge'] | undefined {
-    if (!dueOn) return undefined;
-    const due = longDate(`${dueOn}T00:00:00`);
-    if (dueOn < this.today) {
-      const d = daysBetween(`${dueOn}T12:00:00`);
+    const key = dueOnDateKey(dueOn);
+    if (!key) return undefined;
+    const due = longDate(`${key}T00:00:00`);
+    if (key < this.today) {
+      const d = daysBetween(`${key}T12:00:00`);
       return { label: `Overdue ${d}d`, tone: 'danger', hint: `Was due ${due}, ${d} ${d === 1 ? 'day' : 'days'} ago` };
     }
-    if (dueOn === this.today) return { label: 'Today', tone: 'warn', hint: 'Due today' };
-    return { label: dueLabelDay(dueOn, this.today), tone: 'secondary', hint: `Due ${due}` };
+    if (key === this.today) return { label: 'Today', tone: 'warn', hint: 'Due today' };
+    return { label: dueLabelDay(key, this.today), tone: 'secondary', hint: `Due ${due}` };
   }
 
   private taskRow(t: MyTask): MyWeekRow {
@@ -289,8 +290,11 @@ export class MyWeekService {
   readonly weekOverdue = computed(() => {
     const cutoff = addDaysKey(this.today, -OVERDUE_LOOKBACK_DAYS);
     const tasks = this.openTasks()
-      .filter((t) => t.dueOn && t.dueOn < this.today && t.dueOn >= cutoff)
-      .sort((a, b) => (b.dueOn ?? '').localeCompare(a.dueOn ?? ''))
+      .filter((t) => {
+        const key = dueOnDateKey(t.dueOn);
+        return key && dueBucket(t) === 'overdue' && key >= cutoff;
+      })
+      .sort((a, b) => (dueOnDateKey(b.dueOn) ?? '').localeCompare(dueOnDateKey(a.dueOn) ?? ''))
       .map((t) => this.taskRow(t));
     const steps = this.nextStepRows()
       .filter((r) => r.overdue && r.at && daysBetween(r.at) <= OVERDUE_LOOKBACK_DAYS)
@@ -338,7 +342,7 @@ export class MyWeekService {
       rows.push(this.bookingRow(b));
     }
     rows.push(...this.myVisits().filter((v) => dateKey(new Date(v.startAt)) === this.today).map((v) => this.visitRow(v)));
-    rows.push(...this.openTasks().filter((t) => t.dueOn === this.today).map((t) => this.taskRow(t)));
+    rows.push(...this.openTasks().filter((t) => dueBucket(t) === 'today').map((t) => this.taskRow(t)));
     rows.push(...this.nextStepRows().filter((r) => !r.overdue && r.dueToday).map((r) => this.nextStepRow(r)));
     const done = this.doneKeys();
     return rows.filter((r) => !done.has(r.key));
@@ -364,7 +368,7 @@ export class MyWeekService {
           icon: 'receipt',
         });
       }
-      rows.push(...this.openTasks().filter((t) => t.dueOn === day).map((t) => this.taskRow(t)));
+      rows.push(...this.openTasks().filter((t) => dueOnDateKey(t.dueOn) === day).map((t) => this.taskRow(t)));
       rows.push(
         ...this.nextStepRows()
           .filter((r) => !r.overdue && !r.dueToday && r.at && dateKey(new Date(r.at)) === day)
@@ -380,7 +384,10 @@ export class MyWeekService {
     const me = this.auth.currentUser()?.id;
     const dated = addDaysKey(this.today, LOOKAHEAD_DAYS);
     const rows: MyWeekRow[] = this.openTasks()
-      .filter((t) => t.createdBy && t.createdBy.id !== me && this.isNew(t.createdAt) && !(t.dueOn && t.dueOn <= dated))
+      .filter((t) => {
+        const key = dueOnDateKey(t.dueOn);
+        return t.createdBy && t.createdBy.id !== me && this.isNew(t.createdAt) && !(key && key <= dated);
+      })
       .map((t) => this.taskRow(t));
     const subs = this.submissions();
     if (subs.length) {

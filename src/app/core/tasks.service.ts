@@ -93,10 +93,75 @@ export function htmlToText(html: string | null | undefined): string {
 
 export type DueBucket = 'overdue' | 'today' | 'upcoming' | 'later' | 'none';
 
+/** Normalize API due date to local calendar key (YYYY-MM-DD). */
+export function dueOnDateKey(dueOn: string | null | undefined): string | null {
+  if (!dueOn) return null;
+  const key = dueOn.length >= 10 ? dueOn.slice(0, 10) : dueOn;
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+}
+
 /** Local-calendar day for a date-only ISO string (YYYY-MM-DD), avoiding UTC shifts. */
 export function parseDueOn(dueOn: string): Date {
-  const [y, m, d] = dueOn.split('-').map(Number);
+  const key = dueOnDateKey(dueOn) ?? dueOn;
+  const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+
+/** Overdue lookback + upcoming horizon for the Tasks tab “Due soon” block. */
+export const DUE_SOON_OVERDUE_DAYS = 7;
+export const DUE_SOON_AHEAD_DAYS = 7;
+export const DUE_SOON_SHOWN = 5;
+
+function localTodayKey(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysToKey(key: string, days: number): string {
+  const d = parseDueOn(key);
+  d.setDate(d.getDate() + days);
+  return localTodayKey(d);
+}
+
+export type DueSoonSlice = {
+  shown: Task[];
+  /** Open assigned tasks in the due-soon window (overdue within lookback + next week). */
+  inWindow: number;
+  /** Assigned open tasks overdue more than {@link DUE_SOON_OVERDUE_DAYS}. */
+  olderOverdue: number;
+};
+
+/** Open assigned tasks due within the lookback/upcoming window; soonest due first; cap list length. */
+export function dueSoonTasks(
+  tasks: Task[],
+  stillVisibleCompletedIds?: Set<string>,
+  now = new Date(),
+): DueSoonSlice {
+  const today = localTodayKey(now);
+  const overdueCutoff = addDaysToKey(today, -DUE_SOON_OVERDUE_DAYS);
+  const upcomingEnd = addDaysToKey(today, DUE_SOON_AHEAD_DAYS);
+
+  const open = tasks.filter((t) => !t.isCompleted || stillVisibleCompletedIds?.has(t.id));
+
+  const olderOverdue = open.filter((t) => {
+    const key = dueOnDateKey(t.dueOn);
+    return !!key && key < overdueCutoff;
+  }).length;
+
+  const inWindowList = open
+    .filter((t) => {
+      const key = dueOnDateKey(t.dueOn);
+      return !!key && key >= overdueCutoff && key <= upcomingEnd;
+    })
+    .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '').localeCompare(dueOnDateKey(b.dueOn) ?? ''));
+
+  return {
+    shown: inWindowList.slice(0, DUE_SOON_SHOWN),
+    inWindow: inWindowList.length,
+    olderOverdue,
+  };
 }
 
 /** Open tasks due today or overdue, plus any ids still shown as just completed. Oldest due first. */
@@ -110,7 +175,7 @@ export function dueTodayAndOverdueTasks(
         ['overdue', 'today'].includes(dueBucket(t)) &&
         (!t.isCompleted || stillVisibleCompletedIds?.has(t.id)),
     )
-    .sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''));
+    .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '').localeCompare(dueOnDateKey(b.dueOn) ?? ''));
 }
 
 export function dueBucket(task: Pick<Task, 'dueOn'>, now = new Date()): DueBucket {

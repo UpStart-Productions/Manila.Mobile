@@ -340,6 +340,10 @@ export class QuickAddTaskComponent implements OnInit {
       .then((people) => {
         if (me && !people.some((p) => p.id === me.id)) people = [{ id: me.id, name: me.name, avatarUrl: me.avatarUrl, email: me.email }, ...people];
         this.people.set(people);
+        if (!this.assignee() && me) {
+          const self = people.find((p) => p.id === me.id);
+          if (self) this.assignee.set(self);
+        }
       });
   }
 }

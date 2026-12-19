@@ -25,7 +25,7 @@ import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-acce
           <span class="t-secondary t-muted">{{ i.displayNumber }}</span>
           <h1 class="t-numeric">{{ money(i.total) }}</h1>
           <div class="manila-chip-row">
-            <span class="manila-chip manila-chip--invoice" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
+            <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
             @if (i.client && !isCrew) {
               <a class="manila-chip" [routerLink]="['/tabs/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
             } @else if (i.billToName) {

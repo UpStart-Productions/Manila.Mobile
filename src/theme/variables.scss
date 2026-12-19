@@ -81,7 +81,7 @@
   --manila-warn-bg: #f5c400;
   --manila-warn-fg: #3d3000;
 
-  /** Count pills and unread dots: section counts, bell badge, list tallies. */
+  /** Unread dot on the notification bell (action). List counts use .count-badge gray in components.scss. */
   --manila-badge-bg: var(--manila-coral);
   --manila-badge-fg: var(--manila-on-dark);
 

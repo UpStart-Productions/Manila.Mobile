@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { Project } from './models';
+import { Project, ProjectTeamMember } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectsService {
@@ -13,5 +13,9 @@ export class ProjectsService {
 
   get(id: string): Observable<Project> {
     return this.api.get<Project>(`/projects/${id}`);
+  }
+
+  team(id: string): Observable<ProjectTeamMember[]> {
+    return this.api.get<ProjectTeamMember[]>(`/projects/${id}/team`);
   }
 }

@@ -44,6 +44,29 @@ export interface Account {
 }
 
 /** GET /projects and GET /projects/:id. */
+export interface ProjectContact {
+  id: string;
+  contactId: string | null;
+  firstName: string;
+  lastName: string;
+  title?: string;
+  phone?: string;
+  email?: string;
+  avatarUrl: string | null;
+  sortOrder?: number;
+}
+
+export interface ProjectArtifact {
+  id: string;
+  type: 'FILE' | 'LINK' | 'NOTE';
+  title: string;
+  fileUrl?: string | null;
+  mimeType?: string | null;
+  url?: string | null;
+  content?: string | null;
+  createdAt: string;
+}
+
 export interface Project {
   id: string;
   clientId: string | null;
@@ -55,6 +78,7 @@ export interface Project {
   isActive: boolean;
   inTaskManager: boolean;
   client?: { id: string; name: string; code: string } | null;
+  contacts?: ProjectContact[];
   /** Billing tasks for time (Design, Development…), from GET /projects. */
   tasks?: { id: string; name: string; isBillable: boolean }[];
 }
@@ -66,6 +90,10 @@ export interface Person {
   /** Present on /tm/projects/:id/people. */
   email?: string;
   isGuest?: boolean;
+}
+
+export interface ProjectTeamMember extends Person {
+  isLead?: boolean;
 }
 
 /** GET /contacts (People in the Manila UI). */
@@ -153,7 +181,7 @@ export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
 /** GET /invoices. Money fields arrive as strings (Prisma Decimal); use toNumber(). */
 export interface Invoice {
   id: string;
-  clientId: string;
+  clientId: string | null;
   displayNumber: string;
   status: InvoiceStatus;
   issueDate: string;
@@ -162,7 +190,12 @@ export interface Invoice {
   amountPaid: string | number | null;
   paidAt: string | null;
   sentAt: string | null;
+  billToName?: string | null;
   client?: { id: string; name: string; code: string } | null;
+  lineItems?: {
+    projectId?: string | null;
+    project?: { name: string; client?: { name: string } | null } | null;
+  }[];
 }
 
 /** GET /expenses. */

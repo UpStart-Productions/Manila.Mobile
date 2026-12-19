@@ -36,9 +36,9 @@ export interface MentionScope {
 const DATA_ATTRIBUTES = ['id', 'value', 'denotationChar', 'mentionType', 'email', 'projectId', 'projectName', 'clientName'];
 
 /**
- * @mentions for every rich-text editor in the app: people, contacts, tasks and projects from the
- * Manila API, inserted in the same HTML format the web editors use (quill-mention), so mentioned
- * people get notified and the text renders the same on both.
+ * @mentions for every rich-text editor in the app: people and contacts from the Manila API,
+ * inserted in the same HTML format the web editors use (quill-mention), so mentioned people
+ * get notified and the text renders the same on both.
  */
 @Injectable({ providedIn: 'root' })
 export class MentionService {
@@ -82,7 +82,11 @@ export class MentionService {
           limit: 20,
         }),
       );
-      return cluster(res.candidates, term).map(toItem);
+      // Phone comments @ a person. Tasks and projects stay on the web list.
+      return cluster(
+        res.candidates.filter((c) => c.kind === 'user' || c.kind === 'contact'),
+        term,
+      ).map(toItem);
     } catch {
       return [];
     }
@@ -189,54 +193,64 @@ export function placeAbove(anchor: HTMLElement | null): void {
 /** The parts of quill-mention's module the list fixes below use. */
 interface MentionModule {
   mentionContainer: HTMLElement;
-  quill: { root: HTMLElement };
+  quill: { root: HTMLElement; focus(): void };
   itemIndex: number;
+  values: MentionItem[];
   selectItem(): void;
+  insertItem(data: MentionItem & { denotationChar: string }, programmaticInsert?: boolean): void;
   hideMentionList(): void;
   __manilaOutside?: (e: Event) => void;
   __manilaTapWired?: boolean;
+  __manilaHide?: () => void;
 }
 
 /**
  * Touch fixes for the @ list on phones:
- *  - keep the editor focused while a name is tapped. A tap blurs Quill, and a blur closes the list
- *    (quill-mention hides it when the caret is gone), so the pick never lands and the @ vanishes.
- *  - picking a person: quill-mention selects on mouseup, which a phone tap doesn't reliably send. Select on touchend.
+ *  - a tap blurs the editor, and quill-mention closes the list when the caret is gone, before the tap can pick.
+ *    While a finger is on the list, keep it open.
+ *  - insert the person from the list's own data. quill-mention's pick reads HTML data attributes and selects on
+ *    mouseup, which a phone tap often never sends, so the @ disappears and no name is added.
  *  - a tap anywhere outside the list (and outside the editor) closes it.
  */
 function wireMentionList(m: MentionModule): void {
   if (!m.__manilaTapWired) {
     m.__manilaTapWired = true;
-    // Same job as quill-mention's own mousedown preventDefault, which a phone tap never sends in time.
-    m.mentionContainer.addEventListener(
-      'pointerdown',
-      (e) => {
-        e.preventDefault();
-      },
-      { passive: false },
-    );
-    // A drag to scroll the list isn't a pick.
     let startY = 0;
     let moved = false;
+    let holding = false;
     let pickedAt = 0;
+    const hide = m.hideMentionList.bind(m);
+    m.__manilaHide = hide;
+    m.hideMentionList = () => {
+      if (holding) return;
+      hide();
+    };
     m.mentionContainer.addEventListener('touchstart', (e) => {
+      holding = true;
       startY = e.touches[0]?.clientY ?? 0;
       moved = false;
     }, { passive: true });
     m.mentionContainer.addEventListener('touchmove', (e) => {
       if (Math.abs((e.touches[0]?.clientY ?? 0) - startY) > 8) moved = true;
     }, { passive: true });
+    const finish = () => {
+      holding = false;
+    };
+    m.mentionContainer.addEventListener('touchcancel', finish);
     m.mentionContainer.addEventListener('touchend', (e) => {
+      holding = false;
       if (moved) return;
       const row = (e.target as HTMLElement | null)?.closest('li[data-index]') as HTMLElement | null;
       if (!row || row.dataset['disabled'] === 'true') return;
       e.preventDefault();
       e.stopPropagation();
-      m.itemIndex = Number(row.dataset['index']);
+      const index = Number(row.dataset['index']);
+      const item = m.values[index];
+      if (!item) return;
       pickedAt = Date.now();
-      m.selectItem();
+      m.insertItem({ ...item, denotationChar: '@' }, false);
+      m.quill.focus();
     });
-    // A tap that did send mouseup would insert the name twice, and the second insert deletes the first.
     m.mentionContainer.addEventListener(
       'mouseup',
       (e) => {
@@ -251,7 +265,7 @@ function wireMentionList(m: MentionModule): void {
     m.__manilaOutside = (e: Event) => {
       const target = e.target as Node | null;
       if (!target || m.mentionContainer.contains(target) || m.quill.root.contains(target)) return;
-      m.hideMentionList();
+      (m.__manilaHide ?? m.hideMentionList).call(m);
     };
     document.addEventListener('pointerdown', m.__manilaOutside, true);
   }

@@ -69,7 +69,7 @@ import {
                 <span class="manila-row__text">
                   <span class="manila-row__title">Invoice {{ i.displayNumber }}</span>
                   <span class="manila-row__sub manila-invoice-row-meta">
-                    <span class="manila-chip manila-chip--invoice" [class]="invoiceStatusChipClass(i.status, invoiceIsOverdue(i))">
+                    <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, invoiceIsOverdue(i))">
                       {{ invoiceStatusListLabel(i) }}
                     </span>
                     <span>{{ date(i.sentAt ?? i.issueDate) }}</span>

@@ -14,7 +14,7 @@ import {
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { Task, TmProjectSummary } from '../../core/models';
-import { TasksService, dueTodayAndOverdueTasks } from '../../core/tasks.service';
+import { TasksService, dueSoonTasks } from '../../core/tasks.service';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { MenuItem } from '../../core/overlays.service';
 import { Router, RouterLink } from '@angular/router';
@@ -58,7 +58,7 @@ export class TasksPage implements ViewWillEnter {
     { label: 'All projects', icon: 'folder-open', handler: () => void this.router.navigate(['/tabs/projects']) },
   ];
 
-  readonly dueNow = computed(() => dueTodayAndOverdueTasks(this.tasks(), this.justCompleted));
+  readonly dueSoon = computed(() => dueSoonTasks(this.tasks(), this.justCompleted));
 
   /** Active projects that have open tasks, by name. */
   readonly projects = computed(() =>

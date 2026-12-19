@@ -1,44 +1,47 @@
-import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { safeInAppReturn } from '../../core/nav';
-import { Observable, firstValueFrom } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   IonContent,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonSearchbar,
   IonHeader,
   IonToolbar,
   IonTitle,
-  AlertController,
+  IonList,
+  IonItem,
+  IonLabel,
   RefresherCustomEvent,
-  ToastController,
   ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MenuItem, OverlaysService } from '../../core/overlays.service';
 import { ProjectsService } from '../../core/projects.service';
-import { TasksService } from '../../core/tasks.service';
-import { Project, Task, TmProject } from '../../core/models';
+import { ArtifactsService } from '../../core/artifacts.service';
+import { TasksService, dueOnDateKey, htmlToText } from '../../core/tasks.service';
+import { Project, ProjectArtifact, ProjectTeamMember, Task, TmProject } from '../../core/models';
+import { apiErrorMessage, bandColor, initials, personColor } from '../../shared/initials';
+import { ProjectIconComponent } from '../../shared/project-icon.component';
+import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
-import { apiErrorMessage, bandColor } from '../../shared/initials';
-import { AuthService } from '../../core/auth.service';
-import { SkeletonListComponent } from '../../shared/skeleton-list.component';
-import { AvatarStackComponent } from '../../shared/avatar-stack.component';
+import { ToastController } from '@ionic/angular/standalone';
+import { resolveAssetUrl } from '../../core/asset-url.util';
 import { PickerService } from '../../shared/sheets/picker.service';
-import { loadBoardPrefs, saveBoardPrefs } from '../../core/board-prefs';
-import { SearchContextService } from '../../core/search-context.service';
 
-/** Reached from Projects (/projects/:id) or from an account (/accounts/:accountId/projects/:id). */
+const OPEN_TASK_PREVIEW = 5;
+
+/** Project overview (web project page): client, people, files, links, notes, open tasks preview. */
 @Component({
   selector: 'app-project-detail',
   templateUrl: 'project-detail.page.html',
-  imports: [SkeletonListComponent, 
+  imports: [
+    ProjectIconComponent,
     RouterLink,
     LucideAngularModule,
     TaskRowComponent,
@@ -47,11 +50,35 @@ import { SearchContextService } from '../../core/search-context.service';
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonSearchbar,
     IonHeader,
     IonToolbar,
     IonTitle,
-    AvatarStackComponent,
+    IonList,
+    IonItem,
+    IonLabel,
+    SkeletonListComponent,
+  ],
+  styles: [
+    `
+      /* Icon + title row (project overview hero). */
+      .manila-hero-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3);
+      }
+      .manila-hero-head__text {
+        flex: 1;
+        min-width: 0;
+      }
+      .manila-hero-head__text h1 {
+        margin: 0 0 var(--space-1);
+      }
+      .project-description,
+      .project-note-body {
+        margin-top: var(--space-3);
+        white-space: pre-wrap;
+      }
+    `,
   ],
 })
 export class ProjectDetailPage implements ViewWillEnter {
@@ -61,287 +88,156 @@ export class ProjectDetailPage implements ViewWillEnter {
   private readonly returnToQuery = toSignal(this.route.queryParamMap.pipe(map((m) => m.get('returnTo'))), {
     initialValue: this.route.snapshot.queryParamMap.get('returnTo'),
   });
+
+  private readonly router = inject(Router);
+  private readonly overlays = inject(OverlaysService);
+  private readonly picker = inject(PickerService);
+  private readonly projectsService = inject(ProjectsService);
+  private readonly artifactsService = inject(ArtifactsService);
+  private readonly tasksService = inject(TasksService);
+  private readonly toasts = inject(ToastController);
+
+  readonly project = signal<Project | null>(null);
+  readonly team = signal<ProjectTeamMember[]>([]);
+  readonly artifacts = signal<ProjectArtifact[]>([]);
+  readonly openTasks = signal<Task[]>([]);
+  readonly tm = signal<TmProject | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly tasksError = signal<string | null>(null);
+  readonly busy = signal(new Set<string>());
+
+  readonly htmlToText = htmlToText;
+  readonly initials = initials;
+  readonly personColor = personColor;
+  readonly assetUrl = resolveAssetUrl;
+
+  readonly band = computed(() => bandColor(this.project()?.color ?? this.tm()?.color));
+  readonly canEdit = computed(() => this.tm()?.permissions.canEdit ?? false);
+
   readonly backHref = computed(() => {
     const fromQuery = safeInAppReturn(this.returnToQuery());
     if (fromQuery) return fromQuery;
     return this.accountId ? `/tabs/accounts/${this.accountId}` : '/tabs/projects';
   });
 
-  readonly project = signal<Project | null>(null);
-  readonly error = signal<string | null>(null);
-  readonly tasks = signal<Task[]>([]);
-  readonly tasksLoading = signal(true);
-  readonly tasksError = signal<string | null>(null);
-  readonly busy = signal(new Set<string>());
-  // View settings, restored from and saved to this phone per board (core/board-prefs.ts).
-  readonly showDone = signal(false);
-  readonly hideEmpty = signal(false);
-  readonly view = signal<'all' | 'mine' | 'unassigned'>('all');
-  readonly collapsed = signal(new Set<string>());
-  readonly doneId = '__done';
+  readonly tasksBoardHref = computed(() =>
+    this.accountId ? `/tabs/accounts/${this.accountId}/projects/${this.id}/tasks` : `/tabs/projects/${this.id}/tasks`,
+  );
 
-  private readonly router = inject(Router);
-  private readonly overlays = inject(OverlaysService);
-  private readonly auth = inject(AuthService);
-  private readonly alerts = inject(AlertController);
-  private readonly picker = inject(PickerService);
-  readonly tm = signal<TmProject | null>(null);
-  readonly canEdit = computed(() => this.tm()?.permissions.canEdit ?? false);
-  readonly band = computed(() => bandColor(this.project()?.color ?? this.tm()?.color));
-
-  readonly menu = computed<MenuItem[]>(() => [
-    ...(this.canEdit()
-      ? [
-          { label: 'Add task', icon: 'plus', handler: () => this.addTask() },
-          { label: 'Add section', icon: 'list-plus', handler: () => this.addSection() },
-        ]
-      : []),
-    { label: 'View settings', icon: 'sliders-horizontal', group: 'view', handler: () => this.openViewSettings() },
-  ]);
-
-  /** People on this board, shown as avatars top right. */
-  readonly members = computed(() => this.tm()?.members ?? []);
-
-  readonly viewLabel = computed(() => ({ all: 'All tasks', mine: 'My tasks', unassigned: 'Unassigned' })[this.view()]);
-
-  /** Tasks in the chosen view (all, mine, unassigned). */
-  private readonly visible = computed(() => {
-    const me = this.auth.currentUser()?.id;
-    const v = this.view();
-    return this.tasks().filter((t) => (v === 'mine' ? t.assignee?.id === me : v === 'unassigned' ? !t.assignee : true));
+  readonly descriptionText = computed(() => {
+    const d = this.project()?.description;
+    return d ? htmlToText(d) : '';
   });
 
-  /** Open tasks by section (Asana's list), unsectioned first, then Completed when shown. */
-  // Search within this project (the header's search button, via SearchContextService).
-  readonly searching = signal(false);
-  readonly query = signal('');
-  @ViewChild('boardSearch') private boardSearch?: ElementRef<HTMLElement>;
-  @ViewChild(IonContent) private content?: IonContent;
-  private readonly searchContext = inject(SearchContextService);
-  private releaseSearch?: () => void;
+  readonly files = computed(() => this.artifacts().filter((a) => a.type === 'FILE'));
+  readonly links = computed(() => this.artifacts().filter((a) => a.type === 'LINK'));
+  readonly notes = computed(() => this.artifacts().filter((a) => a.type === 'NOTE'));
 
-  readonly groups = computed(() => {
-    const sections = this.tm()?.sections ?? [];
-    const q = this.query().trim().toLowerCase();
-    if (q) {
-      // Searching: every matching task, open or done, under its section; empty sections hidden.
-      const hits = this.visible().filter((t) => t.name.toLowerCase().includes(q));
-      const open = hits.filter((t) => !t.isCompleted);
-      return [
-        { id: '', name: sections.length ? '(no section)' : 'Tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
-        ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
-        { id: this.doneId, name: 'Completed', tasks: hits.filter((t) => t.isCompleted) },
-      ].filter((g) => g.tasks.length);
+  readonly taskPreview = computed(() =>
+    [...this.openTasks()]
+      .filter((t) => !t.isCompleted)
+      .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '9999').localeCompare(dueOnDateKey(b.dueOn) ?? '9999'))
+      .slice(0, OPEN_TASK_PREVIEW),
+  );
+
+  readonly openTaskCount = computed(() => this.openTasks().filter((t) => !t.isCompleted).length);
+
+  readonly menu = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.project()?.inTaskManager) {
+      items.push({ label: 'Task board', icon: 'layout-list', handler: () => void this.router.navigateByUrl(this.tasksBoardHref()) });
     }
-    const open = this.visible().filter((t) => !t.isCompleted);
-    const groups = [
-      { id: '', name: sections.length ? '(no section)' : 'Tasks', tasks: open.filter((t) => !t.sectionId || !sections.some((s) => s.id === t.sectionId)) },
-      ...sections.map((s) => ({ id: s.id, name: s.name, tasks: open.filter((t) => t.sectionId === s.id) })),
-    ].filter((g) => g.tasks.length || (!this.hideEmpty() && (g.id || !sections.length)));
-    if (this.showDone()) {
-      const done = this.visible()
-        .filter((t) => t.isCompleted)
-        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
-      if (done.length) groups.push({ id: this.doneId, name: 'Completed', tasks: done });
+    if (this.canEdit()) {
+      items.push({ label: 'Add task', icon: 'plus', handler: () => this.addTask() });
     }
-    return groups;
+    return items;
   });
 
-  constructor(
-    route: ActivatedRoute,
-    private readonly projectsService: ProjectsService,
-    private readonly tasksService: TasksService,
-    private readonly toasts: ToastController,
-  ) {
-    const prefs = loadBoardPrefs(this.id);
-    this.view.set(prefs.view);
-    this.showDone.set(prefs.showDone);
-    this.hideEmpty.set(prefs.hideEmpty);
-    this.collapsed.set(new Set(prefs.collapsed));
-    effect(() =>
-      saveBoardPrefs(this.id, {
-        view: this.view(),
-        showDone: this.showDone(),
-        hideEmpty: this.hideEmpty(),
-        collapsed: [...this.collapsed()],
-      }),
-    );
-    void this.load();
+  ionViewWillEnter(): void {
+    void this.load(this.project() === null);
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.load();
+    await this.load(false);
     await event.target.complete();
   }
 
-  openTask(task: Task): void {
-    const board = this.router.url.split('?')[0];
-    const upstream = safeInAppReturn(this.route.snapshot.queryParamMap.get('returnTo'));
-    void this.router.navigate(
-      ['/tabs/tasks', task.id],
-      upstream ? { queryParams: { returnTo: board, via: upstream } } : { queryParams: { returnTo: board } },
-    );
+  contactName(c: { firstName: string; lastName: string }): string {
+    return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || 'Contact';
   }
 
-  ionViewWillEnter(): void {
-    this.releaseSearch = this.searchContext.use({ start: () => this.startSearch() });
-    // Ionic keeps this board cached when you drill into a task; refresh so assignee and other edits show up.
-    if (this.project()?.inTaskManager && !this.tasksLoading()) {
-      void this.loadTasks();
-    }
+  contactMeta(...parts: (string | null | undefined)[]): string {
+    return parts.filter((v): v is string => typeof v === 'string' && !!v).join(' · ') || 'Contact';
   }
 
-  ionViewWillLeave(): void {
-    this.releaseSearch?.();
+  fileHref(a: ProjectArtifact): string | null {
+    if (!a.fileUrl) return null;
+    return resolveAssetUrl(`/api/uploads/${a.fileUrl}`) ?? null;
   }
 
-  /** Runs inside the search button's tap: open the field and focus it so the keyboard comes up. */
-  startSearch(): void {
-    const box = this.boardSearch?.nativeElement;
-    if (!box) {
-      void this.overlays.openSearch();
-      return;
-    }
-    box.classList.add('is-open');
-    box.querySelector('input')?.focus({ preventScroll: true });
-    this.searching.set(true);
-    void this.content?.scrollToTop(200);
-  }
-
-  stopSearch(): void {
-    this.query.set('');
-    this.searching.set(false);
-    (this.boardSearch?.nativeElement.querySelector('input') as HTMLInputElement | null)?.blur();
-  }
-
-  searchEverywhere(): void {
-    const q = this.query().trim();
-    this.stopSearch();
-    void this.overlays.openSearch(q);
-  }
-
-  toggleGroup(id: string): void {
-    this.collapsed.update((set) => {
-      const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  sectionMenu(group: { id: string; name: string }): void {
-    void this.overlays.openMenu([
-      { label: 'Add task to this section', icon: 'plus', handler: () => this.addTask(group.id) },
-      ...(group.id ? [{ label: 'Rename section', icon: 'pencil', handler: () => this.renameSection(group.id, group.name) }] : []),
-    ]);
-  }
-
-  /** Who is on this board (read only for now; adding people happens on the web). */
-  showMembers(): void {
+  showTeam(): void {
     void this.picker.pick({
-      title: 'Members',
-      options: this.members().map((m) => ({ id: m.id, label: m.name, sub: m.email, person: true, avatarUrl: m.avatarUrl, tag: m.isGuest ? 'Guest' : null })),
+      title: 'People on this project',
+      options: this.team().map((m) => ({
+        id: m.id,
+        label: m.name,
+        sub: m.isLead ? 'Lead' : m.email,
+        person: true,
+        avatarUrl: m.avatarUrl,
+        tag: m.isGuest ? 'Guest' : m.isLead ? 'Lead' : null,
+      })),
     });
   }
 
-  openViewSettings(): void {
-    void this.overlays.openMenu(
-      [
-        { label: 'Show completed tasks', icon: 'circle-check', group: 'Show', toggle: { value: this.showDone(), change: (on) => this.showDone.set(on) } },
-        { label: 'Hide empty sections', icon: 'eye-off', group: 'Show', toggle: { value: this.hideEmpty(), change: (on) => this.hideEmpty.set(on) } },
-        { label: 'Tasks', icon: 'user-round', group: 'Filter', value: this.viewLabel(), chevron: true, handler: () => this.openViewPicker() },
-      ],
-      {
-        title: 'Manage view',
-        subtitle: 'List',
-        groupLabels: true,
-        action: {
-          label: 'Reset',
-          handler: () => {
-            this.showDone.set(false);
-            this.hideEmpty.set(false);
-            this.view.set('all');
-          },
-        },
-      },
-    );
-  }
-
-  openViewPicker(): void {
-    const pick = (v: 'all' | 'mine' | 'unassigned') => () => this.view.set(v);
-    void this.overlays.openMenu([
-      { label: 'All tasks', icon: 'list-checks', selected: this.view() === 'all', handler: pick('all') },
-      { label: 'My tasks', icon: 'user-round', selected: this.view() === 'mine', handler: pick('mine') },
-      { label: 'Unassigned', icon: 'circle-dashed', selected: this.view() === 'unassigned', handler: pick('unassigned') },
-    ]);
-  }
-
-  async addSection(): Promise<void> {
-    const name = await this.askName('Add section', '');
-    if (!name) return;
-    await this.saveSection(this.tasksService.addSection(this.id, name), 'That section did not save.');
-  }
-
-  async renameSection(id: string, current: string): Promise<void> {
-    const name = await this.askName('Rename section', current);
-    if (!name || name === current) return;
-    await this.saveSection(this.tasksService.renameSection(id, name), 'That section was not renamed.');
-  }
-
-  private async askName(header: string, value: string): Promise<string | null> {
-    const alert = await this.alerts.create({
-      header,
-      inputs: [{ name: 'name', value, placeholder: 'Section name', attributes: { autocapitalize: 'sentences' } }],
-      buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Save', role: 'confirm' }],
+  openTask(task: Task): void {
+    void this.router.navigate(['/tabs/tasks', task.id], {
+      queryParams: { returnTo: this.router.url.split('?')[0] },
     });
-    await alert.present();
-    const { data, role } = await alert.onDidDismiss<{ values: { name: string } }>();
-    return role === 'confirm' ? (data?.values.name ?? '').trim() || null : null;
-  }
-
-  private async saveSection(call: Observable<unknown>, failMessage: string): Promise<void> {
-    try {
-      await firstValueFrom(call);
-      await this.loadTasks();
-    } catch {
-      const t = await this.toasts.create({ message: failMessage, duration: 2000, position: 'top', color: 'danger' });
-      await t.present();
-    }
-  }
-
-  async addTask(sectionId = ''): Promise<void> {
-    if (await this.overlays.addTask({ projectId: this.id, sectionId })) await this.loadTasks();
   }
 
   async toggle(task: Task): Promise<void> {
-    await toggleTaskCompleted(task, this.tasks, this.busy, this.tasksService, this.toasts);
+    await toggleTaskCompleted(task, this.openTasks, this.busy, this.tasksService, this.toasts);
   }
 
-  private async load(): Promise<void> {
+  async addTask(): Promise<void> {
+    if (await this.overlays.addTask({ projectId: this.id })) await this.loadOpenTasks();
+  }
+
+  private async load(showSkeleton: boolean): Promise<void> {
+    if (showSkeleton) this.loading.set(true);
     try {
       const project = await firstValueFrom(this.projectsService.get(this.id));
       this.project.set(project);
       this.error.set(null);
-      if (project.inTaskManager) await this.loadTasks();
+      const [team, artifacts] = await Promise.all([
+        firstValueFrom(this.projectsService.team(this.id)).catch(() => [] as ProjectTeamMember[]),
+        firstValueFrom(this.artifactsService.forProject(this.id)).catch(() => [] as ProjectArtifact[]),
+      ]);
+      this.team.set(team);
+      this.artifacts.set(artifacts);
+      if (project.inTaskManager) {
+        await this.loadOpenTasks();
+        const tm = await firstValueFrom(this.tasksService.project(this.id)).catch(() => null);
+        this.tm.set(tm);
+      } else {
+        this.openTasks.set([]);
+        this.tm.set(null);
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'this project'));
+    } finally {
+      this.loading.set(false);
     }
   }
 
-  private async loadTasks(): Promise<void> {
+  private async loadOpenTasks(): Promise<void> {
     try {
-      // Top-level tasks only (the API leaves subtasks out of this list).
-      const [tasks, tm] = await Promise.all([
-        firstValueFrom(this.tasksService.forProject(this.id)),
-        firstValueFrom(this.tasksService.project(this.id)).catch(() => null),
-      ]);
-      this.tasks.set(tasks);
-      this.tm.set(tm);
+      const tasks = await firstValueFrom(this.tasksService.forProject(this.id, 'incomplete'));
+      this.openTasks.set(tasks);
       this.tasksError.set(null);
     } catch (err) {
       this.tasksError.set(apiErrorMessage(err, 'tasks'));
-    } finally {
-      this.tasksLoading.set(false);
     }
   }
 }
