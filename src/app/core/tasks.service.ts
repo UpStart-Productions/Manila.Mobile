@@ -100,6 +100,11 @@ export function dueOnDateKey(dueOn: string | null | undefined): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
 }
 
+/** Calendar day this task is due. Uses dueOn, then dueAt; null if neither is set. */
+export function taskDueKey(task: Pick<Task, 'dueOn' | 'dueAt'>): string | null {
+  return dueOnDateKey(task.dueOn) ?? dueOnDateKey(task.dueAt);
+}
+
 /** Local-calendar day for a date-only ISO string (YYYY-MM-DD), avoiding UTC shifts. */
 export function parseDueOn(dueOn: string): Date {
   const key = dueOnDateKey(dueOn) ?? dueOn;
@@ -112,7 +117,7 @@ export const DUE_SOON_OVERDUE_DAYS = 7;
 export const DUE_SOON_AHEAD_DAYS = 7;
 export const DUE_SOON_SHOWN = 5;
 
-function localTodayKey(now = new Date()): string {
+export function localTodayKey(now = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
@@ -146,16 +151,17 @@ export function dueSoonTasks(
   const open = tasks.filter((t) => !t.isCompleted || stillVisibleCompletedIds?.has(t.id));
 
   const olderOverdue = open.filter((t) => {
-    const key = dueOnDateKey(t.dueOn);
+    const key = taskDueKey(t);
     return !!key && key < overdueCutoff;
   }).length;
 
   const inWindowList = open
     .filter((t) => {
-      const key = dueOnDateKey(t.dueOn);
-      return !!key && key >= overdueCutoff && key <= upcomingEnd;
+      const key = taskDueKey(t);
+      // Assigned open work with no date still belongs here (treat as today).
+      return !key || (key >= overdueCutoff && key <= upcomingEnd);
     })
-    .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '').localeCompare(dueOnDateKey(b.dueOn) ?? ''));
+    .sort((a, b) => (taskDueKey(a) ?? today).localeCompare(taskDueKey(b) ?? today));
 
   return {
     shown: inWindowList.slice(0, DUE_SOON_SHOWN),
@@ -175,13 +181,14 @@ export function dueTodayAndOverdueTasks(
         ['overdue', 'today'].includes(dueBucket(t)) &&
         (!t.isCompleted || stillVisibleCompletedIds?.has(t.id)),
     )
-    .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '').localeCompare(dueOnDateKey(b.dueOn) ?? ''));
+    .sort((a, b) => (taskDueKey(a) ?? '').localeCompare(taskDueKey(b) ?? ''));
 }
 
-export function dueBucket(task: Pick<Task, 'dueOn'>, now = new Date()): DueBucket {
-  if (!task.dueOn) return 'none';
+export function dueBucket(task: Pick<Task, 'dueOn' | 'dueAt'>, now = new Date()): DueBucket {
+  const key = taskDueKey(task);
+  if (!key) return 'none';
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((parseDueOn(task.dueOn).getTime() - today.getTime()) / 86400000);
+  const days = Math.round((parseDueOn(key).getTime() - today.getTime()) / 86400000);
   if (days < 0) return 'overdue';
   if (days === 0) return 'today';
   if (days <= 7) return 'upcoming';

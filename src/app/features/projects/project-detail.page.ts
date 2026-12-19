@@ -23,7 +23,7 @@ import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MenuItem, OverlaysService } from '../../core/overlays.service';
 import { ProjectsService } from '../../core/projects.service';
 import { ArtifactsService } from '../../core/artifacts.service';
-import { TasksService, dueOnDateKey, htmlToText } from '../../core/tasks.service';
+import { TasksService, htmlToText, taskDueKey } from '../../core/tasks.service';
 import { Project, ProjectArtifact, ProjectTeamMember, Task, TmProject } from '../../core/models';
 import { apiErrorMessage, bandColor, initials, personColor } from '../../shared/initials';
 import { ProjectIconComponent } from '../../shared/project-icon.component';
@@ -137,7 +137,7 @@ export class ProjectDetailPage implements ViewWillEnter {
   readonly taskPreview = computed(() =>
     [...this.openTasks()]
       .filter((t) => !t.isCompleted)
-      .sort((a, b) => (dueOnDateKey(a.dueOn) ?? '9999').localeCompare(dueOnDateKey(b.dueOn) ?? '9999'))
+      .sort((a, b) => (taskDueKey(a) ?? '9999').localeCompare(taskDueKey(b) ?? '9999'))
       .slice(0, OPEN_TASK_PREVIEW),
   );
 

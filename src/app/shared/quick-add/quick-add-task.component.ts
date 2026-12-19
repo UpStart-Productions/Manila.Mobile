@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { IonButton } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
-import { TasksService, dueLabel } from '../../core/tasks.service';
+import { TasksService, dueLabel, localTodayKey } from '../../core/tasks.service';
 import { AuthService } from '../../core/auth.service';
 import { Person, Task, TaskSection, TmProjectSummary } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
@@ -185,8 +185,9 @@ export class QuickAddTaskComponent implements OnInit {
   show(opts: QuickAddOptions): Promise<Task | null> {
     this.resolve?.(null);
     this.name = '';
-    this.assignee.set(null);
-    this.dueOn.set(null);
+    const me = this.auth.currentUser();
+    this.assignee.set(me ? { id: me.id, name: me.name, avatarUrl: me.avatarUrl, email: me.email } : null);
+    this.dueOn.set(localTodayKey());
     this.error.set(null);
     this.added.set(0);
     this.lastCreated = null;
@@ -340,7 +341,7 @@ export class QuickAddTaskComponent implements OnInit {
       .then((people) => {
         if (me && !people.some((p) => p.id === me.id)) people = [{ id: me.id, name: me.name, avatarUrl: me.avatarUrl, email: me.email }, ...people];
         this.people.set(people);
-        if (!this.assignee() && me) {
+        if (me && this.assignee()?.id === me.id) {
           const self = people.find((p) => p.id === me.id);
           if (self) this.assignee.set(self);
         }

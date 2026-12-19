@@ -24,10 +24,7 @@ import { MyWeekService } from './my-week.service';
     IonSpinner,
   ],
   template: `
-    <div class="manila-section-head">
-      My week
-      <a class="manila-section-action" routerLink="/tabs/tasks">Tasks</a>
-    </div>
+    <div class="manila-section-head">My week</div>
 
     <div class="manila-segment my-week-segment">
       <ion-segment [value]="tab()" (ionChange)="setTab($any($event).detail.value)">

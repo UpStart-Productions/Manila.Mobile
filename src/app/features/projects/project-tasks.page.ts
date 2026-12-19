@@ -1,5 +1,5 @@
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { safeInAppReturn } from '../../core/nav';
@@ -39,7 +39,6 @@ import { SearchContextService } from '../../core/search-context.service';
   selector: 'app-project-tasks',
   templateUrl: 'project-tasks.page.html',
   imports: [SkeletonListComponent, 
-    RouterLink,
     LucideAngularModule,
     TaskRowComponent,
     DetailHeaderComponent,
