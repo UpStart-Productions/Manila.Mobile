@@ -34,6 +34,13 @@
                 @if (subtitle(account); as sub) {
                   <p class="manila-row__sub">{{ sub }}</p>
                 }
+                @if (account.tags.length) {
+                  <div class="manila-chip-row manila-chip-row--compact">
+                    @for (tag of account.tags; track tag) {
+                      <span class="manila-chip manila-chip--sm manila-chip--muted">{{ tag }}</span>
+                    }
+                  </div>
+                }
               </ion-label>
             </ion-item>
           }

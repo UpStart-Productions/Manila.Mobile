@@ -4,12 +4,13 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PropertyGuideItem } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { DynamicLucideComponent } from '../../shared/dynamic-lucide.component';
-import { guideBodyHtml, guideFields, guideHasBody } from './property-guide.util';
+import { guideFields, guideHasBody } from './property-guide.util';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 /** One property guide entry: photo, a standard entry's fields (Wi-Fi network and password…) and instructions. */
 @Component({
   selector: 'app-property-guide-entry-sheet',
-  imports: [LucideAngularModule, DynamicLucideComponent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],
+  imports: [LucideAngularModule, DynamicLucideComponent, RichContentComponent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent],
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
@@ -39,7 +40,7 @@ import { guideBodyHtml, guideFields, guideHasBody } from './property-guide.util'
       }
       @if (guideHasBody(entry.body)) {
         <div class="manila-page-pad guide-body">
-          <div class="t-body t-rich" [innerHTML]="guideBodyHtml(entry.body)"></div>
+          <app-rich-content [content]="entry.body" />
         </div>
       } @else if (!entry.photoUrl && !fields.length) {
         <div class="manila-page-pad">
@@ -79,7 +80,6 @@ export class PropertyGuideEntrySheet {
   get fields() {
     return guideFields(this.entry.fields);
   }
-  readonly guideBodyHtml = guideBodyHtml;
   readonly guideHasBody = guideHasBody;
   private readonly modal = inject(ModalController);
 

@@ -573,6 +573,12 @@ ion-item .manila-tile {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+
+  /* Tight wrap under a list row title (account tags, …). */
+  &.manila-chip-row--compact {
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
 }
 
 .manila-chip {
@@ -627,6 +633,14 @@ ion-item .manila-tile {
   &.manila-chip--invoice {
     padding: var(--space-1) var(--space-2);
     font: var(--t-secondary);
+    white-space: nowrap;
+  }
+
+  /** Compact tag pills (several per list row). Pair with a color modifier. */
+  &.manila-chip--sm {
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    font: var(--t-caption);
     white-space: nowrap;
   }
 

@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Browser } from '@capacitor/browser';
-import { IonItem, IonLabel, IonSpinner } from '@ionic/angular/standalone';
+import { IonItem, IonLabel, IonSpinner, ModalController } from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { WEB_APP_URL } from '../../core/record-links';
 import { initials, personColor } from '../../shared/initials';
+import { bottomSheet } from '../../shared/sheets/bottom-sheet';
 import type { MyWeekBadgeTone, MyWeekNav, MyWeekRow } from './my-week.types';
 
 @Component({
@@ -77,6 +78,7 @@ export class MyWeekRowComponent {
   @Output() done = new EventEmitter<MyWeekRow>();
 
   private readonly router = inject(Router);
+  private readonly modals = inject(ModalController);
 
   readonly initials = initials;
   readonly color = personColor;
@@ -118,6 +120,16 @@ export class MyWeekRowComponent {
     if (!nav) return;
     if (nav.kind === 'route') {
       await this.router.navigate(nav.path);
+      return;
+    }
+    if (nav.kind === 'pipeline') {
+      const { PipelineCardSheet } = await import('./pipeline-card.sheet');
+      const modal = await this.modals.create({
+        component: PipelineCardSheet,
+        componentProps: { leadId: nav.leadId },
+        ...bottomSheet({ height: 0.5 }),
+      });
+      await modal.present();
       return;
     }
     const q = nav.query

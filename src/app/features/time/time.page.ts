@@ -33,6 +33,7 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { CalendarService } from '../../shared/calendar/calendar.service';
 import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
 import { isoToDate, localIsoDate, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
+import { richContentPlain } from '../../shared/rich-text/rich-content.util';
 
 /** Time, Harvest style: a week strip to move through weeks and days, that day's entries, and + to add time. */
 @Component({
@@ -51,6 +52,7 @@ export class TimePage implements ViewWillEnter {
   readonly router = inject(Router);
 
   readonly formatMinutes = formatMinutes;
+  readonly entryNote = richContentPlain;
   readonly weekStart = signal(startOfWeek());
   readonly selected = signal(today());
   readonly entries = signal<TimeEntry[]>([]);

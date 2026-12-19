@@ -17,6 +17,7 @@ import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { Contact, contactName } from '../../core/models';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 @Component({
   selector: 'app-person-detail-sheet',
@@ -28,7 +29,8 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
     IonButton,
     IonTitle,
     IonContent,
-  IonSkeletonText,
+    IonSkeletonText,
+    RichContentComponent,
   ],
   template: `
     <ion-header class="manila-surface">
@@ -101,7 +103,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
               </div>
             }
             @if (c.notes) {
-              <p class="person-sheet-notes t-body t-pre t-muted">{{ c.notes }}</p>
+              <app-rich-content class="person-sheet-notes" [content]="c.notes" klass="t-body t-muted" />
             }
           </div>
         }

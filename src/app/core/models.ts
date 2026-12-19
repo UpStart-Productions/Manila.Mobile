@@ -24,6 +24,14 @@ export interface CurrentUser {
 
 export type AccountJourney = 'PROSPECT' | 'CLIENT' | 'NONE';
 
+/** CRM dimensions on GET /clients (tags, services, …). */
+export interface AccountDimensions {
+  tags?: string[];
+  services?: string[];
+  products?: string[];
+  focus?: string[];
+}
+
 /** GET /clients ("Accounts" in the Manila UI). */
 export interface Account {
   id: string;
@@ -41,7 +49,12 @@ export interface Account {
   journey: AccountJourney;
   isActive: boolean;
   lastContactAt: string | null;
+  /** Normalized from API `dimensions.tags`. */
+  tags: string[];
 }
+
+/** Raw GET /clients row before tag normalization. */
+export type AccountApi = Omit<Account, 'tags'> & { dimensions?: AccountDimensions };
 
 /** GET /projects and GET /projects/:id. */
 export interface ProjectContact {
@@ -622,4 +635,37 @@ export interface PropertyMessage {
 
 export interface PropertyTopicDetail extends PropertyTopic {
   messages: PropertyMessage[];
+}
+
+/** GET /pipelines — board names and lanes (to label a card). */
+export interface PipelineBoard {
+  id: string;
+  name: string;
+  stages: { id: string; name: string }[];
+}
+
+/** GET /leads/:id — pipeline card (My week next-step modal). */
+export interface PipelineCard {
+  id: string;
+  organization: string;
+  stage: string;
+  nextAction: string | null;
+  nextActionDate: string | null;
+  primaryContact: string | null;
+  email: string | null;
+  phone: string | null;
+  estimatedValue: number | null;
+  source: string | null;
+  category: string | null;
+  clientId: string | null;
+  client?: { id: string; name: string } | null;
+  website: string | null;
+  lastContactDate: string | null;
+  expectedCloseDate?: string | null;
+  warmConnection?: string | null;
+  pipelineId?: string | null;
+  /** Lane id (same field as the web board's `stageId`). */
+  stageId?: string | null;
+  pipeline?: { id: string; name: string } | null;
+  pipelineStage?: { id: string; name: string } | null;
 }

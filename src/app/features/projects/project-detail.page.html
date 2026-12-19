@@ -24,8 +24,8 @@
           }
         </div>
       </div>
-      @if (descriptionText()) {
-        <p class="t-body project-description">{{ descriptionText() }}</p>
+      @if (p.description) {
+        <app-rich-content [content]="p.description" klass="t-body project-description" />
       }
     </div>
 
@@ -107,7 +107,7 @@
         <div class="manila-card manila-card--pad">
           <p class="t-body-strong">{{ n.title }}</p>
           @if (n.content) {
-            <p class="t-secondary project-note-body">{{ htmlToText(n.content) }}</p>
+            <app-rich-content [content]="n.content" klass="t-body t-secondary project-note-body" />
           }
         </div>
       }

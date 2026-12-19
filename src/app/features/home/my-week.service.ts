@@ -15,9 +15,12 @@ import type { MyWeekNav, MyWeekRow } from './my-week.types';
 import {
   addDaysKey,
   dateKey,
+  dateOnlyKey,
   daysBetween,
+  daysBetweenKeys,
   dueLabelDay,
   longDate,
+  longDateOnly,
   relativeTime,
   time12,
   todayKey,
@@ -209,9 +212,10 @@ export class MyWeekService {
   }
 
   private nextStepRow(r: QueueRow): MyWeekRow {
-    const days = r.at ? daysBetween(r.at) : 0;
+    const due = dateOnlyKey(r.at);
+    const days = due ? daysBetweenKeys(due, this.today) : r.at ? daysBetween(r.at) : 0;
     let nav: MyWeekNav | null = null;
-    if (r.leadId) nav = { kind: 'web', path: `/pipeline/${r.leadId}` };
+    if (r.leadId) nav = { kind: 'pipeline', leadId: r.leadId };
     else if (r.clientId) nav = { kind: 'route', path: ['/tabs/accounts', r.clientId] };
     return {
       key: `next:${r.refKey}`,
@@ -220,11 +224,11 @@ export class MyWeekService {
       nav,
       icon: 'circle-arrow-right',
       badge: r.overdue
-        ? { label: `${days}d`, tone: 'danger', hint: `Overdue by ${days} ${days === 1 ? 'day' : 'days'} (due ${longDate(r.at)})` }
+        ? { label: `${days}d`, tone: 'danger', hint: `Overdue by ${days} ${days === 1 ? 'day' : 'days'} (due ${longDateOnly(r.at)})` }
         : r.dueToday
           ? { label: 'Today', tone: 'warn', hint: 'Due today' }
-          : r.at
-            ? { label: dueLabelDay(dateKey(new Date(r.at)), this.today), tone: 'secondary', hint: `Due ${longDate(r.at)}` }
+          : due
+            ? { label: dueLabelDay(due, this.today), tone: 'secondary', hint: `Due ${longDateOnly(r.at)}` }
             : undefined,
       done:
         r.clientId && !r.leadId

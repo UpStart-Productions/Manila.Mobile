@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
-import { Account } from './models';
+import { Account, AccountApi } from './models';
+
+function normalizeAccount(raw: AccountApi): Account {
+  const { dimensions, ...rest } = raw;
+  return { ...rest, tags: dimensions?.tags ?? [] };
+}
 
 /** Accounts are `clients` in the API. The list leaves out prospects by default. */
 @Injectable({ providedIn: 'root' })
@@ -9,7 +14,7 @@ export class AccountsService {
   constructor(private readonly api: ApiService) {}
 
   list(): Observable<Account[]> {
-    return this.api.get<Account[]>('/clients');
+    return this.api.get<AccountApi[]>('/clients').pipe(map((rows) => rows.map(normalizeAccount)));
   }
 
   /** Active clients and rental properties the person can reach, by name: the picker for invoices (same as web). */
@@ -18,7 +23,7 @@ export class AccountsService {
   }
 
   get(id: string): Observable<Account> {
-    return this.api.get<Account>(`/clients/${id}`);
+    return this.api.get<AccountApi>(`/clients/${id}`).pipe(map(normalizeAccount));
   }
 
   create(body: {
@@ -34,7 +39,7 @@ export class AccountsService {
     notes?: string;
     journey?: Account['journey'];
   }): Observable<Account> {
-    return this.api.post<Account>('/clients', {
+    return this.api.post<AccountApi>('/clients', {
       journey: body.journey ?? 'NONE',
       name: body.name,
       email: body.email,
@@ -46,6 +51,6 @@ export class AccountsService {
       website: body.website,
       linkedInUrl: body.linkedInUrl,
       notes: body.notes,
-    });
+    }).pipe(map(normalizeAccount));
   }
 }

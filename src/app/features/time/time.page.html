@@ -52,7 +52,7 @@
               <span class="t-secondary t-muted">{{ e.projectTask?.name || e.task?.name }}</span>
             }
             @if (e.description) {
-              <span class="t-secondary t-faint t-clamp-2 notes">{{ e.description }}</span>
+              <span class="t-secondary t-faint t-clamp-2 notes">{{ entryNote(e.description) }}</span>
             }
           </span>
           @if (e.stoppedAt) {

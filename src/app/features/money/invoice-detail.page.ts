@@ -12,11 +12,12 @@ import { shellFor } from '../../core/shell';
 import { leaveDeleted } from '../../core/nav';
 import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
 import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 /** One invoice: status, amounts and lines. Drafts can be sent, edited, or deleted when allowed. */
 @Component({
   selector: 'app-invoice-detail',
-  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, IonContent, IonButton, IonSpinner],
+  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, RichContentComponent, IonContent, IonButton, IonSpinner],
   template: `
     <app-detail-header [backHref]="backHref"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -58,7 +59,9 @@ import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-acce
         }
         @if (i.notes) {
           <div class="manila-section-head">Notes</div>
-          <div class="manila-card manila-card--pad t-body t-pre">{{ i.notes }}</div>
+          <div class="manila-card manila-card--pad">
+            <app-rich-content [content]="i.notes" />
+          </div>
         }
         @if (sendError()) {
           <p class="manila-error manila-page-pad">{{ sendError() }}</p>

@@ -1,20 +1,4 @@
-/** Quill HTML or plain text with line breaks for read-only display (same source as admin). */
-export function guideBodyHtml(body: string | null | undefined): string {
-  const raw = body?.trim() ?? '';
-  if (!raw) return '';
-  if (raw.includes('<')) return raw;
-  return raw.replace(/\n/g, '<br>');
-}
-
-export function guideHasBody(body: string | null | undefined): boolean {
-  const raw = body?.trim() ?? '';
-  if (!raw) return false;
-  if (raw.includes('<')) {
-    const text = raw.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
-    return text.length > 0;
-  }
-  return true;
-}
+export { hasRichContent as guideHasBody, richContentHtml as guideBodyHtml } from '../../shared/rich-text/rich-content.util';
 /**
  * Labels for standard entries' fields, mirroring PROPERTY_GUIDE_STANDARD in Manila.Platform (libs/shared stays.ts).
  * A key not listed here (a field added there later) falls back to its words: "quietHours" → "Quiet hours".

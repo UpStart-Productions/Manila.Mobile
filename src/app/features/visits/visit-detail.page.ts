@@ -28,6 +28,7 @@ import { PropertyTopic } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
 import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 import { addVisitToDeviceCalendar } from './visit-device-calendar';
 import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util';
 
@@ -38,7 +39,7 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
  */
 @Component({
   selector: 'app-visit-detail',
-  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, DynamicLucideComponent, PropertyMessagesRowComponent, IonContent, IonRefresher, IonRefresherContent, IonButton, IonSpinner],
+  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, DynamicLucideComponent, PropertyMessagesRowComponent, RichContentComponent, IonContent, IonRefresher, IonRefresherContent, IonButton, IonSpinner],
   template: `
     <app-detail-header
       backHref="/tabs/visits"
@@ -169,12 +170,9 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
 
         @if (v.notes) {
           <div class="manila-section-head">Notes</div>
-          @if (isRichText(v.notes)) {
-            <!-- Notes written on the web are rich text; Angular sanitizes the HTML. -->
-            <div class="manila-card manila-card--pad t-body t-rich" [innerHTML]="v.notes"></div>
-          } @else {
-            <div class="manila-card manila-card--pad t-body t-pre">{{ v.notes }}</div>
-          }
+          <div class="manila-card manila-card--pad">
+            <app-rich-content [content]="v.notes" />
+          </div>
         }
 
         @if (error()) {
@@ -308,12 +306,6 @@ export class VisitDetailPage implements ViewWillEnter {
     });
     blurOnClose(modal);
     await modal.present();
-  }
-
-  /** Apple Maps on iPhone, Google Maps elsewhere. */
-  /** Notes saved from the web's editor are HTML; ones typed elsewhere are plain text with line breaks. */
-  isRichText(notes: string): boolean {
-    return /<\/?[a-z][^>]*>/i.test(notes);
   }
 
   mapsUrl(address: string): string {

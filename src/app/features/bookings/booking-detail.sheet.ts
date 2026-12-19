@@ -11,10 +11,11 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 import { Booking } from '../../core/models';
 import { formatBookingWhen, bookingOrganization } from './bookings.util';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 @Component({
   selector: 'app-booking-detail-sheet',
-  imports: [LucideAngularModule, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent],
+  imports: [LucideAngularModule, RichContentComponent, IonHeader, IonToolbar, IonButtons, IonButton, IonTitle, IonContent],
   template: `
     <ion-header class="manila-surface">
       <ion-toolbar>
@@ -54,7 +55,7 @@ import { formatBookingWhen, bookingOrganization } from './bookings.util';
           <a class="t-body t-ellipsis" [href]="'mailto:' + booking.guestEmail">{{ booking.guestEmail }}</a>
         </div>
         @if (booking.guestMessage) {
-          <p class="booking-sheet-notes t-body t-pre t-muted">{{ booking.guestMessage }}</p>
+          <app-rich-content class="booking-sheet-notes" [content]="booking.guestMessage" klass="t-body t-muted" />
         }
       </div>
     </ion-content>

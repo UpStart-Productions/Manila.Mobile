@@ -23,7 +23,8 @@ import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { MenuItem, OverlaysService } from '../../core/overlays.service';
 import { ProjectsService } from '../../core/projects.service';
 import { ArtifactsService } from '../../core/artifacts.service';
-import { TasksService, htmlToText, taskDueKey } from '../../core/tasks.service';
+import { TasksService, taskDueKey } from '../../core/tasks.service';
+import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 import { Project, ProjectArtifact, ProjectTeamMember, Task, TmProject } from '../../core/models';
 import { apiErrorMessage, bandColor, initials, personColor } from '../../shared/initials';
 import { ProjectIconComponent } from '../../shared/project-icon.component';
@@ -45,6 +46,7 @@ const OPEN_TASK_PREVIEW = 5;
     RouterLink,
     LucideAngularModule,
     TaskRowComponent,
+    RichContentComponent,
     DetailHeaderComponent,
     IonContent,
     IonRefresher,
@@ -107,7 +109,6 @@ export class ProjectDetailPage implements ViewWillEnter {
   readonly tasksError = signal<string | null>(null);
   readonly busy = signal(new Set<string>());
 
-  readonly htmlToText = htmlToText;
   readonly initials = initials;
   readonly personColor = personColor;
   readonly assetUrl = resolveAssetUrl;
@@ -124,11 +125,6 @@ export class ProjectDetailPage implements ViewWillEnter {
   readonly tasksBoardHref = computed(() =>
     this.accountId ? `/tabs/accounts/${this.accountId}/projects/${this.id}/tasks` : `/tabs/projects/${this.id}/tasks`,
   );
-
-  readonly descriptionText = computed(() => {
-    const d = this.project()?.description;
-    return d ? htmlToText(d) : '';
-  });
 
   readonly files = computed(() => this.artifacts().filter((a) => a.type === 'FILE'));
   readonly links = computed(() => this.artifacts().filter((a) => a.type === 'LINK'));
