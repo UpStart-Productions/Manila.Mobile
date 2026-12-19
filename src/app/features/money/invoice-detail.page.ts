@@ -21,7 +21,6 @@ import {
 } from './invoice.util';
 import { InvoicePartyAvatarComponent } from './invoice-party-avatar.component';
 import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
-import { isSampleId } from '../../core/sample-money';
 import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 /** One invoice: status, amounts and lines. Drafts can be sent, edited, or deleted when allowed. */
@@ -85,9 +84,6 @@ import { RichContentComponent } from '../../shared/rich-text/rich-content.compon
           <div class="manila-card manila-card--pad">
             <app-rich-content [content]="i.notes" />
           </div>
-        }
-        @if (isSample()) {
-          <p class="manila-note manila-page-pad">Sample invoice for testing. It isn't saved anywhere; turn sample data off in More.</p>
         }
         @if (sendError()) {
           <p class="manila-error manila-page-pad">{{ sendError() }}</p>
@@ -154,21 +150,19 @@ export class InvoiceDetailPage implements ViewWillEnter {
     return !!i && invoiceIsOverdue(i);
   });
 
-  readonly isSample = computed(() => isSampleId(this.invoice()?.id));
-
   readonly canEdit = computed(() => {
     const i = this.invoice();
-    return !!i && !isSampleId(i.id) && canEditInvoice(this.auth.currentUser(), i);
+    return !!i && canEditInvoice(this.auth.currentUser(), i);
   });
 
   readonly canSend = computed(() => {
     const i = this.invoice();
-    return !!i && !isSampleId(i.id) && canSendInvoice(this.auth.currentUser(), i);
+    return !!i && canSendInvoice(this.auth.currentUser(), i);
   });
 
   readonly canDelete = computed(() => {
     const i = this.invoice();
-    return !!i && !isSampleId(i.id) && canDeleteInvoice(this.auth.currentUser(), i);
+    return !!i && canDeleteInvoice(this.auth.currentUser(), i);
   });
 
   readonly invoiceStatusListLabel = invoiceStatusListLabel;

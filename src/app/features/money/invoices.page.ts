@@ -194,7 +194,7 @@ export class InvoicesPage implements ViewDidEnter {
   private async load(showSkeleton: boolean): Promise<void> {
     if (showSkeleton) this.loading.set(true);
     await Promise.all([
-      firstValueFrom(this.moneyService.invoicePreviewForDisplay('TENANT', ALL_UNBILLED_FROM, localToday()))
+      firstValueFrom(this.moneyService.invoicePreview('TENANT', ALL_UNBILLED_FROM, localToday()))
         .then((p) => {
           this.preview.set(p);
           this.previewError.set(null);

@@ -1,8 +1,6 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { AuthService } from './auth.service';
-import { isSampleId, sampleInvoice, sampleInvoices, sampleMoneyEnabled, withSamplePreview } from './sample-money';
 import {
   Expense,
   ExpenseCategory,
@@ -49,15 +47,10 @@ export interface ExpensePayload {
 /** Invoices and expenses, shown together on the Money tab. */
 @Injectable({ providedIn: 'root' })
 export class MoneyService {
-  private readonly auth = inject(AuthService);
-
   constructor(private readonly api: ApiService) {}
 
-  /** With sample money data on (More), sample invoices come first; real ones are unchanged. */
   invoices(): Observable<Invoice[]> {
-    const real = this.api.get<Invoice[]>('/invoices');
-    if (!sampleMoneyEnabled()) return real;
-    return real.pipe(map((list) => [...sampleInvoices(this.auth.currentUser()), ...list]));
+    return this.api.get<Invoice[]>('/invoices');
   }
 
   expenses(params: { userId?: string; from?: string; to?: string } = {}): Observable<Expense[]> {
@@ -93,20 +86,7 @@ export class MoneyService {
     return this.api.get<InvoicePreview>('/invoices/preview', { billTo, periodType: 'custom', from, to, clientId });
   }
 
-  /**
-   * The same preview for showing only (the Money tab's Ready to invoice), with sample items added when sample money
-   * data is on. Never use this for the invoice builder: sample items must not reach a real invoice.
-   */
-  invoicePreviewForDisplay(billTo: InvoiceBillTo, from: string, to: string): Observable<InvoicePreview> {
-    const real = this.invoicePreview(billTo, from, to);
-    return sampleMoneyEnabled() && billTo === 'TENANT' ? real.pipe(map(withSamplePreview)) : real;
-  }
-
   invoice(id: string): Observable<InvoiceDetailResponse> {
-    if (isSampleId(id)) {
-      const sample = sampleInvoice(id, this.auth.currentUser());
-      if (sample) return of(sample);
-    }
     return this.api.get<InvoiceDetailResponse>(`/invoices/${id}`);
   }
 
