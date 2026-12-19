@@ -30,13 +30,12 @@ export function canSendInvoice(user: CurrentUser | null, invoice: InvoiceAccessS
   return canManageDraftInvoice(user, invoice);
 }
 
-/**
- * Drafts: creator or admin. Sent: admin only. Other statuses: admin only (matches "can't delete sent" for non-admins).
- */
+/** Hard-delete: drafts (creator or admin), or voided invoices (admin). Sent and paid must be unsent or voided on the web first. */
 export function canDeleteInvoice(user: CurrentUser | null, invoice: InvoiceAccessSnapshot): boolean {
   if (!user) return false;
   if (invoice.status === 'DRAFT') return canManageDraftInvoice(user, invoice);
-  return isTenantAdmin(user);
+  if (invoice.status === 'VOID') return isTenantAdmin(user);
+  return false;
 }
 
 export type InvoiceLineDetail = {

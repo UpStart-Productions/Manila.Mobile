@@ -1,6 +1,11 @@
 import type { Expense } from '../../core/models';
 import { formatDay } from '../../core/dates';
 
+/** Swipe-delete and sheet delete: locked once the expense is on an invoice. */
+export function expenseCanDelete(e: Pick<Expense, 'billingInvoice' | 'reimbursementInvoice'>): boolean {
+  return !e.billingInvoice && !e.reimbursementInvoice;
+}
+
 /** Where an expense you'll be paid back for stands, in plain words: "Not invoiced yet", "On INV-0002", "Paid back". */
 export function expenseStatusLabel(e: Pick<Expense, 'reimbursementStatus' | 'reimbursementInvoice' | 'billingInvoice'>): string {
   if (e.reimbursementStatus === 'REIMBURSED') return 'Paid back';

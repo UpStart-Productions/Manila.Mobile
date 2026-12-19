@@ -224,12 +224,12 @@ export class InvoiceDetailPage implements ViewWillEnter {
   async confirmDelete(): Promise<void> {
     const i = this.invoice();
     if (!i || !canDeleteInvoice(this.auth.currentUser(), i)) return;
-    const sent = i.status !== 'DRAFT';
     const alert = await this.alerts.create({
       header: 'Delete this invoice?',
-      message: sent
-        ? `Delete ${i.displayNumber}? This cannot be undone.`
-        : `Delete draft ${i.displayNumber} for ${money(i.total)}? This cannot be undone.`,
+      message:
+        i.status === 'VOID'
+          ? `Remove voided invoice ${i.displayNumber}? This cannot be undone.`
+          : `Delete draft ${i.displayNumber} for ${money(i.total)}? This cannot be undone.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         { text: 'Delete', role: 'destructive', handler: () => void this.doDelete() },

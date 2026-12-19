@@ -50,21 +50,56 @@
       ]; track group.label) {
         @if (group.items.length) {
           <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
-          @for (r of group.items; track r.invoice.id) {
-            <a class="manila-row" [routerLink]="['/tabs/invoices', r.invoice.id]">
-              <app-invoice-party-avatar [party]="r.party" [flow]="r.flow"></app-invoice-party-avatar>
-              <span class="manila-row__text">
-                <span class="manila-row__title">{{ r.party.name }}</span>
-                <span class="manila-row__sub manila-invoice-row-meta">
-                  <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(r.invoice.status, isOverdue(r.invoice))">
-                    {{ invoiceStatusListLabel(r.invoice) }}
-                  </span>
-                  <span [class.t-danger]="isOverdue(r.invoice)">{{ r.invoice.displayNumber }} · {{ r.statusLine }}</span>
-                </span>
-              </span>
-              <span class="manila-row__value t-numeric" [class]="r.flowClass" [attr.aria-label]="(r.flow === 'in' ? 'Money in ' : 'Money out ') + money(r.invoice.total)">{{ r.amount }}</span>
-            </a>
-          }
+          <ion-list lines="none" class="manila-rows-list">
+              @for (r of group.items; track r.invoice.id) {
+                @if (canDeleteInvoice(r.invoice)) {
+                  <ion-item-sliding>
+                    <ion-item lines="full" [button]="true" [detail]="false" (click)="openInvoice(r.invoice.id)">
+                      <app-invoice-party-avatar slot="start" [party]="r.party" [flow]="r.flow"></app-invoice-party-avatar>
+                      <ion-label class="ion-text-wrap">
+                        <div class="manila-row__title">{{ r.party.name }}</div>
+                        <div class="manila-row__sub manila-invoice-row-meta">
+                          <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(r.invoice.status, isOverdue(r.invoice))">
+                            {{ invoiceStatusListLabel(r.invoice) }}
+                          </span>
+                          <span [class.t-danger]="isOverdue(r.invoice)">{{ r.invoice.displayNumber }} · {{ r.statusLine }}</span>
+                        </div>
+                      </ion-label>
+                      <span
+                        slot="end"
+                        class="manila-row__value t-numeric"
+                        [class]="r.flowClass"
+                        [attr.aria-label]="(r.flow === 'in' ? 'Money in ' : 'Money out ') + money(r.invoice.total)"
+                      >{{ r.amount }}</span>
+                    </ion-item>
+                    <ion-item-options slot="end">
+                      <ion-item-option color="danger" aria-label="Delete" (click)="swipeDeleteInvoice(r, $event)">
+                        <ion-icon slot="icon-only" name="trash"></ion-icon>
+                      </ion-item-option>
+                    </ion-item-options>
+                  </ion-item-sliding>
+                } @else {
+                  <ion-item lines="full" [button]="true" [detail]="false" (click)="openInvoice(r.invoice.id)">
+                    <app-invoice-party-avatar slot="start" [party]="r.party" [flow]="r.flow"></app-invoice-party-avatar>
+                    <ion-label class="ion-text-wrap">
+                      <div class="manila-row__title">{{ r.party.name }}</div>
+                      <div class="manila-row__sub manila-invoice-row-meta">
+                        <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(r.invoice.status, isOverdue(r.invoice))">
+                          {{ invoiceStatusListLabel(r.invoice) }}
+                        </span>
+                        <span [class.t-danger]="isOverdue(r.invoice)">{{ r.invoice.displayNumber }} · {{ r.statusLine }}</span>
+                      </div>
+                    </ion-label>
+                    <span
+                      slot="end"
+                      class="manila-row__value t-numeric"
+                      [class]="r.flowClass"
+                      [attr.aria-label]="(r.flow === 'in' ? 'Money in ' : 'Money out ') + money(r.invoice.total)"
+                    >{{ r.amount }}</span>
+                  </ion-item>
+                }
+              }
+          </ion-list>
         }
       }
     }
@@ -80,29 +115,52 @@
     }
     @for (day of expenseDays(); track day.label) {
       <div class="manila-section-head">{{ day.label }}</div>
-      @for (line of day.items; track line.kind === 'expense' ? line.expense.id : line.row.invoice.id) {
-        @if (line.kind === 'expense') {
-          @let e = line.expense;
-          <a class="manila-row" [routerLink]="['/tabs/expenses', e.id]" [queryParams]="{ returnTo: '/tabs/money' }">
-            <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
-            <span class="manila-row__text">
-              <span class="manila-row__title">{{ e.description }}</span>
-              <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
-            </span>
-            <span class="manila-row__value">{{ money(e.amount) }}</span>
-          </a>
-        } @else {
-          <!-- A crew bill you paid: spending, shown with who you paid. Opens the invoice. -->
-          <a class="manila-row" [routerLink]="['/tabs/invoices', line.row.invoice.id]">
-            <app-invoice-party-avatar [party]="line.row.party" flow="out"></app-invoice-party-avatar>
-            <span class="manila-row__text">
-              <span class="manila-row__title">Paid {{ line.row.party.name }}</span>
-              <span class="manila-row__sub">Invoice {{ line.row.invoice.displayNumber }}</span>
-            </span>
-            <span class="manila-row__value">{{ money(line.amount) }}</span>
-          </a>
-        }
-      }
+      <ion-list lines="none" class="manila-rows-list">
+          @for (line of day.items; track line.kind === 'expense' ? line.expense.id : line.row.invoice.id) {
+            @if (line.kind === 'expense') {
+              @let e = line.expense;
+              @if (expenseCanDelete(e)) {
+                <ion-item-sliding>
+                  <ion-item lines="full" [button]="true" [detail]="false" (click)="openExpense(e.id)">
+                    <span slot="start" class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl">
+                      <i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide>
+                    </span>
+                    <ion-label class="ion-text-wrap">
+                      <div class="manila-row__title">{{ e.description }}</div>
+                      <div class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</div>
+                    </ion-label>
+                    <span slot="end" class="manila-row__value">{{ money(e.amount) }}</span>
+                  </ion-item>
+                  <ion-item-options slot="end">
+                    <ion-item-option color="danger" aria-label="Delete" (click)="swipeDeleteExpense(e, $event)">
+                      <ion-icon slot="icon-only" name="trash"></ion-icon>
+                    </ion-item-option>
+                  </ion-item-options>
+                </ion-item-sliding>
+              } @else {
+                <ion-item lines="full" [button]="true" [detail]="false" (click)="openExpense(e.id)">
+                  <span slot="start" class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl">
+                    <i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide>
+                  </span>
+                  <ion-label class="ion-text-wrap">
+                    <div class="manila-row__title">{{ e.description }}</div>
+                    <div class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</div>
+                  </ion-label>
+                  <span slot="end" class="manila-row__value">{{ money(e.amount) }}</span>
+                </ion-item>
+              }
+            } @else {
+              <ion-item lines="full" [button]="true" [detail]="false" (click)="openInvoice(line.row.invoice.id)">
+                <app-invoice-party-avatar slot="start" [party]="line.row.party" flow="out"></app-invoice-party-avatar>
+                <ion-label class="ion-text-wrap">
+                  <div class="manila-row__title">Paid {{ line.row.party.name }}</div>
+                  <div class="manila-row__sub">Invoice {{ line.row.invoice.displayNumber }}</div>
+                </ion-label>
+                <span slot="end" class="manila-row__value">{{ money(line.amount) }}</span>
+              </ion-item>
+            }
+          }
+      </ion-list>
     }
   }
 

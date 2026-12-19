@@ -15,13 +15,21 @@
 
 /* Each entry is its own white card. */
 .entry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
   width: calc(100% - 2 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
   color: var(--manila-navy);
   text-align: left;
+
+  ion-list {
+    padding: 0;
+    background: transparent;
+  }
+
+  .time-entry-item {
+    --min-height: auto;
+    --padding-start: var(--space-4);
+    --padding-end: var(--space-4);
+    --inner-padding-end: 0;
+  }
 
   .notes {
     margin-top: var(--space-1);

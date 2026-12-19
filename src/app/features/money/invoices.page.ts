@@ -1,7 +1,24 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonButton, IonContent, IonRefresher, IonRefresherContent, RefresherCustomEvent, ViewDidEnter } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonButton,
+  IonContent,
+  IonIcon,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonLabel,
+  IonList,
+  IonRefresher,
+  IonRefresherContent,
+  ModalController,
+  RefresherCustomEvent,
+  ToastController,
+  ViewDidEnter,
+} from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { MainHeaderComponent } from '../../shared/main-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
@@ -10,12 +27,25 @@ import { MoneyService } from '../../core/money.service';
 import { Invoice, InvoicePreview, InvoicePreviewLine, canUseArea, money } from '../../core/models';
 import { formatBusinessMomentDay } from '../../core/dates';
 import { apiErrorMessage } from '../../shared/initials';
+import { TimeEntriesService } from '../../core/time-entries.service';
+import { TimeEntrySheet } from '../time/time-entry.sheet';
 import { ALL_UNBILLED_FROM, invoiceWorkLineTitle, localToday } from './invoice.util';
 import { myBillsToBusiness } from './my-invoices.page';
+import { openExpenseSheet } from './expense.sheet';
+import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
+import { TimerService } from '../../core/timer.service';
 
 /** One thing not invoiced yet, for the expanded Ready to invoice list. */
 /** detail: the date, plus an expense's category ("Supplies · Nov 6"). */
-type ReadyItem = { key: string; title: string; detail: string; amount: number; expense: boolean };
+type ReadyItem = {
+  key: string;
+  title: string;
+  detail: string;
+  amount: number;
+  expense: boolean;
+  expenseId?: string;
+  timeEntryId?: string;
+};
 
 /**
  * Your money (the crew's Money tab). Ready to invoice: the total and what it's made of, tap to see each item, and
@@ -23,7 +53,23 @@ type ReadyItem = { key: string; title: string; detail: string; amount: number; e
  */
 @Component({
   selector: 'app-invoices',
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, SkeletonListComponent, IonContent, IonRefresher, IonRefresherContent, IonButton],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    MainHeaderComponent,
+    SkeletonListComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonButton,
+    IonList,
+    IonItemSliding,
+    IonItem,
+    IonLabel,
+    IonItemOptions,
+    IonItemOption,
+    IonIcon,
+  ],
   template: `
     <app-main-header title="Money"></app-main-header>
     <ion-content class="manila-list-content">
@@ -45,18 +91,43 @@ type ReadyItem = { key: string; title: string; detail: string; amount: number; e
               </button>
               @if (expanded()) {
                 <div class="ready__list">
-                  @for (x of readyItems(); track x.key) {
-                    <div class="ready__item">
-                      <span class="manila-row__text">
-                        <span class="t-body">{{ x.title }}</span>
-                        <span class="manila-row__sub manila-invoice-row-meta">
-                          <span class="manila-chip manila-chip--status" [class]="x.expense ? 'manila-chip--warn' : 'manila-chip--muted'">{{ x.expense ? 'Expense' : 'Service' }}</span>
-                          <span>{{ x.detail }}</span>
-                        </span>
-                      </span>
-                      <span class="t-body t-numeric">{{ money(x.amount) }}</span>
-                    </div>
-                  }
+                  <ion-list lines="none">
+                    @for (x of readyItems(); track x.key) {
+                      @if (x.expenseId || x.timeEntryId) {
+                        <ion-item-sliding>
+                          <ion-item class="ready__item-ion" lines="full" [button]="true" [detail]="false" (click)="openReadyItem(x)">
+                            <ion-label class="ion-text-wrap">
+                              <div class="t-body">{{ x.title }}</div>
+                              <div class="manila-row__sub manila-invoice-row-meta">
+                                <span class="manila-chip manila-chip--status" [class]="x.expense ? 'manila-chip--warn' : 'manila-chip--muted'">{{ x.expense ? 'Expense' : 'Service' }}</span>
+                                <span>{{ x.detail }}</span>
+                              </div>
+                            </ion-label>
+                            <span slot="end" class="ready__trail">
+                              <span class="t-body t-numeric">{{ money(x.amount) }}</span>
+                              <i-lucide name="chevron-right" [size]="18" class="t-muted"></i-lucide>
+                            </span>
+                          </ion-item>
+                          <ion-item-options slot="end">
+                            <ion-item-option color="danger" aria-label="Delete" (click)="swipeDeleteReadyItem(x, $event)">
+                              <ion-icon slot="icon-only" name="trash"></ion-icon>
+                            </ion-item-option>
+                          </ion-item-options>
+                        </ion-item-sliding>
+                      } @else {
+                        <ion-item class="ready__item-ion" lines="full" [detail]="false">
+                          <ion-label class="ion-text-wrap">
+                            <div class="t-body">{{ x.title }}</div>
+                            <div class="manila-row__sub manila-invoice-row-meta">
+                              <span class="manila-chip manila-chip--status" [class]="x.expense ? 'manila-chip--warn' : 'manila-chip--muted'">{{ x.expense ? 'Expense' : 'Service' }}</span>
+                              <span>{{ x.detail }}</span>
+                            </div>
+                          </ion-label>
+                          <span slot="end" class="t-body t-numeric">{{ money(x.amount) }}</span>
+                        </ion-item>
+                      }
+                    }
+                  </ion-list>
                 </div>
               }
             } @else {
@@ -115,14 +186,25 @@ type ReadyItem = { key: string; title: string; detail: string; amount: number; e
         text-align: left;
       }
       .ready__list {
+        margin: 0 calc(-1 * var(--space-4));
+        width: calc(100% + 2 * var(--space-4));
         border-top: 1px solid var(--manila-border);
       }
-      .ready__item {
-        display: flex;
+      .ready__list ion-list {
+        padding: 0;
+        background: transparent;
+      }
+      .ready__item-ion {
+        --background: var(--manila-card);
+        --padding-start: var(--space-4);
+        --padding-end: var(--space-4);
+        --inner-padding-end: 0;
+        --min-height: auto;
+      }
+      .ready__trail {
+        display: inline-flex;
         align-items: center;
-        gap: var(--space-3);
-        padding: var(--space-2) 0;
-        border-bottom: 1px solid var(--manila-border);
+        gap: var(--space-2);
       }
     `,
   ],
@@ -131,6 +213,11 @@ export class InvoicesPage implements ViewDidEnter {
   private readonly moneyService = inject(MoneyService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly timeEntries = inject(TimeEntriesService);
+  private readonly modals = inject(ModalController);
+  private readonly timer = inject(TimerService);
+  private readonly alerts = inject(AlertController);
+  private readonly toasts = inject(ToastController);
 
   readonly money = money;
   readonly preview = signal<InvoicePreview | null>(null);
@@ -191,6 +278,108 @@ export class InvoicesPage implements ViewDidEnter {
     void this.router.navigate(['/tabs/invoices/new'], { queryParams: { billTo: 'TENANT' } });
   }
 
+  async openExpense(id: string): Promise<void> {
+    await openExpenseSheet(this.modals, id, '/tabs/invoices');
+    await this.load(false);
+  }
+
+  openReadyItem(x: ReadyItem): void {
+    if (x.expenseId) void this.openExpense(x.expenseId);
+    else if (x.timeEntryId) void this.openTimeEntry(x.timeEntryId);
+  }
+
+  async swipeDeleteReadyItem(x: ReadyItem, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (x.expenseId) await this.swipeDeleteReadyExpense(x.expenseId, x.title, x.amount, event);
+    else if (x.timeEntryId) await this.swipeDeleteReadyTimeEntry(x.timeEntryId, event);
+  }
+
+  private async swipeDeleteReadyExpense(id: string, title: string, amount: number, event: Event): Promise<void> {
+    const sliding = slidingFromEvent(event);
+    const alert = await this.alerts.create({
+      header: 'Delete this expense?',
+      message: `${title} for ${money(amount)}. This can't be undone.`,
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      await sliding?.close().catch(() => undefined);
+      return;
+    }
+    await fadeOutSlidingRow(sliding);
+    try {
+      await firstValueFrom(this.moneyService.deleteExpense(id));
+      const t = await this.toasts.create({ message: 'Expense deleted.', duration: 2200, position: 'top' });
+      await t.present();
+      await this.load(false);
+    } catch (err) {
+      const t = await this.toasts.create({
+        message: apiErrorMessage(err, 'this expense'),
+        duration: 2800,
+        position: 'top',
+        color: 'danger',
+      });
+      await t.present();
+      await this.load(false);
+    }
+  }
+
+  private async swipeDeleteReadyTimeEntry(id: string, event: Event): Promise<void> {
+    const sliding = slidingFromEvent(event);
+    const alert = await this.alerts.create({
+      header: 'Delete this entry?',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      await sliding?.close().catch(() => undefined);
+      return;
+    }
+    await fadeOutSlidingRow(sliding);
+    try {
+      const entry = await firstValueFrom(this.timeEntries.get(id));
+      await firstValueFrom(this.timeEntries.remove(id));
+      if (!entry.stoppedAt) await this.timer.refresh();
+      const t = await this.toasts.create({ message: 'Time entry deleted.', duration: 2200, position: 'top' });
+      await t.present();
+      await this.load(false);
+    } catch (err) {
+      const t = await this.toasts.create({
+        message: apiErrorMessage(err, 'this entry'),
+        duration: 2800,
+        position: 'top',
+        color: 'danger',
+      });
+      await t.present();
+      await this.load(false);
+    }
+  }
+
+  async openTimeEntry(id: string): Promise<void> {
+    try {
+      const entry = await firstValueFrom(this.timeEntries.get(id));
+      const modal = await this.modals.create({
+        component: TimeEntrySheet,
+        componentProps: { day: new Date(entry.startedAt), entry },
+        presentingElement: document.querySelector('ion-router-outlet') ?? undefined,
+      });
+      await modal.present();
+      const { role } = await modal.onDidDismiss();
+      if (role === 'saved') await this.load(false);
+    } catch {
+      // Entry gone or no access — refresh the preview.
+      await this.load(false);
+    }
+  }
+
   private async load(showSkeleton: boolean): Promise<void> {
     if (showSkeleton) this.loading.set(true);
     await Promise.all([
@@ -219,13 +408,29 @@ function workLines(p: InvoicePreview): InvoicePreviewLine[] {
  */
 function item(l: InvoicePreviewLine, key: string, expense: boolean): ReadyItem {
   const day = l.startedAt ? formatBusinessMomentDay(l.startedAt, { month: 'short', day: 'numeric' }) : '';
-  if (!expense) return { key, title: invoiceWorkLineTitle(l.description), detail: day, amount: l.amount, expense };
+  if (!expense) {
+    return {
+      key,
+      title: invoiceWorkLineTitle(l.description),
+      detail: day,
+      amount: l.amount,
+      expense,
+      timeEntryId: l.timeEntryIds[0],
+    };
+  }
   const [head = '', ...rest] = l.description.split('\n').map((x) => x.trim());
   const dash = head.indexOf(' — ');
   const category = dash >= 0 ? head.slice(dash + 3).trim() : head;
   const bought = rest.filter(Boolean).join(' ');
   const detail = [bought && category ? category : '', day].filter(Boolean).join(' · ');
-  return { key, title: bought || category || 'Expense', detail, amount: l.amount, expense };
+  return {
+    key,
+    title: bought || category || 'Expense',
+    detail,
+    amount: l.amount,
+    expense,
+    expenseId: l.expenseIds?.[0],
+  };
 }
 
 function count(n: number, noun: string): string {

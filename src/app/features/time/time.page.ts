@@ -2,8 +2,16 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  AlertController,
   IonButton,
   IonContent,
+  IonIcon,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonLabel,
+  IonList,
   IonRefresher,
   IonRefresherContent,
   ModalController,
@@ -34,13 +42,30 @@ import { CalendarService } from '../../shared/calendar/calendar.service';
 import { WeekStripComponent } from '../../shared/week-strip/week-strip.component';
 import { isoToDate, localIsoDate, weekRangeLabel } from '../../shared/week-strip/week-strip.util';
 import { richContentPlain } from '../../shared/rich-text/rich-content.util';
+import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
 
 /** Time, Harvest style: a week strip to move through weeks and days, that day's entries, and + to add time. */
 @Component({
   selector: 'app-time',
   templateUrl: 'time.page.html',
   styleUrls: ['time.page.scss'],
-  imports: [SkeletonListComponent, WeekStripComponent, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonButton],
+  imports: [
+    SkeletonListComponent,
+    WeekStripComponent,
+    LucideAngularModule,
+    MainHeaderComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonButton,
+    IonList,
+    IonItemSliding,
+    IonItem,
+    IonLabel,
+    IonItemOptions,
+    IonItemOption,
+    IonIcon,
+  ],
 })
 export class TimePage implements ViewWillEnter {
   readonly timer = inject(TimerService);
@@ -48,6 +73,7 @@ export class TimePage implements ViewWillEnter {
   private readonly auth = inject(AuthService);
   private readonly modals = inject(ModalController);
   private readonly toasts = inject(ToastController);
+  private readonly alerts = inject(AlertController);
   private readonly calendar = inject(CalendarService);
   readonly router = inject(Router);
 
@@ -236,6 +262,34 @@ export class TimePage implements ViewWillEnter {
 
   async edit(e: TimeEntry): Promise<void> {
     await this.openSheet({ day: new Date(e.startedAt), entry: e });
+  }
+
+  async swipeDeleteEntry(e: TimeEntry, event: Event): Promise<void> {
+    event.stopPropagation();
+    const sliding = slidingFromEvent(event);
+    const alert = await this.alerts.create({
+      header: 'Delete this entry?',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      await sliding?.close().catch(() => undefined);
+      return;
+    }
+    await fadeOutSlidingRow(sliding);
+    const snapshot = this.entries();
+    this.entries.update((list) => list.filter((x) => x.id !== e.id));
+    try {
+      await firstValueFrom(this.entriesService.remove(e.id));
+      if (!e.stoppedAt) await this.timer.refresh();
+    } catch {
+      this.entries.set(snapshot);
+      await this.toast('That entry could not be deleted.');
+    }
   }
 
   async stop(event?: Event): Promise<void> {

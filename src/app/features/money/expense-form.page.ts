@@ -94,15 +94,13 @@ import { businessTodayKey, dateOnlyFromKey, dateOnlyKey } from '../../core/dates
       @if (error()) {
         <p class="manila-error">{{ error() }}</p>
       }
-      @if (isEdit && !lockedOnInvoice) {
-        <div class="manila-page-pad">
-          <ion-button fill="clear" color="danger" expand="block" [disabled]="saving()" (click)="confirmDelete()">Delete expense</ion-button>
-        </div>
-      }
       <div class="manila-page-pad manila-form-actions">
         <ion-button expand="block" [disabled]="saving() || loading()" (click)="save()">
           @if (saving()) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ isEdit ? 'Save changes' : 'Save expense' }} }
         </ion-button>
+        @if (isEdit && !lockedOnInvoice) {
+          <ion-button fill="clear" color="danger" expand="block" [disabled]="saving()" (click)="confirmDelete()">Delete expense</ion-button>
+        }
       </div>
     </ion-content>
   `,
@@ -154,7 +152,7 @@ export class ExpenseFormPage implements OnInit {
   /** Where to go back to (the invoice builder or Invoices send their own address). */
   readonly returnTo =
     safeInAppReturn(this.route.snapshot.queryParamMap.get('returnTo')) ?? (this.isCrew ? '/tabs/invoices' : '/tabs/money');
-  readonly backHref = this.isEdit ? `/tabs/expenses/${this.editId}` : this.returnTo;
+  readonly backHref = this.returnTo;
   /** Set when opened from the invoice builder so flags match client vs business invoices. */
   private readonly invoiceBillTo = this.route.snapshot.queryParamMap.get('billTo');
   private readonly invoiceClientId = this.route.snapshot.queryParamMap.get('clientId');

@@ -8,6 +8,7 @@ import {
   IonFooter,
   IonTextarea,
   IonList,
+  IonButton,
   AlertController,
   ModalController,
   ToastController,
@@ -21,7 +22,6 @@ import { CommentComposerComponent } from '../../shared/rich-text/comment-compose
 import { QuickAddTaskService } from '../../shared/quick-add/quick-add-task.service';
 import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
-import { MenuItem } from '../../core/overlays.service';
 import { TasksService, dueBucket, dueLabel } from '../../core/tasks.service';
 import { AuthService } from '../../core/auth.service';
 import { Person, Task, TaskDetail } from '../../core/models';
@@ -50,6 +50,7 @@ import { formatBusinessMoment } from '../../core/dates';
     IonFooter,
     IonTextarea,
     IonList,
+    IonButton,
   ],
 })
 export class TaskDetailPage implements ViewWillEnter {
@@ -100,12 +101,6 @@ export class TaskDetailPage implements ViewWillEnter {
   });
   readonly comments = computed(() => (this.task()?.comments ?? []).filter((c) => c.kind === 'COMMENT'));
   readonly activity = computed(() => (this.task()?.comments ?? []).filter((c) => c.kind !== 'COMMENT'));
-
-  readonly menu = computed<MenuItem[]>(() => {
-    const items: MenuItem[] = [];
-    if (this.canEdit()) items.push({ label: 'Delete task', role: 'destructive', handler: () => this.confirmDelete() });
-    return items;
-  });
 
   ionViewWillEnter(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
@@ -279,7 +274,7 @@ export class TaskDetailPage implements ViewWillEnter {
     return q;
   }
 
-  private async confirmDelete(): Promise<void> {
+  async confirmDelete(): Promise<void> {
     const t = this.task();
     if (!t) return;
     const alert = await this.alerts.create({

@@ -45,26 +45,37 @@
       <p class="manila-note t-center">No time on this day yet. Tap + to add an entry.</p>
     } @else {
       @for (e of dayEntries(); track e.id) {
-        <button type="button" class="manila-card entry" (click)="edit(e)">
-          <span class="manila-row__text">
-            <span class="t-body">{{ e.project?.name || e.client?.name || 'No project' }}@if (e.project?.client?.name) { ({{ e.project?.client?.name }})}</span>
-            @if (e.projectTask?.name || e.task?.name) {
-              <span class="t-secondary t-muted">{{ e.projectTask?.name || e.task?.name }}</span>
-            }
-            @if (e.description) {
-              <span class="t-secondary t-faint t-clamp-2 notes">{{ entryNote(e.description) }}</span>
-            }
-          </span>
-          @if (e.stoppedAt) {
-            <span class="time-btn" role="button" aria-label="Start again" (click)="resume(e, $event)">
-              <i-lucide name="play" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
-            </span>
-          } @else {
-            <span class="time-btn is-running" role="button" aria-label="Stop timer" (click)="stop($event)">
-              <i-lucide name="square" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
-            </span>
-          }
-        </button>
+        <div class="manila-card entry">
+          <ion-list lines="none">
+            <ion-item-sliding>
+              <ion-item class="time-entry-item" lines="none" [button]="true" [detail]="false" (click)="edit(e)">
+                <ion-label class="ion-text-wrap">
+                  <div class="t-body">{{ e.project?.name || e.client?.name || 'No project' }}@if (e.project?.client?.name) { ({{ e.project?.client?.name }})}</div>
+                  @if (e.projectTask?.name || e.task?.name) {
+                    <div class="t-secondary t-muted">{{ e.projectTask?.name || e.task?.name }}</div>
+                  }
+                  @if (e.description) {
+                    <div class="t-secondary t-faint t-clamp-2 notes">{{ entryNote(e.description) }}</div>
+                  }
+                </ion-label>
+                @if (e.stoppedAt) {
+                  <button type="button" slot="end" class="time-btn" aria-label="Start again" (click)="resume(e, $event)">
+                    <i-lucide name="play" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
+                  </button>
+                } @else {
+                  <button type="button" slot="end" class="time-btn is-running" aria-label="Stop timer" (click)="stop($event)">
+                    <i-lucide name="square" [size]="14"></i-lucide><span class="t-numeric">{{ formatMinutes(minutes(e)) }}</span>
+                  </button>
+                }
+              </ion-item>
+              <ion-item-options slot="end">
+                <ion-item-option color="danger" aria-label="Delete" (click)="swipeDeleteEntry(e, $event)">
+                  <ion-icon slot="icon-only" name="trash"></ion-icon>
+                </ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+          </ion-list>
+        </div>
       }
     }
   </div>

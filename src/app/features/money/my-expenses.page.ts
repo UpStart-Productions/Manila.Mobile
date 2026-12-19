@@ -1,7 +1,23 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IonContent, IonRefresher, IonRefresherContent, ModalController, RefresherCustomEvent, ViewWillEnter } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonContent,
+  IonIcon,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonLabel,
+  IonList,
+  IonRefresher,
+  IonRefresherContent,
+  ModalController,
+  RefresherCustomEvent,
+  ToastController,
+  ViewWillEnter,
+} from '@ionic/angular/standalone';
 import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { SkeletonListComponent } from '../../shared/skeleton-list.component';
@@ -10,13 +26,28 @@ import { MoneyService } from '../../core/money.service';
 import { Expense, money, toNumber } from '../../core/models';
 import { dateOnlyKey, formatDay } from '../../core/dates';
 import { apiErrorMessage } from '../../shared/initials';
-import { expenseStatusChipClass, expenseStatusLabel } from './expense.util';
+import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
+import { expenseCanDelete, expenseStatusChipClass, expenseStatusLabel } from './expense.util';
 import { openExpenseSheet } from './expense.sheet';
 
 /** Every expense you've logged, newest first by month, with where each stands. Tap one to see it. */
 @Component({
   selector: 'app-my-expenses',
-  imports: [LucideAngularModule, DetailHeaderComponent, SkeletonListComponent, IonContent, IonRefresher, IonRefresherContent],
+  imports: [
+    LucideAngularModule,
+    DetailHeaderComponent,
+    SkeletonListComponent,
+    IonContent,
+    IonRefresher,
+    IonRefresherContent,
+    IonList,
+    IonItemSliding,
+    IonItem,
+    IonLabel,
+    IonItemOptions,
+    IonItemOption,
+    IonIcon,
+  ],
   template: `
     <app-detail-header backHref="/tabs/invoices" title="Your expenses"></app-detail-header>
     <ion-content class="manila-list-content">
@@ -35,19 +66,46 @@ import { openExpenseSheet } from './expense.sheet';
         @for (m of months(); track m.key) {
           <div class="manila-section-head">{{ m.label }} <span class="t-secondary t-muted t-numeric">{{ money(m.total) }}</span></div>
           <div class="manila-card">
-            @for (e of m.items; track e.id) {
-              <button type="button" class="manila-row" (click)="open(e)">
-                <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
-                <span class="manila-row__text">
-                  <span class="manila-row__title">{{ e.description }}</span>
-                  <span class="manila-row__sub manila-invoice-row-meta">
-                    <span class="manila-chip manila-chip--status" [class]="statusChipClass(e)">{{ statusLabel(e) }}</span>
-                    <span>{{ day(e.incurredAt) }}</span>
-                  </span>
-                </span>
-                <span class="manila-row__value t-numeric">{{ money(e.amount) }}</span>
-              </button>
-            }
+            <ion-list lines="none">
+              @for (e of m.items; track e.id) {
+                @if (expenseCanDelete(e)) {
+                  <ion-item-sliding>
+                    <ion-item lines="full" [button]="true" [detail]="false" (click)="open(e)">
+                      <span slot="start" class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl">
+                        <i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide>
+                      </span>
+                      <ion-label class="ion-text-wrap">
+                        <div class="manila-row__title">{{ e.description }}</div>
+                        <div class="manila-row__sub manila-invoice-row-meta">
+                          <span class="manila-chip manila-chip--status" [class]="statusChipClass(e)">{{ statusLabel(e) }}</span>
+                          <span>{{ day(e.incurredAt) }}</span>
+                        </div>
+                      </ion-label>
+                      <span slot="end" class="manila-row__value t-numeric">{{ money(e.amount) }}</span>
+                    </ion-item>
+                    <ion-item-options slot="end">
+                      <ion-item-option color="danger" aria-label="Delete" (click)="swipeDelete(e, $event)">
+                        <ion-icon slot="icon-only" name="trash"></ion-icon>
+                      </ion-item-option>
+                    </ion-item-options>
+                  </ion-item-sliding>
+                } @else {
+                  <ion-item lines="full" [button]="true" [detail]="false" (click)="open(e)">
+                    <span slot="start" class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl">
+                      <i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide>
+                    </span>
+                    <ion-label class="ion-text-wrap">
+                      <div class="manila-row__title">{{ e.description }}</div>
+                      <div class="manila-row__sub manila-invoice-row-meta">
+                        <span class="manila-chip manila-chip--status" [class]="statusChipClass(e)">{{ statusLabel(e) }}</span>
+                        <span>{{ day(e.incurredAt) }}</span>
+                      </div>
+                    </ion-label>
+                    <span slot="end" class="manila-row__value t-numeric">{{ money(e.amount) }}</span>
+                  </ion-item>
+                }
+              }
+            </ion-list>
           </div>
         }
       }
@@ -62,8 +120,11 @@ export class MyExpensesPage implements ViewWillEnter {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly modals = inject(ModalController);
+  private readonly alerts = inject(AlertController);
+  private readonly toasts = inject(ToastController);
 
   readonly money = money;
+  readonly expenseCanDelete = expenseCanDelete;
   readonly statusLabel = expenseStatusLabel;
   readonly statusChipClass = expenseStatusChipClass;
   readonly expenses = signal<Expense[]>([]);
@@ -100,8 +161,47 @@ export class MyExpensesPage implements ViewWillEnter {
   }
 
   async open(e: Expense): Promise<void> {
-    if (await openExpenseSheet(this.modals, e.id, '/tabs/expenses')) {
+    const deleted = await openExpenseSheet(this.modals, e.id, '/tabs/expenses');
+    if (deleted) {
       this.expenses.set(this.expenses().filter((x) => x.id !== e.id));
+    } else {
+      void this.load();
+    }
+  }
+
+  async swipeDelete(e: Expense, event: Event): Promise<void> {
+    event.stopPropagation();
+    const sliding = slidingFromEvent(event);
+    const alert = await this.alerts.create({
+      header: 'Delete this expense?',
+      message: `${e.description} for ${money(e.amount)}. This can't be undone.`,
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') {
+      await sliding?.close().catch(() => undefined);
+      return;
+    }
+    await fadeOutSlidingRow(sliding);
+    const snapshot = this.expenses();
+    this.expenses.update((list) => list.filter((x) => x.id !== e.id));
+    try {
+      await firstValueFrom(this.moneyService.deleteExpense(e.id));
+      const t = await this.toasts.create({ message: 'Expense deleted.', duration: 2200, position: 'top' });
+      await t.present();
+    } catch (err) {
+      this.expenses.set(snapshot);
+      const t = await this.toasts.create({
+        message: apiErrorMessage(err, 'this expense'),
+        duration: 2800,
+        position: 'top',
+        color: 'danger',
+      });
+      await t.present();
     }
   }
 

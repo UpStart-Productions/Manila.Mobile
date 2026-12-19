@@ -301,6 +301,25 @@ ion-list app-task-row ion-item {
 
 // ── Rows (inside a card) ───────────────────────────────────────────────────
 
+/*
+ * Full-width list blocks on list screens (Money invoice/expense tabs): same dividers as `.manila-row`, with
+ * `ion-item-sliding` for swipe delete — not Ionic `inset` lists.
+ */
+ion-list.manila-rows-list {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+
+  ion-item {
+    --background: transparent;
+  }
+
+  /* Same rule as card sliding rows: opaque fill or label and background desync on close. */
+  ion-item-sliding ion-item {
+    --background: var(--manila-page);
+  }
+}
+
 /* A tappable or static row: lead (tile/avatar/icon), text (title + sub), trailing (value/action). */
 .manila-row {
   display: flex;

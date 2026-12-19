@@ -11,6 +11,10 @@ export class TimeEntriesService {
     return this.api.get<TimeEntry[]>('/time-entries', params);
   }
 
+  get(id: string): Observable<TimeEntry> {
+    return this.api.get<TimeEntry>(`/time-entries/${id}`);
+  }
+
   /** Starts a running timer (no stoppedAt). The API allows one running timer per person. */
   start(payload: { projectId: string; description?: string; projectTaskId?: string; isBillable?: boolean }): Observable<TimeEntry> {
     return this.api.post<TimeEntry>('/time-entries', { ...payload, startedAt: new Date().toISOString() });

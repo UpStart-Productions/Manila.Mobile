@@ -8,7 +8,7 @@ import { MoneyService } from '../../core/money.service';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
 import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
-import { expenseDateLabel, expenseStatusChipClass, expenseStatusLabel } from './expense.util';
+import { expenseCanDelete, expenseDateLabel, expenseStatusChipClass, expenseStatusLabel } from './expense.util';
 
 /**
  * One expense in a bottom sheet (expenses don't hold much): amount, what it was, the receipt photo, the day and
@@ -51,7 +51,7 @@ import { expenseDateLabel, expenseStatusChipClass, expenseStatusLabel } from './
           @if (onInvoice()) {
             <p class="manila-note">This expense is on an invoice, so it can't be changed or deleted here.</p>
           } @else {
-            <ion-button expand="block" fill="outline" (click)="edit()">Edit expense</ion-button>
+            <ion-button expand="block" (click)="edit()">Edit expense</ion-button>
             <ion-button expand="block" fill="clear" color="danger" [disabled]="deleting()" (click)="confirmDelete()">Delete expense</ion-button>
           }
         </div>
@@ -91,7 +91,7 @@ export class ExpenseSheet implements OnInit {
   readonly deleting = signal(false);
   readonly onInvoice = computed(() => {
     const e = this.expense();
-    return !!(e?.reimbursementInvoice || e?.billingInvoice);
+    return e ? !expenseCanDelete(e) : false;
   });
 
   async ngOnInit(): Promise<void> {

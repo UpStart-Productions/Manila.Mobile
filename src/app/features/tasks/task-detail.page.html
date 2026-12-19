@@ -4,7 +4,6 @@
   primaryIcon="check"
   [primaryDone]="!!task()?.isCompleted"
   [primaryBusy]="completing() || !canEdit()"
-  [menu]="menu()"
   (primary)="toggleComplete()"
 ></app-detail-header>
 
@@ -95,6 +94,12 @@
             <i-lucide name="paperclip" [size]="16"></i-lucide><span class="t-ellipsis">{{ a.fileName }}</span>
           </button>
         }
+      </div>
+    }
+
+    @if (canEdit()) {
+      <div class="manila-page-pad">
+        <ion-button fill="clear" color="danger" expand="block" (click)="confirmDelete()">Delete task</ion-button>
       </div>
     }
 
