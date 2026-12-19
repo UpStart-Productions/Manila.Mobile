@@ -100,7 +100,9 @@ export class MyExpensesPage implements ViewWillEnter {
   }
 
   async open(e: Expense): Promise<void> {
-    await openExpenseSheet(this.modals, e.id, '/tabs/expenses');
+    if (await openExpenseSheet(this.modals, e.id, '/tabs/expenses')) {
+      this.expenses.set(this.expenses().filter((x) => x.id !== e.id));
+    }
   }
 
   logNew(): void {
