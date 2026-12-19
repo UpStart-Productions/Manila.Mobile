@@ -3,15 +3,27 @@
 <ion-content class="manila-list-content">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 
+  <!-- Summary for the tab you're on: invoices (owed to you, you owe) or expenses (spent this month). -->
   <div class="manila-stats">
-    <button type="button" class="manila-stat" [class.is-selected]="view() === 'invoices'" (click)="view.set('invoices')">
-      <span class="manila-stat__value">{{ loaded() ? money(owed()) : '–' }}</span>
-      <span>Owed to you@if (overdue().length) { · <span class="t-danger">{{ overdue().length }} overdue</span>}</span>
-    </button>
-    <button type="button" class="manila-stat" [class.is-selected]="view() === 'expenses'" (click)="view.set('expenses')">
-      <span class="manila-stat__value">{{ loaded() ? money(monthSpent()) : '–' }}</span>
-      <span>You spent this month</span>
-    </button>
+    @if (view() === 'invoices') {
+      <div class="manila-stat">
+        <span class="manila-stat__value">{{ loaded() ? money(owed()) : '–' }}</span>
+        <span>Owed to you@if (overdue().length) { · <span class="t-danger">{{ overdue().length }} overdue</span>}</span>
+      </div>
+      <div class="manila-stat">
+        <span class="manila-stat__value">{{ loaded() ? money(youOwe()) : '–' }}</span>
+        <span>You owe@if (youOweOverdue().length) { · <span class="t-danger">{{ youOweOverdue().length }} overdue</span>}</span>
+      </div>
+    } @else {
+      <div class="manila-stat">
+        <span class="manila-stat__value">{{ loaded() ? money(monthSpent()) : '–' }}</span>
+        <span>Spent this month</span>
+      </div>
+      <div class="manila-stat">
+        <span class="manila-stat__value">{{ loaded() && topCategory() ? money(topCategory()!.amount) : '–' }}</span>
+        <span>Biggest category@if (topCategory(); as top) {, {{ top.name }}}</span>
+      </div>
+    }
   </div>
 
   <div class="manila-segment">
@@ -59,7 +71,7 @@
   } @else {
     @if (expensesError()) {
       <div class="manila-state"><p>{{ expensesError() }}</p></div>
-    } @else if (loaded() && !expenses().length) {
+    } @else if (loaded() && !expenseDays().length) {
       <div class="manila-state">
         <div class="manila-state-icon"><i-lucide name="receipt" [size]="26"></i-lucide></div>
         <h2>No expenses this month</h2>
@@ -68,15 +80,28 @@
     }
     @for (day of expenseDays(); track day.label) {
       <div class="manila-section-head">{{ day.label }}</div>
-      @for (e of day.items; track e.id) {
-        <a class="manila-row" [routerLink]="['/tabs/expenses', e.id]" [queryParams]="{ returnTo: '/tabs/money' }">
-          <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
-          <span class="manila-row__text">
-            <span class="manila-row__title">{{ e.description }}</span>
-            <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
-          </span>
-          <span class="manila-row__value">{{ money(e.amount) }}</span>
-        </a>
+      @for (line of day.items; track line.kind === 'expense' ? line.expense.id : line.row.invoice.id) {
+        @if (line.kind === 'expense') {
+          @let e = line.expense;
+          <a class="manila-row" [routerLink]="['/tabs/expenses', e.id]" [queryParams]="{ returnTo: '/tabs/money' }">
+            <span class="manila-tile" [class.manila-tile--muted]="!e.receiptUrl"><i-lucide [name]="e.receiptUrl ? 'receipt' : 'wallet'" [size]="18"></i-lucide></span>
+            <span class="manila-row__text">
+              <span class="manila-row__title">{{ e.description }}</span>
+              <span class="manila-row__sub">{{ [e.category, e.project?.name].filter(isText).join(' · ') || 'No category' }}</span>
+            </span>
+            <span class="manila-row__value">{{ money(e.amount) }}</span>
+          </a>
+        } @else {
+          <!-- A crew bill you paid: spending, shown with who you paid. Opens the invoice. -->
+          <a class="manila-row" [routerLink]="['/tabs/invoices', line.row.invoice.id]">
+            <app-invoice-party-avatar [party]="line.row.party" flow="out"></app-invoice-party-avatar>
+            <span class="manila-row__text">
+              <span class="manila-row__title">Paid {{ line.row.party.name }}</span>
+              <span class="manila-row__sub">Invoice {{ line.row.invoice.displayNumber }}</span>
+            </span>
+            <span class="manila-row__value">{{ money(line.amount) }}</span>
+          </a>
+        }
       }
     }
   }

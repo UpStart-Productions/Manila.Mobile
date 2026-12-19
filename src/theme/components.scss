@@ -3627,12 +3627,20 @@ img.manila-tile {
   color: var(--manila-coral-dark);
 }
 
-/* Avatar and sentence under an invoice's amount ("Nicole Smith billed you"). */
+/* Top of an invoice: avatar, "Nicole Smith billed you" / "You paid Dec 18", status chip on the right. */
 .manila-invoice-party {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-3);
   color: inherit;
   text-decoration: none;
+
+  .manila-row__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .manila-chip {
+    flex: 0 0 auto;
+  }
 }

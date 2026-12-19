@@ -87,6 +87,16 @@
     <p class="manila-note">Asks when you open Manila or come back after {{ lockAfterMinutes }} minutes away.</p>
   }
 
+  @if (showSampleMoney()) {
+    <div class="manila-card manila-form">
+      <div class="manila-field manila-field--row">
+        <span class="manila-field__label">Sample money data</span>
+        <ion-toggle [checked]="sampleMoney()" (ionChange)="onSampleMoney($event)" aria-label="Sample money data"></ion-toggle>
+      </div>
+    </div>
+    <p class="manila-note">Shows fake invoices and unbilled items on the Money screens of this phone, for testing. Nothing is saved. Stays on when you view as someone else.</p>
+  }
+
   <div class="manila-page-pad more-logout">
     <button type="button" class="manila-btn manila-btn--block manila-btn--coral-dark" (click)="signOut()">Log out</button>
   </div>

@@ -24,7 +24,8 @@ const DEFAULT_TABS: Record<Shell, TabDef[]> = {
   crew: [
     { id: 'visits', label: 'Services', icon: 'calendar-check' },
     { id: 'time', label: 'Time', icon: 'timer' },
-    { id: 'invoices', label: 'Invoices', icon: 'receipt' },
+    // Crew's money: invoices to the business and expenses to be paid back (route stays /tabs/invoices).
+    { id: 'invoices', label: 'Money', icon: 'wallet' },
     { id: 'me', label: 'Me', icon: 'user-round' },
   ],
 };

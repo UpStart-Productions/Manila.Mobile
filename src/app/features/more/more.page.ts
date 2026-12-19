@@ -23,7 +23,9 @@ import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
 import { homeUrlFor, shellFor } from '../../core/shell';
 import { AppLockService, LOCK_AFTER_MS } from '../../core/app-lock.service';
+import { environment } from '../../../environments/environment';
 import { ImpersonationService } from '../../core/impersonation.service';
+import { sampleMoneyEnabled, setSampleMoney } from '../../core/sample-money';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
 @Component({
@@ -72,6 +74,9 @@ export class MorePage implements ViewWillEnter {
   /** Super users only, and not while already viewing as someone else. */
   readonly showImpersonatePicker = computed(() => !!this.user()?.isSuper && !this.impersonation.active());
   readonly impersonating = computed(() => this.impersonation.active());
+  /** Testing aid: platform operators, anyone viewing as someone else, and every dev build. */
+  readonly showSampleMoney = computed(() => !environment.production || !!this.user()?.isSuper || this.impersonation.active());
+  readonly sampleMoney = signal(sampleMoneyEnabled());
 
   constructor(
     private readonly authService: AuthService,
@@ -137,6 +142,12 @@ export class MorePage implements ViewWillEnter {
   }
 
   /** Turning it on asks for Face ID once first; if that fails the switch flips back. */
+  onSampleMoney(event: Event): void {
+    const on = (event.target as HTMLIonToggleElement).checked;
+    setSampleMoney(on);
+    this.sampleMoney.set(on);
+  }
+
   async onAppLock(event: Event): Promise<void> {
     const toggle = event.target as HTMLIonToggleElement;
     if (!toggle.checked) {

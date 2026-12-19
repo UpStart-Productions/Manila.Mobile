@@ -53,6 +53,12 @@ export function businessDayStart(key: string): Date {
   return zonedToUtc(key, '00:00', businessTimeZone);
 }
 
+/** The business-calendar day of a moment that may be known only by its day (an invoice's paidAt). */
+export function businessMomentDayKey(at: Date | string): string {
+  const iso = typeof at === 'string' ? at : at.toISOString();
+  return isStoredDateOnly(iso) ? (dateOnlyKey(iso) ?? '') : localDate(new Date(iso), businessTimeZone);
+}
+
 /** The start of the business's current month as an instant, for "this month" API filters. */
 export function businessMonthStart(at: Date = new Date()): Date {
   return zonedToUtc(`${businessTodayKey(at).slice(0, 7)}-01`, '00:00', businessTimeZone);

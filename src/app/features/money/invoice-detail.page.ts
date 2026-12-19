@@ -12,17 +12,16 @@ import { leaveDeleted } from '../../core/nav';
 import { formatDateOnly } from '../../core/dates';
 import {
   invoiceFlow,
-  invoiceFlowClass,
   invoiceHeadline,
   invoiceIsOverdue,
   invoiceParty,
-  invoiceSignedAmount,
   invoiceStatusChipClass,
   invoiceStatusLine,
   invoiceStatusListLabel,
 } from './invoice.util';
 import { InvoicePartyAvatarComponent } from './invoice-party-avatar.component';
 import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
+import { isSampleId } from '../../core/sample-money';
 import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 /** One invoice: status, amounts and lines. Drafts can be sent, edited, or deleted when allowed. */
@@ -30,16 +29,13 @@ import { RichContentComponent } from '../../shared/rich-text/rich-content.compon
   selector: 'app-invoice-detail',
   imports: [RouterLink, DetailHeaderComponent, InvoicePartyAvatarComponent, RichContentComponent, IonContent, IonButton, IonSpinner],
   template: `
-    <app-detail-header [backHref]="backHref"></app-detail-header>
+    <app-detail-header [backHref]="backHref" [title]="invoice()?.displayNumber ?? ''"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
-        <div class="manila-hero">
-          <span class="t-secondary t-muted">{{ i.displayNumber }}</span>
-          @if (statement(); as st) {
-            <h1 class="t-numeric" [class]="st.flowClass" [attr.aria-label]="(st.flow === 'in' ? 'Money in ' : 'Money out ') + money(i.total)">{{ st.amount }}</h1>
-            <div class="manila-chip-row">
-              <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
-            </div>
+        @if (statement(); as st) {
+          <!-- One line: who it's with and which way the money goes, status on the right. The number is in the title;
+               the amount is the invoice's own total below (no sign: an invoice is for $200, paying it is spending). -->
+          <div class="manila-hero">
             @if (i.client && !isCrew) {
               <a class="manila-invoice-party" [routerLink]="['/tabs/accounts', i.client.id]">
                 <app-invoice-party-avatar [party]="st.party" [flow]="st.flow" size="lg"></app-invoice-party-avatar>
@@ -47,6 +43,7 @@ import { RichContentComponent } from '../../shared/rich-text/rich-content.compon
                   <span class="manila-row__title">{{ st.headline }}</span>
                   <span class="manila-row__sub" [class.t-danger]="overdue()">{{ st.statusLine }}</span>
                 </span>
+                <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
               </a>
             } @else {
               <div class="manila-invoice-party">
@@ -55,10 +52,11 @@ import { RichContentComponent } from '../../shared/rich-text/rich-content.compon
                   <span class="manila-row__title">{{ st.headline }}</span>
                   <span class="manila-row__sub" [class.t-danger]="overdue()">{{ st.statusLine }}</span>
                 </span>
+                <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
               </div>
             }
-          }
-        </div>
+          </div>
+        }
         <div class="manila-card manila-card--pad manila-facts">
           <div>Issued<span class="manila-facts__value">{{ date(i.issueDate) }}</span></div>
           <div>Due<span class="manila-facts__value">{{ i.dueDate ? date(i.dueDate) : 'On receipt' }}</span></div>
@@ -87,6 +85,9 @@ import { RichContentComponent } from '../../shared/rich-text/rich-content.compon
           <div class="manila-card manila-card--pad">
             <app-rich-content [content]="i.notes" />
           </div>
+        }
+        @if (isSample()) {
+          <p class="manila-note manila-page-pad">Sample invoice for testing. It isn't saved anywhere; turn sample data off in More.</p>
         }
         @if (sendError()) {
           <p class="manila-error manila-page-pad">{{ sendError() }}</p>
@@ -131,7 +132,7 @@ export class InvoiceDetailPage implements ViewWillEnter {
   readonly invoice = signal<InvoiceDetailResponse | null>(null);
   readonly error = signal<string | null>(null);
 
-  /** Which way the money goes for you, who's on the other side, and the signed amount. */
+  /** Which way the money goes for you and who's on the other side. */
   readonly statement = computed(() => {
     const i = this.invoice();
     if (!i) return null;
@@ -143,8 +144,6 @@ export class InvoiceDetailPage implements ViewWillEnter {
     return {
       flow,
       party,
-      amount: invoiceSignedAmount(i.total, flow),
-      flowClass: invoiceFlowClass(flow),
       headline: invoiceHeadline(party, flow),
       statusLine: invoiceStatusLine(i, flow),
     };
@@ -155,19 +154,21 @@ export class InvoiceDetailPage implements ViewWillEnter {
     return !!i && invoiceIsOverdue(i);
   });
 
+  readonly isSample = computed(() => isSampleId(this.invoice()?.id));
+
   readonly canEdit = computed(() => {
     const i = this.invoice();
-    return !!i && canEditInvoice(this.auth.currentUser(), i);
+    return !!i && !isSampleId(i.id) && canEditInvoice(this.auth.currentUser(), i);
   });
 
   readonly canSend = computed(() => {
     const i = this.invoice();
-    return !!i && canSendInvoice(this.auth.currentUser(), i);
+    return !!i && !isSampleId(i.id) && canSendInvoice(this.auth.currentUser(), i);
   });
 
   readonly canDelete = computed(() => {
     const i = this.invoice();
-    return !!i && canDeleteInvoice(this.auth.currentUser(), i);
+    return !!i && !isSampleId(i.id) && canDeleteInvoice(this.auth.currentUser(), i);
   });
 
   readonly invoiceStatusListLabel = invoiceStatusListLabel;
