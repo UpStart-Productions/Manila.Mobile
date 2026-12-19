@@ -199,16 +199,26 @@ interface MentionModule {
 
 /**
  * Touch fixes for the @ list on phones:
- *  - picking a person: quill-mention selects on mouseup, which a phone tap doesn't reliably send, so a tap on a row
- *    left the name out of the comment. Select on touchend too.
+ *  - keep the editor focused while a name is tapped. A tap blurs Quill, and a blur closes the list
+ *    (quill-mention hides it when the caret is gone), so the pick never lands and the @ vanishes.
+ *  - picking a person: quill-mention selects on mouseup, which a phone tap doesn't reliably send. Select on touchend.
  *  - a tap anywhere outside the list (and outside the editor) closes it.
  */
 function wireMentionList(m: MentionModule): void {
   if (!m.__manilaTapWired) {
     m.__manilaTapWired = true;
+    // Same job as quill-mention's own mousedown preventDefault, which a phone tap never sends in time.
+    m.mentionContainer.addEventListener(
+      'pointerdown',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false },
+    );
     // A drag to scroll the list isn't a pick.
     let startY = 0;
     let moved = false;
+    let pickedAt = 0;
     m.mentionContainer.addEventListener('touchstart', (e) => {
       startY = e.touches[0]?.clientY ?? 0;
       moved = false;
@@ -223,8 +233,19 @@ function wireMentionList(m: MentionModule): void {
       e.preventDefault();
       e.stopPropagation();
       m.itemIndex = Number(row.dataset['index']);
+      pickedAt = Date.now();
       m.selectItem();
     });
+    // A tap that did send mouseup would insert the name twice, and the second insert deletes the first.
+    m.mentionContainer.addEventListener(
+      'mouseup',
+      (e) => {
+        if (Date.now() - pickedAt > 500) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
   }
   if (!m.__manilaOutside) {
     m.__manilaOutside = (e: Event) => {

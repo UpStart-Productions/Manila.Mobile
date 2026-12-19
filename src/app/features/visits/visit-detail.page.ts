@@ -180,7 +180,9 @@ import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util'
         @if (error()) {
           <p class="manila-error">{{ error() }}</p>
         }
-        @if (canMarkDone()) {
+        @if (canMarkDone() && markDoneFrom(); as day) {
+          <p class="manila-note">You can mark this done on {{ day }}.</p>
+        } @else if (canMarkDone()) {
           <div class="manila-page-pad manila-form-actions">
             <ion-button expand="block" [disabled]="busy()" (click)="markDone()">
               @if (busy()) { <ion-spinner name="crescent"></ion-spinner> } @else { Mark done }
@@ -234,6 +236,16 @@ export class VisitDetailPage implements ViewWillEnter {
   readonly canMarkDone = computed(() => {
     const v = this.visit();
     return !!v && v.canWork && !!v.teamMember && (v.status === 'SCHEDULED' || v.status === 'IN_PROGRESS');
+  });
+  /** A service on a later day can't be marked done yet (the server refuses too): that day, e.g. "Sun, Dec 20". */
+  readonly markDoneFrom = computed(() => {
+    const v = this.visit();
+    if (!v) return null;
+    const timeZone = v.timezone || undefined;
+    const day = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+    const start = new Date(v.startAt);
+    if (day(new Date()) >= day(start)) return null;
+    return new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(start);
   });
 
   ionViewWillEnter(): void {
