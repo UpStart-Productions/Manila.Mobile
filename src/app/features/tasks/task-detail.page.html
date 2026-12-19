@@ -12,7 +12,7 @@
   @if (task(); as t) {
     <div class="manila-hero">
       <div class="manila-chip-row">
-        <a class="manila-chip" [routerLink]="['/tabs/projects', t.projectId]">
+        <a class="manila-chip" [routerLink]="['/tabs/projects', t.projectId, 'tasks']">
           <span class="manila-dot" [style.background]="t.project?.color || null"></span>{{ t.project?.name }}
         </a>
         @if (t.section) {

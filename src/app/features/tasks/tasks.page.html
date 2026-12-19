@@ -32,7 +32,7 @@
       <div class="manila-card">
         <ion-list>
           @for (p of projects(); track p.id) {
-            <ion-item lines="full" button [detail]="false" [routerLink]="['/tabs/projects', p.id]" [queryParams]="{ returnTo: '/tabs/tasks' }">
+            <ion-item lines="full" button [detail]="false" [routerLink]="['/tabs/projects', p.id, 'tasks']" [queryParams]="{ returnTo: '/tabs/tasks' }">
               <app-project-icon slot="start" [icon]="p.icon" [color]="p.color"></app-project-icon>
               <ion-label>
                 <p class="manila-row__title">{{ p.name }}</p>
