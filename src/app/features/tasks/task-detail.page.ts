@@ -32,6 +32,7 @@ import { PickerService } from '../../shared/sheets/picker.service';
 import { DatePickerService } from '../../shared/sheets/date-picker.service';
 import { blurOnClose, keyboardSyncedEnter } from '../../shared/sheets/bottom-sheet';
 import { leaveDeleted, safeInAppReturn, withReturnTo } from '../../core/nav';
+import { formatBusinessMoment } from '../../core/dates';
 
 /** One task, Asana style: complete, rename, assign, date, describe, subtasks and comments. */
 @Component({
@@ -247,7 +248,7 @@ export class TaskDetailPage implements ViewWillEnter {
     if (mins < 1) return 'just now';
     if (mins < 60) return `${mins} min ago`;
     if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return formatBusinessMoment(d, { month: 'short', day: 'numeric' });
   }
 
   private backTarget(parentTaskId?: string | null): string {

@@ -27,6 +27,7 @@ import { PropertyTopicDetail } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { ImageViewerSheet } from '../../shared/sheets/image-viewer.sheet';
+import { formatBusinessMoment } from '../../core/dates';
 
 /**
  * One topic in a property's messages: its messages and a reply box. Type @ in a reply to bring someone in. Urgent topics
@@ -168,7 +169,7 @@ export class PropertyTopicPage implements ViewWillEnter {
   }
 
   when(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return formatBusinessMoment(iso, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
 
   setResolved(resolved: boolean): Promise<void> {

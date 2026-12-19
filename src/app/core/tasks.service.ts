@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { Person, Task, TaskComment, TaskDetail, TmProject, TmProjectSummary } from './models';
+import { addDaysToDate, businessTodayKey, daysBetweenKeys, formatDateOnly, getBusinessTimeZone, localDate } from './dates';
 
 @Injectable({ providedIn: 'root' })
 export class TasksService {
@@ -100,9 +101,13 @@ export function dueOnDateKey(dueOn: string | null | undefined): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
 }
 
-/** Calendar day this task is due. Uses dueOn, then dueAt; null if neither is set. */
+/** Calendar day this task is due: dueOn (a date-only day), else dueAt (a moment) on the business's calendar. */
 export function taskDueKey(task: Pick<Task, 'dueOn' | 'dueAt'>): string | null {
-  return dueOnDateKey(task.dueOn) ?? dueOnDateKey(task.dueAt);
+  const onKey = dueOnDateKey(task.dueOn);
+  if (onKey) return onKey;
+  if (!task.dueAt) return null;
+  const at = new Date(task.dueAt);
+  return Number.isNaN(at.getTime()) ? null : localDate(at, getBusinessTimeZone());
 }
 
 /** Local-calendar day for a date-only ISO string (YYYY-MM-DD), avoiding UTC shifts. */
@@ -117,17 +122,13 @@ export const DUE_SOON_OVERDUE_DAYS = 7;
 export const DUE_SOON_AHEAD_DAYS = 7;
 export const DUE_SOON_SHOWN = 5;
 
+/** Today on the business's calendar, "YYYY-MM-DD". */
 export function localTodayKey(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return businessTodayKey(now);
 }
 
 function addDaysToKey(key: string, days: number): string {
-  const d = parseDueOn(key);
-  d.setDate(d.getDate() + days);
-  return localTodayKey(d);
+  return addDaysToDate(key, days);
 }
 
 export type DueSoonSlice = {
@@ -187,8 +188,7 @@ export function dueTodayAndOverdueTasks(
 export function dueBucket(task: Pick<Task, 'dueOn' | 'dueAt'>, now = new Date()): DueBucket {
   const key = taskDueKey(task);
   if (!key) return 'none';
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((parseDueOn(key).getTime() - today.getTime()) / 86400000);
+  const days = daysBetweenKeys(businessTodayKey(now), key);
   if (days < 0) return 'overdue';
   if (days === 0) return 'today';
   if (days <= 7) return 'upcoming';
@@ -196,13 +196,12 @@ export function dueBucket(task: Pick<Task, 'dueOn' | 'dueAt'>, now = new Date())
 }
 
 export function dueLabel(task: Pick<Task, 'dueOn'>, now = new Date()): string | null {
-  if (!task.dueOn) return null;
-  const due = parseDueOn(task.dueOn);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((due.getTime() - today.getTime()) / 86400000);
+  const key = dueOnDateKey(task.dueOn);
+  if (!key) return null;
+  const today = businessTodayKey(now);
+  const days = daysBetweenKeys(today, key);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   if (days === -1) return 'Yesterday';
-  const sameYear = due.getFullYear() === today.getFullYear();
-  return due.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  return formatDateOnly(key, { year: key.slice(0, 4) !== today.slice(0, 4) });
 }

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { getBusinessTimeZone, localDate } from './dates';
 import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PropertyGuideItem } from './models';
@@ -121,7 +122,7 @@ export function propertyOccupiedToday(stays: StayOccupancyRow[], today: string):
   return stays.some((s) => s.status === 'BOOKED' && s.kind !== 'BLOCK' && s.arrival <= today && s.departure > today);
 }
 
-/** Local "YYYY-MM-DD" for occupancy (property time zone when known). */
+/** Today, "YYYY-MM-DD", in the property's time zone when known, else the business's. */
 export function todayDateKey(timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return localDate(new Date(), timeZone || getBusinessTimeZone());
 }

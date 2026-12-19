@@ -33,6 +33,7 @@ import { apiErrorMessage } from '../../shared/initials';
 import { ALL_UNBILLED_FROM, invoiceWorkLineDate, invoiceWorkLineDetail, localToday } from './invoice.util';
 import { canEditInvoice, invoiceLinesToPreviewLines, isWorkLine } from './invoice-access';
 import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
+import { dateOnlyFromKey, dateOnlyKey } from '../../core/dates';
 
 /**
  * The one invoice builder in the app, for everyone:
@@ -355,7 +356,7 @@ export class InvoiceBuilderPage implements OnInit, ViewWillEnter {
       }
       this.billTo.set(inv.billTo ?? 'CLIENT');
       if (inv.clientId) this.clientId.set(inv.clientId);
-      this.editIssueDate.set(inv.issueDate.slice(0, 10));
+      this.editIssueDate.set(dateOnlyKey(inv.issueDate) ?? localToday());
       const lines = invoiceLinesToPreviewLines(inv.lineItems ?? [], inv.issueDate);
       this.onInvoiceLines.set(lines);
       this.excluded.set(new Set());
@@ -466,7 +467,7 @@ export class InvoiceBuilderPage implements OnInit, ViewWillEnter {
     try {
       const editId = this.editId();
       if (editId) {
-        const issueIso = new Date(`${this.editIssueDate()}T12:00:00`).toISOString();
+        const issueIso = dateOnlyFromKey(this.editIssueDate()).toISOString();
         await firstValueFrom(this.moneyService.updateInvoice(editId, { issueDate: issueIso, lineItems: lines }));
         void this.router.navigateByUrl(`/tabs/invoices/${editId}`, { replaceUrl: true });
         return;
@@ -475,7 +476,7 @@ export class InvoiceBuilderPage implements OnInit, ViewWillEnter {
         this.moneyService.createInvoice({
           billTo: this.billTo(),
           clientId: this.billTo() === 'CLIENT' ? this.clientId() : undefined,
-          issueDate: new Date(`${localToday()}T12:00:00`).toISOString(),
+          issueDate: dateOnlyFromKey(localToday()).toISOString(),
           lineItems: lines,
         }),
       );

@@ -38,18 +38,19 @@
       ]; track group.label) {
         @if (group.items.length) {
           <div class="manila-section-head">{{ group.label }} <span class="count-badge">{{ group.items.length }}</span></div>
-          @for (i of group.items; track i.id) {
-            <a class="manila-row" [routerLink]="['/tabs/invoices', i.id]">
+          @for (r of group.items; track r.invoice.id) {
+            <a class="manila-row" [routerLink]="['/tabs/invoices', r.invoice.id]">
+              <app-invoice-party-avatar [party]="r.party" [flow]="r.flow"></app-invoice-party-avatar>
               <span class="manila-row__text">
-                <span class="manila-row__title">{{ invoiceAccountName(i) }}</span>
+                <span class="manila-row__title">{{ r.party.name }}</span>
                 <span class="manila-row__sub manila-invoice-row-meta">
-                  <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, isOverdue(i))">
-                    {{ invoiceStatusListLabel(i) }}
+                  <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(r.invoice.status, isOverdue(r.invoice))">
+                    {{ invoiceStatusListLabel(r.invoice) }}
                   </span>
-                  <span [class.t-danger]="isOverdue(i)">{{ i.displayNumber }} · {{ invoiceLine(i) }}</span>
+                  <span [class.t-danger]="isOverdue(r.invoice)">{{ r.invoice.displayNumber }} · {{ r.statusLine }}</span>
                 </span>
               </span>
-              <span class="manila-row__value t-numeric">{{ money(i.total) }}</span>
+              <span class="manila-row__value t-numeric" [class]="r.flowClass" [attr.aria-label]="(r.flow === 'in' ? 'Money in ' : 'Money out ') + money(r.invoice.total)">{{ r.amount }}</span>
             </a>
           }
         }

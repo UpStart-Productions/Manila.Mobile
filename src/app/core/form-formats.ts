@@ -3,6 +3,7 @@
  * admin money-input and phone-input). Use via shared field components — not copy-pasted per screen.
  */
 import type { FormField, FormFileRef } from './models';
+import { formatBusinessMoment, formatDay } from './dates';
 
 /** US phone: up to 10 digits; leading 1 dropped. */
 export function phoneDigits(raw: string): string {
@@ -115,7 +116,7 @@ export function formAnswerText(field: FormField, value: unknown): string {
       if (value === true) return 'Confirmed';
       const a = value as { confirmed?: boolean; name?: string; at?: string };
       if (!a || a.confirmed !== true) return '';
-      const when = a.at ? new Date(a.at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      const when = a.at ? formatBusinessMoment(a.at, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
       return `Confirmed by ${a.name ?? 'someone'}${when ? ` on ${when}` : ''}`;
     }
     case 'MULTI_SELECT':
@@ -125,9 +126,8 @@ export function formAnswerText(field: FormField, value: unknown): string {
     case 'TOGGLE':
       return value === true ? 'Yes' : value === false ? 'No' : '';
     case 'DATE': {
-      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
-      if (!m) return String(value);
-      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      // A date answer is a day ("YYYY-MM-DD"): shown by that day, never shifted by a time zone.
+      return formatDay(String(value), { month: 'short', day: 'numeric', year: 'numeric' }) || String(value);
     }
     case 'CURRENCY':
       return formatCurrency(value);

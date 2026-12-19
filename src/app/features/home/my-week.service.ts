@@ -25,6 +25,8 @@ import {
   time12,
   todayKey,
 } from './my-week.util';
+import { formatBusinessMoment } from '../../core/dates';
+import { visitDay, visitTime } from '../visits/visits.util';
 
 const LOOKAHEAD_DAYS = 7;
 const OVERDUE_LOOKBACK_DAYS = 7;
@@ -172,9 +174,9 @@ export class MyWeekService {
   private dueBadge(dueOn: string | null): MyWeekRow['badge'] | undefined {
     const key = taskDueKey({ dueOn, dueAt: null });
     if (!key) return undefined;
-    const due = longDate(`${key}T00:00:00`);
+    const due = longDateOnly(key);
     if (key < this.today) {
-      const d = daysBetween(`${key}T12:00:00`);
+      const d = daysBetweenKeys(key, this.today);
       return { label: `Overdue ${d}d`, tone: 'danger', hint: `Was due ${due}, ${d} ${d === 1 ? 'day' : 'days'} ago` };
     }
     if (key === this.today) return { label: 'Today', tone: 'warn', hint: 'Due today' };
@@ -244,18 +246,17 @@ export class MyWeekService {
     return {
       key: `booking:${b.id}`,
       title: `${b.bookingType?.name ?? 'Booking'} · ${b.guestOrg || b.guestName}`,
-      subtitle: `Booking · ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${b.guestName}`,
+      subtitle: `Booking · ${formatBusinessMoment(t, { hour: 'numeric', minute: '2-digit' })} · ${b.guestName}`,
       nav: b.lead ? { kind: 'web', path: `/pipeline/${b.lead.id}` } : { kind: 'route', path: ['/tabs/bookings'] },
       icon: 'calendar',
     };
   }
 
   private visitRow(v: Visit): MyWeekRow {
-    const d = new Date(v.startAt);
     return {
       key: `visit:${v.id}`,
       title: v.clientName,
-      subtitle: `${v.visitType.name} · ${dueLabelDay(dateKey(d), this.today)} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
+      subtitle: `${v.visitType.name} · ${dueLabelDay(visitDay(v.startAt, v.timezone), this.today)} ${visitTime(v.startAt, v.timezone)}`,
       nav: { kind: 'route', path: ['/tabs/visits', v.id] },
       icon: 'house',
     };
@@ -324,14 +325,15 @@ export class MyWeekService {
       .filter((x) => x.status === 'SENT' && isUnpaidInvoiceStatus(x.status) && invoiceDueFlag(x.dueDate, x.status) === 'overdue')
       .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
     for (const i of overdue) {
-      const days = i.dueDate ? daysBetween(i.dueDate) : 0;
+      const dueKey = dateOnlyKey(i.dueDate);
+      const days = dueKey ? daysBetweenKeys(dueKey, this.today) : 0;
       rows.push({
         key: `overdue:${i.id}`,
         title: `Past due · ${this.invoiceName(i)}`,
         subtitle: `${money(this.balance(i))} · ${i.displayNumber}`,
         nav: { kind: 'route', path: ['/tabs/invoices', i.id] },
         icon: 'circle-alert',
-        badge: { label: `${days}d`, tone: 'danger', hint: `Due ${longDate(i.dueDate)}` },
+        badge: { label: `${days}d`, tone: 'danger', hint: `Due ${longDateOnly(i.dueDate)}` },
       });
     }
     return rows;
@@ -345,7 +347,7 @@ export class MyWeekService {
       if (b.status !== 'CONFIRMED' || dateKey(t) !== this.today || t.getTime() < now - 3_600_000) continue;
       rows.push(this.bookingRow(b));
     }
-    rows.push(...this.myVisits().filter((v) => dateKey(new Date(v.startAt)) === this.today).map((v) => this.visitRow(v)));
+    rows.push(...this.myVisits().filter((v) => visitDay(v.startAt, v.timezone) === this.today).map((v) => this.visitRow(v)));
     rows.push(
       ...this.openTasks()
         .filter((t) => {
@@ -368,9 +370,9 @@ export class MyWeekService {
       for (const b of this.bookings()) {
         if (b.status === 'CONFIRMED' && dateKey(new Date(b.startAt)) === day) rows.push(this.bookingRow(b));
       }
-      rows.push(...this.myVisits().filter((v) => dateKey(new Date(v.startAt)) === day).map((v) => this.visitRow(v)));
+      rows.push(...this.myVisits().filter((v) => visitDay(v.startAt, v.timezone) === day).map((v) => this.visitRow(v)));
       for (const i of this.scopedInvoices()) {
-        if (i.status !== 'SENT' || !isUnpaidInvoiceStatus(i.status) || !i.dueDate || dateKey(new Date(i.dueDate)) !== day) continue;
+        if (i.status !== 'SENT' || !isUnpaidInvoiceStatus(i.status) || dateOnlyKey(i.dueDate) !== day) continue;
         rows.push({
           key: `due:${i.id}`,
           title: `Invoice due · ${this.invoiceName(i)}`,

@@ -30,6 +30,7 @@ import { PeopleSheetService } from '../../shared/sheets/people-sheet.service';
 import { AccountsSheetService } from '../../shared/sheets/accounts-sheet.service';
 import { MyWeekPanelComponent } from './my-week-panel.component';
 import { MyWeekService } from './my-week.service';
+import { businessTodayKey, formatDay, getBusinessTimeZone, isDateOnlyBefore, localTime } from '../../core/dates';
 
 /**
  * Home: what needs you right now across Manila, not just tasks. Greeting with weather, quick adds,
@@ -77,13 +78,13 @@ export class HomePage implements ViewWillEnter {
   readonly tasks = signal<Task[]>([]);
 
   readonly greeting = computed(() => {
-    const h = new Date().getHours();
+    const h = Number(localTime(new Date(), getBusinessTimeZone()).slice(0, 2));
     const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     const name = this.auth.currentUser()?.firstName;
     return name ? `${part}, ${name}` : part;
   });
 
-  readonly dateLine = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  readonly dateLine = formatDay(businessTodayKey(), { weekday: 'long', month: 'long', day: 'numeric' });
 
   private can(area: string): boolean {
     return canUseArea(this.auth.currentUser(), area);
@@ -94,7 +95,7 @@ export class HomePage implements ViewWillEnter {
   }
 
   private readonly outstanding = computed(() => (this.invoices() ?? []).filter((i) => i.status === 'SENT'));
-  private readonly overdueInvoices = computed(() => this.outstanding().filter((i) => i.dueDate && i.dueDate.slice(0, 10) < isoToday()));
+  private readonly overdueInvoices = computed(() => this.outstanding().filter((i) => isDateOnlyBefore(i.dueDate, isoToday())));
   private balance(i: Invoice): number {
     return toNumber(i.total) - toNumber(i.amountPaid);
   }
@@ -249,8 +250,7 @@ type Unbilled = {
 };
 
 function isoToday(): string {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return businessTodayKey();
 }
 
 /** $12.4k style amounts for tiles. */

@@ -1,31 +1,31 @@
 import type { Visit } from '../../core/models';
+import { addDaysToDate, formatInZone, getBusinessTimeZone, localDate } from '../../core/dates';
 
 /** "9:00 AM" in the visit's own time zone (the property's), not the phone's. */
 export function visitTime(iso: string, timeZone?: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone });
+  return formatInZone(iso, timeZone || getBusinessTimeZone(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /** Local "YYYY-MM-DD" of an instant in a time zone. */
 export function visitDay(iso: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  return localDate(new Date(iso), timeZone || getBusinessTimeZone());
 }
 
 /** "Today", "Tomorrow" or "Fri, Dec 4". */
 export function visitDayLabel(iso: string, timeZone?: string): string {
   const day = visitDay(iso, timeZone);
   const today = visitDay(new Date().toISOString(), timeZone);
-  const tomorrow = visitDay(new Date(Date.now() + 86400000).toISOString(), timeZone);
   if (day === today) return 'Today';
-  if (day === tomorrow) return 'Tomorrow';
-  return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone });
+  if (day === addDaysToDate(today, 1)) return 'Tomorrow';
+  return formatInZone(iso, timeZone || getBusinessTimeZone(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** Short weekday and day number for a date tile ("FRI", "4"). */
 export function visitDayTile(iso: string, timeZone?: string): { weekday: string; day: string } {
-  const d = new Date(iso);
+  const zone = timeZone || getBusinessTimeZone();
   return {
-    weekday: d.toLocaleDateString(undefined, { weekday: 'short', timeZone }).toUpperCase(),
-    day: d.toLocaleDateString(undefined, { day: 'numeric', timeZone }),
+    weekday: formatInZone(iso, zone, { weekday: 'short' }).toUpperCase(),
+    day: formatInZone(iso, zone, { day: 'numeric' }),
   };
 }
 

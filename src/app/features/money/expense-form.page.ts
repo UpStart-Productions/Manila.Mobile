@@ -18,6 +18,7 @@ import { DateFieldComponent } from '../../shared/sheets/date-field.component';
 import { PickerFieldComponent } from '../../shared/sheets/picker-field.component';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
 import { CurrencyInputComponent } from '../../shared/fields/currency-input.component';
+import { businessTodayKey, dateOnlyFromKey, dateOnlyKey } from '../../core/dates';
 
 /** New or edit expense; optional product or receipt photo via Capacitor Camera (?camera=1 opens the picker on load). */
 @Component({
@@ -160,7 +161,7 @@ export class ExpenseFormPage implements OnInit {
 
   amount: number | null = null;
   description = '';
-  incurredOn = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  incurredOn = businessTodayKey();
   category = '';
   projectId = '';
   isReimbursable = this.isCrew || this.invoiceBillTo === 'TENANT';
@@ -219,7 +220,7 @@ export class ExpenseFormPage implements OnInit {
   private applyExpense(e: Expense): void {
     this.amount = toNumber(e.amount);
     this.description = e.description;
-    this.incurredOn = e.incurredAt.slice(0, 10);
+    this.incurredOn = dateOnlyKey(e.incurredAt) ?? this.incurredOn;
     this.category = e.category ?? '';
     this.projectId = e.projectId ?? '';
     this.isReimbursable = e.isReimbursable;
@@ -251,7 +252,7 @@ export class ExpenseFormPage implements OnInit {
     const payload = {
       amount,
       description: this.description.trim(),
-      incurredAt: new Date(`${this.incurredOn}T12:00:00`).toISOString(),
+      incurredAt: dateOnlyFromKey(this.incurredOn).toISOString(),
       category: this.category || undefined,
       projectId: this.isCrew ? undefined : this.projectId || undefined,
       isReimbursable: this.isCrew ? true : this.isReimbursable,

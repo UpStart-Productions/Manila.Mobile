@@ -1,84 +1,79 @@
-/** Date keys and labels for My week (matches web dashboard today / this week). */
+/** Date keys and labels for My week (matches web dashboard today / this week). All of it goes through core/dates.ts. */
+import {
+  addDaysToDate,
+  businessTodayKey,
+  dateOnlyKey as storedDayKey,
+  daysBetweenKeys as daysFromTo,
+  formatBusinessMoment,
+  formatDay,
+  getBusinessTimeZone,
+  localDate,
+  parseDateKey as parseDayKey,
+} from '../../core/dates';
 
+/** Today on the business's calendar, "YYYY-MM-DD". */
 export function todayKey(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return businessTodayKey(now);
 }
 
+/** "YYYY-MM-DD" as a local Date at midnight (for day arithmetic only). */
 export function parseDateKey(key: string): Date | null {
-  const [y, m, d] = key.split('-').map(Number);
-  if (!y || !m || !d) return null;
-  return new Date(y, m - 1, d);
+  return parseDayKey(key);
 }
 
+/** The business-calendar day of a moment (a visit start, a booking arrival). */
 export function dateKey(d: Date): string {
-  return todayKey(d);
+  return localDate(d, getBusinessTimeZone());
 }
 
 export function addDaysKey(key: string, days: number): string {
-  const d = parseDateKey(key);
-  if (!d) return key;
-  d.setDate(d.getDate() + days);
-  return dateKey(d);
+  return storedDayKey(key) ? addDaysToDate(key, days) : key;
 }
 
 export function daysBetween(fromIso: string, to = Date.now()): number {
   return Math.floor((to - new Date(fromIso).getTime()) / 86_400_000);
 }
 
-/** Stored follow-up / next-step dates are calendar days (YYYY-MM-DD), not instants. */
+/** Stored follow-up / next-step / due dates are calendar days (YYYY-MM-DD), not instants. */
 export function dateOnlyKey(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const key = iso.length >= 10 ? iso.slice(0, 10) : iso;
-  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+  return storedDayKey(iso);
 }
 
 /** Whole calendar days from a date-only key through today (positive = past). */
 export function daysBetweenKeys(fromKey: string, today = todayKey()): number {
-  const from = parseDateKey(fromKey);
-  const to = parseDateKey(today);
-  if (!from || !to) return 0;
-  return Math.round((to.getTime() - from.getTime()) / 86_400_000);
+  return storedDayKey(fromKey) && storedDayKey(today) ? daysFromTo(fromKey, today) : 0;
 }
 
 export function dueLabelDay(dueOn: string | null, today = todayKey()): string {
   if (!dueOn) return '';
-  if (dueOn === today) return 'Today';
-  if (dueOn === addDaysKey(today, 1)) return 'Tomorrow';
-  if (dueOn === addDaysKey(today, -1)) return 'Yesterday';
-  const d = parseDateKey(dueOn);
-  if (!d) return dueOn;
-  const diff = Math.round((d.getTime() - parseDateKey(today)!.getTime()) / 86_400_000);
-  if (diff > 1 && diff < 7) return d.toLocaleDateString('en-US', { weekday: 'long' });
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  const key = storedDayKey(dueOn);
+  if (!key) return dueOn;
+  if (key === today) return 'Today';
+  if (key === addDaysToDate(today, 1)) return 'Tomorrow';
+  if (key === addDaysToDate(today, -1)) return 'Yesterday';
+  const diff = daysFromTo(today, key);
+  if (diff > 1 && diff < 7) return formatDay(key, { weekday: 'long' });
+  return formatDay(key, { month: 'short', day: 'numeric', ...(key.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
 }
 
+/** A moment, as a long day on the business's calendar ("Friday, December 18"). */
 export function longDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return formatLongDate(d);
+  return formatBusinessMoment(d, longOptions(dateKey(d)));
 }
 
-/** Follow-up dates: use the stored calendar day so UTC midnight is not the previous local day. */
+/** Follow-up dates: the stored calendar day, so midnight UTC is not the previous local day. */
 export function longDateOnly(iso: string | null | undefined): string {
-  const key = dateOnlyKey(iso);
-  const d = key ? parseDateKey(key) : null;
-  if (!d) return longDate(iso);
-  return formatLongDate(d);
+  const key = storedDayKey(iso);
+  if (!key) return longDate(iso);
+  return formatDay(key, longOptions(key));
 }
 
-function formatLongDate(d: Date): string {
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: sameYear ? undefined : 'numeric',
-  });
+function longOptions(key: string): Intl.DateTimeFormatOptions {
+  const sameYear = key.slice(0, 4) === todayKey().slice(0, 4);
+  return { weekday: 'long', month: 'long', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) };
 }
 
 /** "15:00" -> "3:00 PM". */

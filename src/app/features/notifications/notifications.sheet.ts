@@ -26,6 +26,7 @@ import { Router } from '@angular/router';
 import { Browser } from '@capacitor/browser';
 import { notificationTarget } from '../../core/push.service';
 import { fadeOutSlidingRow, slidingFromEvent } from '../../shared/swipe-remove';
+import { formatBusinessMoment } from '../../core/dates';
 
 /** The bell: same notifications as Manila on the web, newest first. Tapping one marks it read. */
 @Component({
@@ -192,7 +193,7 @@ export class NotificationsSheet implements OnInit {
     if (mins < 60) return `${mins} min ago`;
     const hours = Math.round(mins / 60);
     if (hours < 24) return `${hours} h ago`;
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return formatBusinessMoment(iso, { month: 'short', day: 'numeric' });
   }
 
   close(): void {

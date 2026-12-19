@@ -12,10 +12,14 @@ import { apiErrorMessage } from '../../shared/initials';
 import {
   ALL_UNBILLED_FROM,
   invoiceIsOverdue,
+  invoiceMoment,
+  invoiceSignedAmount,
   invoiceStatusChipClass,
+  invoiceStatusLine,
   invoiceStatusListLabel,
   localToday,
 } from './invoice.util';
+import { formatDateOnly } from '../../core/dates';
 
 /**
  * Your invoices to the business (the crew's Invoices tab): what's ready to bill, a way to log what you
@@ -72,10 +76,10 @@ import {
                     <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, invoiceIsOverdue(i))">
                       {{ invoiceStatusListLabel(i) }}
                     </span>
-                    <span>{{ date(i.sentAt ?? i.issueDate) }}</span>
+                    <span>{{ i.status === 'PAID' ? statusLine(i) : sentOn(i) }}</span>
                   </span>
                 </span>
-                <span class="manila-row__value t-numeric">{{ money(i.total) }}</span>
+                <span class="manila-row__value t-numeric manila-flow--in" [attr.aria-label]="'Money in ' + money(i.total)">{{ signed(i.total) }}</span>
               </a>
             }
           </div>
@@ -137,8 +141,18 @@ export class InvoicesPage implements ViewDidEnter {
     void this.router.navigate(['/tabs/invoices/new'], { queryParams: { billTo: 'TENANT' } });
   }
 
-  date(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  /** Your own bills to the business are money coming to you. */
+  signed(total: string | number): string {
+    return invoiceSignedAmount(total, 'in');
+  }
+
+  statusLine(i: Invoice): string {
+    return invoiceStatusLine(i, 'in');
+  }
+
+  /** When it went out (a moment, on the business's calendar), or its issue day (date-only) for a draft. */
+  sentOn(i: Invoice): string {
+    return i.sentAt ? invoiceMoment(i.sentAt) : formatDateOnly(i.issueDate, { year: true });
   }
 
   private async load(showSkeleton: boolean): Promise<void> {

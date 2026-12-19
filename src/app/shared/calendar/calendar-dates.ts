@@ -1,6 +1,8 @@
-/** yyyy-mm-dd for a local date. */
+import { dateKey, formatDay } from '../../core/dates';
+
+/** yyyy-mm-dd of a Date in the phone's own zone (what a date picker shows). */
 export function isoDate(d: Date): string {
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return dateKey(d);
 }
 
 export function parseIso(value: string): Date {
@@ -14,11 +16,7 @@ export function addDaysLocal(d: Date, n: number): Date {
   return out;
 }
 
-/** Human label for a yyyy-mm-dd value (form fields, picker rows). */
+/** Human label for a yyyy-mm-dd value (form fields, picker rows), by its own day. */
 export function formatIsoDateLabel(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatDay(iso, { month: 'short', day: 'numeric', year: 'numeric' });
 }

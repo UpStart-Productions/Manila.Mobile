@@ -16,6 +16,7 @@ import { isoDate, parseIso } from './calendar-dates';
 import type { CalendarPurpose } from './calendar.types';
 import { dueDateQuickPicks, localMonthGrid, plainMonthCells } from './plain-month.util';
 import { ManilaCalendarGridComponent } from './manila-calendar-grid.component';
+import { businessDayStart } from '../../core/dates';
 
 /** One bottom-sheet calendar: plain dates or rental bookings (inputs control the extras). */
 @Component({
@@ -286,7 +287,7 @@ export class ManilaCalendarSheet implements OnInit {
     try {
       const [stays, visits] = await Promise.all([
         firstValueFrom(this.staysService.list(from, to)),
-        firstValueFrom(this.visitsService.list(new Date(`${from}T12:00:00`), new Date(`${addDays(to, 1)}T12:00:00`))),
+        firstValueFrom(this.visitsService.list(businessDayStart(from), businessDayStart(addDays(to, 1)))),
       ]);
       this.stays.set(stays);
       this.visits.set(visits);

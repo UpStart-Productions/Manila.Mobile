@@ -16,8 +16,24 @@ import { MainHeaderComponent } from '../../shared/main-header.component';
 import { MoneyService } from '../../core/money.service';
 import { AuthService } from '../../core/auth.service';
 import { Expense, Invoice, money, toNumber } from '../../core/models';
+import { businessMonthStart, dateOnlyKey, formatDay } from '../../core/dates';
 import { apiErrorMessage } from '../../shared/initials';
-import { invoiceIsOverdue, invoiceListAccountName, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
+import {
+  InvoiceFlow,
+  InvoiceParty,
+  invoiceFlow,
+  invoiceFlowClass,
+  invoiceIsOverdue,
+  invoiceParty,
+  invoiceSignedAmount,
+  invoiceStatusChipClass,
+  invoiceStatusLine,
+  invoiceStatusListLabel,
+} from './invoice.util';
+import { InvoicePartyAvatarComponent } from './invoice-party-avatar.component';
+
+/** An invoice as one bank-statement line: who's on the other side and which way the money goes. */
+type InvoiceRow = { invoice: Invoice; flow: InvoiceFlow; party: InvoiceParty; amount: string; flowClass: string; statusLine: string };
 
 type View = 'invoices' | 'expenses';
 
@@ -25,7 +41,7 @@ type View = 'invoices' | 'expenses';
 @Component({
   selector: 'app-money',
   templateUrl: 'money.page.html',
-  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, IonContent, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel],
+  imports: [RouterLink, LucideAngularModule, MainHeaderComponent, InvoicePartyAvatarComponent, IonContent, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel],
 })
 export class MoneyPage implements ViewWillEnter {
   private readonly moneyService = inject(MoneyService);
@@ -35,7 +51,6 @@ export class MoneyPage implements ViewWillEnter {
   readonly money = money;
   readonly invoiceStatusChipClass = invoiceStatusChipClass;
   readonly invoiceStatusListLabel = invoiceStatusListLabel;
-  readonly invoiceAccountName = invoiceListAccountName;
   readonly view = signal<View>('invoices');
   readonly invoices = signal<Invoice[]>([]);
   readonly expenses = signal<Expense[]>([]);
@@ -43,14 +58,32 @@ export class MoneyPage implements ViewWillEnter {
   readonly expensesError = signal<string | null>(null);
   readonly loaded = signal(false);
 
-  readonly outstanding = computed(() => this.invoices().filter((i) => i.status === 'SENT'));
-  readonly owed = computed(() => this.outstanding().reduce((s, i) => s + toNumber(i.total) - toNumber(i.amountPaid), 0));
-  readonly overdue = computed(() => this.outstanding().filter((i) => invoiceIsOverdue(i)));
-  readonly drafts = computed(() => this.invoices().filter((i) => i.status === 'DRAFT'));
+  /** Every invoice as a statement line, worked out once per load. */
+  readonly rows = computed<InvoiceRow[]>(() => {
+    const user = this.auth.currentUser();
+    return this.invoices().map((invoice) => {
+      const flow = invoiceFlow(invoice, user);
+      return {
+        invoice,
+        flow,
+        party: invoiceParty(invoice, user),
+        amount: invoiceSignedAmount(invoice.total, flow),
+        flowClass: invoiceFlowClass(flow),
+        statusLine: invoiceStatusLine(invoice, flow),
+      };
+    });
+  });
+
+  readonly outstanding = computed(() => this.rows().filter((r) => r.invoice.status === 'SENT'));
+  /** Owed to you: only money coming in. Bills you owe your crew show in the list as money out, not here. */
+  private readonly owedToYou = computed(() => this.outstanding().filter((r) => r.flow === 'in'));
+  readonly owed = computed(() => this.owedToYou().reduce((s, r) => s + toNumber(r.invoice.total) - toNumber(r.invoice.amountPaid), 0));
+  readonly overdue = computed(() => this.owedToYou().filter((r) => invoiceIsOverdue(r.invoice)));
+  readonly drafts = computed(() => this.rows().filter((r) => r.invoice.status === 'DRAFT'));
   readonly paid = computed(() =>
-    this.invoices()
-      .filter((i) => i.status === 'PAID')
-      .sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''))
+    this.rows()
+      .filter((r) => r.invoice.status === 'PAID')
+      .sort((a, b) => (b.invoice.paidAt ?? '').localeCompare(a.invoice.paidAt ?? ''))
       .slice(0, 10),
   );
 
@@ -58,11 +91,11 @@ export class MoneyPage implements ViewWillEnter {
   readonly expenseDays = computed(() => {
     const byDay = new Map<string, Expense[]>();
     for (const e of [...this.expenses()].sort((a, b) => b.incurredAt.localeCompare(a.incurredAt))) {
-      const key = e.incurredAt.slice(0, 10);
+      const key = dateOnlyKey(e.incurredAt) ?? '';
       byDay.set(key, [...(byDay.get(key) ?? []), e]);
     }
     return [...byDay.entries()].map(([key, items]) => ({
-      label: new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      label: formatDay(key, { weekday: 'short', month: 'short', day: 'numeric' }),
       items,
     }));
   });
@@ -85,19 +118,11 @@ export class MoneyPage implements ViewWillEnter {
   }
 
 
-  invoiceLine(i: Invoice): string {
-    if (i.status === 'PAID') return `Paid ${shortDate(i.paidAt)}`;
-    if (i.status === 'DRAFT') return 'Draft';
-    if (!i.dueDate) return 'Sent';
-    return invoiceIsOverdue(i) ? `Overdue since ${shortDate(i.dueDate)}` : `Due ${shortDate(i.dueDate)}`;
-  }
-
   isOverdue = invoiceIsOverdue;
   isText = (v: unknown): v is string => typeof v === 'string' && !!v;
 
   private async load(): Promise<void> {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const monthStart = businessMonthStart().toISOString();
     await Promise.all([
       firstValueFrom(this.moneyService.invoices())
         .then((list) => {
@@ -114,8 +139,4 @@ export class MoneyPage implements ViewWillEnter {
     ]);
     this.loaded.set(true);
   }
-}
-
-function shortDate(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 }

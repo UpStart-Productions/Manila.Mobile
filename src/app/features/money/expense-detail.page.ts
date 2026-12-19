@@ -12,6 +12,7 @@ import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
 import { leaveDeleted, safeInAppReturn } from '../../core/nav';
 import { shellFor } from '../../core/shell';
+import { formatDay } from '../../core/dates';
 
 /** One expense: amount, receipt, billing status. Edit or delete when it is not locked on an invoice. */
 @Component({
@@ -158,7 +159,7 @@ export class ExpenseDetailPage implements ViewWillEnter {
   }
 
   dateLabel(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    return formatDay(iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   private async load(): Promise<void> {

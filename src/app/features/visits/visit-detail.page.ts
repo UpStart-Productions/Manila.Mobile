@@ -31,6 +31,7 @@ import { blurOnClose, bottomSheet } from '../../shared/sheets/bottom-sheet';
 import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 import { addVisitToDeviceCalendar } from './visit-device-calendar';
 import { clockLabel, hoursLabel, visitDayLabel, visitWhen } from './visits.util';
+import { formatDay, formatInZone, getBusinessTimeZone, localDate } from '../../core/dates';
 
 /**
  * One visit: the property (photo, address, check-out, next check-in, party size; never guest names), notes,
@@ -239,11 +240,10 @@ export class VisitDetailPage implements ViewWillEnter {
   readonly markDoneFrom = computed(() => {
     const v = this.visit();
     if (!v) return null;
-    const timeZone = v.timezone || undefined;
-    const day = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+    const timeZone = v.timezone || getBusinessTimeZone();
     const start = new Date(v.startAt);
-    if (day(new Date()) >= day(start)) return null;
-    return new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(start);
+    if (localDate(new Date(), timeZone) >= localDate(start, timeZone)) return null;
+    return formatInZone(start, timeZone, { weekday: 'short', month: 'short', day: 'numeric' });
   });
 
   ionViewWillEnter(): void {
@@ -272,8 +272,8 @@ export class VisitDetailPage implements ViewWillEnter {
   /** "4:00 PM today" or "4:00 PM Fri, Dec 4". */
   nextCheckInLabel(date: string, time: string): string {
     const v = this.visit();
-    const visitDay = v ? new Intl.DateTimeFormat('en-CA', { timeZone: v.timezone }).format(new Date(v.startAt)) : '';
-    const day = date === visitDay ? 'same day' : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const visitDay = v ? localDate(new Date(v.startAt), v.timezone || getBusinessTimeZone()) : '';
+    const day = date === visitDay ? 'same day' : formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' });
     return `${clockLabel(time)} ${day}`;
   }
 

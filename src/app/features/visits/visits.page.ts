@@ -23,6 +23,7 @@ import { PickerService } from '../../shared/sheets/picker.service';
 import { propertyMessageBadge } from './property-messages.util';
 import { PropertyMessagesRowComponent } from './property-messages-row.component';
 import { clockLabel, hoursLabel, plannedMinutes, visitDay, visitDayLabel, visitDayTile, visitTime, visitWhen } from './visits.util';
+import { formatBusinessMomentDay, formatDay } from '../../core/dates';
 
 const AHEAD_DAYS = 21;
 
@@ -503,11 +504,7 @@ export class VisitsPage {
     const day =
       date === this.todayLocal()
         ? 'today'
-        : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          });
+        : formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' });
     return `${clockLabel(time)} ${day}`;
   }
 
@@ -557,8 +554,9 @@ export class VisitsPage {
     void this.load(false);
   }
 
+  /** When an invoice went out (a moment), else its issue day (date-only). */
   shortDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return formatBusinessMomentDay(iso, { month: 'short', day: 'numeric' });
   }
 
   private async load(showSpinner = true): Promise<void> {

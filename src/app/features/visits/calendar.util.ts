@@ -1,6 +1,7 @@
 import type { CalendarStay } from '../../core/stays.service';
 import type { Visit } from '../../core/models';
 import { visitDay } from './visits.util';
+import { addDaysToDate, formatDay, getBusinessTimeZone, localDate, shiftMonth as shiftMonthKey, weekdayOf } from '../../core/dates';
 
 export type CalKind = 'guest' | 'owner' | 'block';
 
@@ -29,13 +30,12 @@ const KIND: Record<CalendarStay['kind'], CalKind> = {
 
 /** "YYYY-MM-DD" plus n days. */
 export function addDays(date: string, n: number): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  return addDaysToDate(date, n);
 }
 
-export function todayKey(): string {
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+/** Today in the property's zone when given, else the business's. */
+export function todayKey(timeZone?: string): string {
+  return localDate(new Date(), timeZone || getBusinessTimeZone());
 }
 
 /** One property's stays and your visits laid onto days. */
@@ -93,24 +93,22 @@ export function calDayAria(d: CalDay): string {
 /** The six weeks shown for a month ("YYYY-MM"), Sunday first. */
 export function monthGrid(month: string): string[] {
   const first = `${month}-01`;
-  const weekday = new Date(`${first}T12:00:00Z`).getUTCDay();
+  const weekday = weekdayOf(first);
   const start = addDays(first, -weekday);
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 }
 
 export function shiftMonth(month: string, n: number): string {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return d.toISOString().slice(0, 7);
+  return shiftMonthKey(month, n);
 }
 
 export function monthLabel(month: string): string {
-  return new Date(`${month}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return formatDay(`${month}-01`, { month: 'long', year: 'numeric' });
 }
 
-/** "Sun Dec 6" for a local date. */
+/** "Sun Dec 6" for a "YYYY-MM-DD" day. */
 export function dayLabel(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];

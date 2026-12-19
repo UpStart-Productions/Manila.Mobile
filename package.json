@@ -13,6 +13,7 @@
     "test": "ng test",
     "lint": "ng lint",
     "lint:styles": "node scripts/lint-styles.mjs",
+    "check:dates": "node scripts/check-dates.mjs",
     "sync:lucide-icons": "node scripts/sync-lucide-icons.mjs",
     "cap:sync": "npm run build && npx cap sync",
     "cap:run:ios": "npm run build && npx cap sync && npx cap run ios",

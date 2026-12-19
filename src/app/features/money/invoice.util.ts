@@ -1,8 +1,10 @@
-import type { Invoice, InvoicePreviewLine, InvoiceStatus } from '../../core/models';
+import type { CurrentUser, Invoice, InvoicePerson, InvoicePreviewLine, InvoiceStatus } from '../../core/models';
+import { money, toNumber } from '../../core/models';
+import { businessTodayKey, formatBusinessMoment, formatBusinessMomentDay, formatDateOnly, isDateOnlyBefore } from '../../core/dates';
 
-/** Today as local "YYYY-MM-DD". */
+/** Today on the business's calendar, "YYYY-MM-DD". */
 export function localToday(): string {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return businessTodayKey();
 }
 
 /** "Through today" starts here: any unbilled work, however old. */
@@ -13,8 +15,9 @@ export function invoiceStatusLabel(i: Pick<Invoice, 'status'>): string {
   return { DRAFT: 'Not sent', SENT: 'Sent', PAID: 'Paid', VOID: 'Void' }[i.status] ?? i.status;
 }
 
+/** Sent, and its due day (a date-only value) is before today on the business's calendar. */
 export function invoiceIsOverdue(i: Pick<Invoice, 'status' | 'dueDate'>): boolean {
-  return i.status === 'SENT' && !!i.dueDate && new Date(i.dueDate).getTime() < Date.now() - 86400000;
+  return i.status === 'SENT' && isDateOnlyBefore(i.dueDate, businessTodayKey());
 }
 
 /** List and detail chips: Not sent / Sent / Overdue / Paid / Void. */
@@ -64,9 +67,8 @@ export function invoiceWorkLineTitle(description: string): string {
 /** Work date for the invoice row header (matches API MM/DD/YY when possible). */
 export function invoiceWorkLineDate(line: Pick<InvoicePreviewLine, 'description' | 'startedAt'>): string {
   if (line.startedAt) {
-    const d = new Date(line.startedAt);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
+    if (!Number.isNaN(new Date(line.startedAt).getTime())) {
+      return formatBusinessMomentDay(line.startedAt, { month: '2-digit', day: '2-digit', year: '2-digit' });
     }
   }
   const head = line.description.split('\n')[0]?.trim() ?? '';
@@ -134,4 +136,77 @@ function invoiceWorkUnitName(title: string): string {
 function formatInvoiceHours(q: number): string {
   const s = Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/\.?0+$/, '');
   return `${s} ${q === 1 ? 'hr' : 'hrs'}`;
+}
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * Money in or money out, the way a bank statement shows it
+ * ------------------------------------------------------------------------------------------------------------- */
+
+/** in: money coming to whoever is looking. out: money they pay. */
+export type InvoiceFlow = 'in' | 'out';
+
+type InvoiceDirectionFields = Pick<Invoice, 'billTo' | 'createdById' | 'createdBy'>;
+
+/**
+ * Which way the money goes for the person looking. A client invoice is always money in. A bill to the business is
+ * money in for the person who sent it (crew, a subcontractor) and money out for everyone else (the admins).
+ */
+export function invoiceFlow(i: InvoiceDirectionFields, user: CurrentUser | null): InvoiceFlow {
+  if (i.billTo !== 'TENANT') return 'in';
+  const creatorId = i.createdById ?? i.createdBy?.id ?? null;
+  return !!user && creatorId === user.id ? 'in' : 'out';
+}
+
+export function personDisplayName(p: InvoicePerson | null | undefined): string {
+  if (!p) return '';
+  const full = [p.firstName, p.lastName].filter((x) => !!x?.trim()).join(' ').trim();
+  return p.name?.trim() || full || p.email?.trim() || '';
+}
+
+/** The other side of the invoice for the person looking: who pays them, or who they pay. */
+export type InvoiceParty = {
+  name: string;
+  /** Set when the other side is a person (a bill from crew): shown with their photo or initials. */
+  person: InvoicePerson | null;
+};
+
+export function invoiceParty(i: InvoiceListAccount & InvoiceDirectionFields, user: CurrentUser | null): InvoiceParty {
+  if (i.billTo === 'TENANT' && invoiceFlow(i, user) === 'out') {
+    const person = i.createdBy ?? null;
+    return { name: personDisplayName(person) || 'Someone on your team', person };
+  }
+  if (i.billTo === 'TENANT') return { name: i.billToName?.trim() || 'The business', person: null };
+  return { name: invoiceListAccountName(i), person: null };
+}
+
+/** "+$200.00" or "−$200.00" (a true minus sign), like a bank statement. */
+export function invoiceSignedAmount(total: string | number, flow: InvoiceFlow): string {
+  return `${flow === 'in' ? '+' : '\u2212'}${money(Math.abs(toNumber(total)))}`;
+}
+
+/** Row and hero class for the amount: green in, coral out. */
+export function invoiceFlowClass(flow: InvoiceFlow): string {
+  return flow === 'in' ? 'manila-flow--in' : 'manila-flow--out';
+}
+
+/** The status in plain words for the list row: "You paid Dec 17", "Received Dec 17", "Due Dec 20", … */
+export function invoiceStatusLine(i: Pick<Invoice, 'status' | 'dueDate' | 'paidAt'>, flow: InvoiceFlow): string {
+  if (i.status === 'PAID') {
+    const day = i.paidAt ? ` ${formatBusinessMomentDay(i.paidAt, { month: 'short', day: 'numeric' })}` : '';
+    return flow === 'out' ? `You paid${day}` : `Received${day}`;
+  }
+  if (i.status === 'DRAFT') return 'Draft';
+  if (i.status === 'VOID') return 'Void';
+  if (!i.dueDate) return flow === 'out' ? 'Due now' : 'Sent';
+  return invoiceIsOverdue(i) ? `Overdue since ${formatDateOnly(i.dueDate)}` : `Due ${formatDateOnly(i.dueDate)}`;
+}
+
+/** One sentence for the top of the invoice: "Nicole Smith billed you", "You billed Acme Co". */
+export function invoiceHeadline(party: InvoiceParty, flow: InvoiceFlow): string {
+  return flow === 'out' ? `${party.name} billed you` : `You billed ${party.name}`;
+}
+
+/** Sent-at and other real moments on the business's calendar. */
+export function invoiceMoment(at: string): string {
+  return formatBusinessMoment(at, { month: 'short', day: 'numeric', year: 'numeric' });
 }

@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AlertController, IonButton, IonContent, IonSpinner, ToastController, ViewWillEnter } from '@ionic/angular/standalone';
-import { LucideAngularModule } from 'lucide-angular';
 import { DetailHeaderComponent } from '../../shared/detail-header.component';
 import { money, toNumber } from '../../core/models';
 import { apiErrorMessage } from '../../shared/initials';
@@ -10,29 +9,55 @@ import { AuthService } from '../../core/auth.service';
 import { InvoiceDetailResponse, MoneyService } from '../../core/money.service';
 import { shellFor } from '../../core/shell';
 import { leaveDeleted } from '../../core/nav';
-import { invoiceIsOverdue, invoiceStatusChipClass, invoiceStatusListLabel } from './invoice.util';
+import { formatDateOnly } from '../../core/dates';
+import {
+  invoiceFlow,
+  invoiceFlowClass,
+  invoiceHeadline,
+  invoiceIsOverdue,
+  invoiceParty,
+  invoiceSignedAmount,
+  invoiceStatusChipClass,
+  invoiceStatusLine,
+  invoiceStatusListLabel,
+} from './invoice.util';
+import { InvoicePartyAvatarComponent } from './invoice-party-avatar.component';
 import { canDeleteInvoice, canEditInvoice, canSendInvoice } from './invoice-access';
 import { RichContentComponent } from '../../shared/rich-text/rich-content.component';
 
 /** One invoice: status, amounts and lines. Drafts can be sent, edited, or deleted when allowed. */
 @Component({
   selector: 'app-invoice-detail',
-  imports: [RouterLink, LucideAngularModule, DetailHeaderComponent, RichContentComponent, IonContent, IonButton, IonSpinner],
+  imports: [RouterLink, DetailHeaderComponent, InvoicePartyAvatarComponent, RichContentComponent, IonContent, IonButton, IonSpinner],
   template: `
     <app-detail-header [backHref]="backHref"></app-detail-header>
     <ion-content class="manila-list-content">
       @if (invoice(); as i) {
         <div class="manila-hero">
           <span class="t-secondary t-muted">{{ i.displayNumber }}</span>
-          <h1 class="t-numeric">{{ money(i.total) }}</h1>
-          <div class="manila-chip-row">
-            <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
+          @if (statement(); as st) {
+            <h1 class="t-numeric" [class]="st.flowClass" [attr.aria-label]="(st.flow === 'in' ? 'Money in ' : 'Money out ') + money(i.total)">{{ st.amount }}</h1>
+            <div class="manila-chip-row">
+              <span class="manila-chip manila-chip--status" [class]="invoiceStatusChipClass(i.status, overdue())">{{ invoiceStatusListLabel(i) }}</span>
+            </div>
             @if (i.client && !isCrew) {
-              <a class="manila-chip" [routerLink]="['/tabs/accounts', i.client.id]"><i-lucide name="building-2" [size]="14"></i-lucide>{{ i.client.name }}</a>
-            } @else if (i.billToName) {
-              <span class="manila-chip manila-chip--outline">To {{ i.billToName }}</span>
+              <a class="manila-invoice-party" [routerLink]="['/tabs/accounts', i.client.id]">
+                <app-invoice-party-avatar [party]="st.party" [flow]="st.flow" size="lg"></app-invoice-party-avatar>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">{{ st.headline }}</span>
+                  <span class="manila-row__sub" [class.t-danger]="overdue()">{{ st.statusLine }}</span>
+                </span>
+              </a>
+            } @else {
+              <div class="manila-invoice-party">
+                <app-invoice-party-avatar [party]="st.party" [flow]="st.flow" size="lg"></app-invoice-party-avatar>
+                <span class="manila-row__text">
+                  <span class="manila-row__title">{{ st.headline }}</span>
+                  <span class="manila-row__sub" [class.t-danger]="overdue()">{{ st.statusLine }}</span>
+                </span>
+              </div>
             }
-          </div>
+          }
         </div>
         <div class="manila-card manila-card--pad manila-facts">
           <div>Issued<span class="manila-facts__value">{{ date(i.issueDate) }}</span></div>
@@ -105,6 +130,25 @@ export class InvoiceDetailPage implements ViewWillEnter {
   readonly toNumber = toNumber;
   readonly invoice = signal<InvoiceDetailResponse | null>(null);
   readonly error = signal<string | null>(null);
+
+  /** Which way the money goes for you, who's on the other side, and the signed amount. */
+  readonly statement = computed(() => {
+    const i = this.invoice();
+    if (!i) return null;
+    const user = this.auth.currentUser();
+    // Detail lines carry no project; the party comes from the client, the bill-to name or the creator.
+    const view = { ...i, lineItems: undefined, createdBy: i.attribution?.createdBy ?? i.createdBy ?? null };
+    const flow = invoiceFlow(view, user);
+    const party = invoiceParty(view, user);
+    return {
+      flow,
+      party,
+      amount: invoiceSignedAmount(i.total, flow),
+      flowClass: invoiceFlowClass(flow),
+      headline: invoiceHeadline(party, flow),
+      statusLine: invoiceStatusLine(i, flow),
+    };
+  });
 
   readonly overdue = computed(() => {
     const i = this.invoice();
@@ -225,7 +269,8 @@ export class InvoiceDetailPage implements ViewWillEnter {
     }
   }
 
+  /** Issue and due dates are date-only values: shown by their stored day. */
   date(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatDateOnly(iso, { year: true });
   }
 }

@@ -17,6 +17,7 @@ import { readTokenStorage, useNativeTokenStorage } from './native-token-storage'
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CurrentUser } from './models';
+import { setBusinessTimeZone } from './dates';
 
 export type AuthState = 'unknown' | 'authenticated' | 'unauthenticated';
 
@@ -253,6 +254,7 @@ export class AuthService {
       const user = await firstValueFrom(
         this.http.get<CurrentUser>(`${environment.apiBaseUrl}/users/me`),
       );
+      setBusinessTimeZone(user?.timeZone);
       this.currentUser.set(user);
     } catch {
       this.currentUser.set(null);

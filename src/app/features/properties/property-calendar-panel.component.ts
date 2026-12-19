@@ -11,6 +11,7 @@ import { CalDay, addDays, calendarDays, dayLabel } from '../visits/calendar.util
 import { clockLabel, visitTime } from '../visits/visits.util';
 import { localMonthGrid } from '../../shared/calendar/plain-month.util';
 import { StayCalendarComponent } from '../visits/stay-calendar.component';
+import { businessDayStart } from '../../core/dates';
 
 /** Full booking month for one property (stays + visits on the grid). */
 @Component({
@@ -176,7 +177,7 @@ export class PropertyCalendarPanelComponent implements OnChanges {
       const [stays, visits] = await Promise.all([
         firstValueFrom(this.stays.list(from, to, this.clientId)),
         firstValueFrom(
-          this.visits.list(new Date(`${from}T12:00:00`), new Date(`${addDays(to, 1)}T12:00:00`), this.clientId),
+          this.visits.list(businessDayStart(from), businessDayStart(addDays(to, 1)), this.clientId),
         ),
       ]);
       this.staysRows.set(stays);

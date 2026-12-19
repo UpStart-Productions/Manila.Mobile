@@ -8,6 +8,7 @@ import { PropertyMessagesService } from '../../core/property-messages.service';
 import { PropertyTopic } from '../../core/models';
 import { apiErrorMessage, initials, personColor } from '../../shared/initials';
 import { resolveAssetUrl } from '../../core/asset-url.util';
+import { businessTodayKey, formatBusinessMoment, getBusinessTimeZone, localDate } from '../../core/dates';
 
 /**
  * A rental property's messages: the topics you're in (you started them or were tagged), urgent ones that aren't resolved
@@ -125,9 +126,9 @@ export class PropertyTopicsPage {
 
   when(iso: string): string {
     const d = new Date(iso);
-    return d.toDateString() === new Date().toDateString()
-      ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-      : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return localDate(d, getBusinessTimeZone()) === businessTodayKey()
+      ? formatBusinessMoment(d, { hour: 'numeric', minute: '2-digit' })
+      : formatBusinessMoment(d, { month: 'short', day: 'numeric' });
   }
 
   private async load(spinner = true): Promise<void> {

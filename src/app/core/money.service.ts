@@ -7,6 +7,7 @@ import {
   Invoice,
   InvoiceBillTo,
   InvoiceLinePayload,
+  InvoicePerson,
   InvoicePreview,
 } from './models';
 
@@ -17,8 +18,8 @@ export interface InvoiceDetailResponse extends Invoice {
   notes?: string | null;
   subtotal?: string | number;
   taxAmount?: string | number | null;
-  createdById?: string | null;
-  createdBy?: { id: string; firstName?: string | null; lastName?: string | null; email?: string } | null;
+  /** Who made and last changed it; avatar URLs here are ready to show (the raw createdBy's may not be). */
+  attribution?: { createdBy?: InvoicePerson | null } | null;
   lineItems?: {
     id: string;
     description: string;

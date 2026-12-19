@@ -1,8 +1,9 @@
 import { addDays, sameDay, startOfWeek } from '../../core/time-entries.service';
+import { dateKey, formatDay } from '../../core/dates';
 
-/** yyyy-mm-dd in local time. */
+/** yyyy-mm-dd of a Date in the phone's own zone (week strips and pickers). */
 export function localIsoDate(d: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return dateKey(d);
 }
 
 /** Monday of this week as yyyy-mm-dd. */
@@ -11,7 +12,7 @@ export function isoWeekStart(d = new Date()): string {
 }
 
 export function isoDow(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase();
+  return formatDay(iso, { weekday: 'short' }).toUpperCase();
 }
 
 export function isoToDate(iso: string): Date {

@@ -30,6 +30,7 @@ import { PropertyGuideEntrySheet } from './property-guide-entry.sheet';
 import { PropertyMessagesRowComponent } from './property-messages-row.component';
 import { propertyMessageBadge } from './property-messages.util';
 import { clockLabel } from './visits.util';
+import { addDaysToDate, formatDay } from '../../core/dates';
 
 const AHEAD_DAYS = 90;
 
@@ -184,11 +185,7 @@ export class PropertyDetailPage implements ViewWillEnter {
     const day =
       date === today
         ? 'today'
-        : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          });
+        : formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' });
     return `${clockLabel(time)} ${day}`;
   }
 
@@ -222,9 +219,7 @@ export class PropertyDetailPage implements ViewWillEnter {
         return;
       }
       const today = todayDateKey(prop.timezone);
-      const ahead = new Date(`${today}T12:00:00`);
-      ahead.setDate(ahead.getDate() + AHEAD_DAYS);
-      const to = ahead.toISOString().slice(0, 10);
+      const to = addDaysToDate(today, AHEAD_DAYS);
       const [guide, topics, dayStays, aheadStays] = await Promise.all([
         firstValueFrom(this.stays.guide(this.clientId)).catch(() => [] as PropertyGuideItem[]),
         firstValueFrom(this.messagesService.topics(this.clientId)).catch(() => [] as PropertyTopic[]),

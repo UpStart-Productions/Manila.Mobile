@@ -20,6 +20,8 @@ export interface CurrentUser {
   permissions?: Record<string, string>;
   /** Optional modules switched on for the tenant (e.g. bookings). */
   modules?: string[];
+  /** The business's time zone (IANA). Kept by core/dates.ts for "today" and moments. */
+  timeZone?: string | null;
 }
 
 export type AccountJourney = 'PROSPECT' | 'CLIENT' | 'NONE';
@@ -192,6 +194,16 @@ export interface TimeEntry {
 export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
 
 /** GET /invoices. Money fields arrive as strings (Prisma Decimal); use toNumber(). */
+/** A person on an invoice (GET /invoices createdBy, GET /invoices/:id attribution.createdBy). */
+export interface InvoicePerson {
+  id: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  name?: string | null;
+  avatarUrl?: string | null;
+}
+
 export interface Invoice {
   id: string;
   clientId: string | null;
@@ -204,6 +216,11 @@ export interface Invoice {
   paidAt: string | null;
   sentAt: string | null;
   billToName?: string | null;
+  /** CLIENT: the business bills a client (money in). TENANT: a person bills the business (money out for admins). */
+  billTo?: InvoiceBillTo;
+  createdById?: string | null;
+  /** Who made it; on a bill to the business, the person who gets paid. */
+  createdBy?: InvoicePerson | null;
   client?: { id: string; name: string; code: string } | null;
   lineItems?: {
     projectId?: string | null;

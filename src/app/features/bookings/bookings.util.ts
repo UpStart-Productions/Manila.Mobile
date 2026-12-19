@@ -1,7 +1,10 @@
 import { Booking } from '../../core/models';
+import { formatBusinessMoment } from '../../core/dates';
+
+/** Booking times are moments, shown on the business's calendar. */
 
 export function formatBookingWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return formatBusinessMoment(iso, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -11,7 +14,7 @@ export function formatBookingWhen(iso: string): string {
 }
 
 export function formatBookingDay(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return formatBusinessMoment(iso, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -19,7 +22,7 @@ export function formatBookingDay(iso: string): string {
 }
 
 export function formatBookingTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return formatBusinessMoment(iso, {
     hour: 'numeric',
     minute: '2-digit',
   });
