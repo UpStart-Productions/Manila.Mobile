@@ -578,15 +578,6 @@ export class VisitsPage {
       } catch (err) {
         this.propertiesError.set(apiErrorMessage(err, 'your properties'));
       }
-      if (properties.length === 0 && !this.propertiesError()) {
-        await this.tenant.ensureWorkspaceWithRentalProperties();
-        try {
-          properties = await firstValueFrom(this.staysService.properties());
-          this.propertiesError.set(null);
-        } catch (err) {
-          this.propertiesError.set(apiErrorMessage(err, 'your properties'));
-        }
-      }
       this.properties.set(properties);
       this.resolveSelectedProperty(properties);
       const next = this.next();

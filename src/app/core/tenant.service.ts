@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
-import { homeUrlFor } from './shell';
+import { homeUrlFor, shellFor } from './shell';
 
 const STORAGE_KEY = 'manila_tenant_slug';
 
@@ -82,6 +82,8 @@ export class TenantService {
    * before showing an empty home (pull-to-refresh calls syncSession).
    */
   async ensureWorkspaceWithRentalProperties(): Promise<void> {
+    // Crew need a workspace with People assignments; admins and explicit tenant picks are not overridden.
+    if (shellFor(this.auth.currentUser()) !== 'crew') return;
     if (this.tenants().length < 2) return;
     if ((await this.rentalPropertyCountForCurrentWorkspace()) > 0) return;
 
@@ -160,15 +162,16 @@ export class TenantService {
     this.headerSlugCache = localStorage.getItem(STORAGE_KEY) ?? '';
   }
 
-  /** Prefer a saved workspace when it has rentals; otherwise the workspace with the most rentals. */
+  /** Saved choice when still valid, then the API's tenant, then (crew only) a workspace with rentals. */
   private pickWorkspaceSlug(list: TenantOption[], stored: string, meTenantId: string | null): string {
     if (!list.length) return '';
     if (list.length === 1) return list[0].slug;
-    const withRentals = list.filter((t) => (t.rentalPropertyCount ?? 0) > 0);
     const storedRow = stored ? list.find((t) => t.slug === stored) : undefined;
-    if (storedRow && (storedRow.rentalPropertyCount ?? 0) > 0) return stored;
-    if (withRentals.length) return withRentals[0].slug;
+    if (storedRow) return stored;
     const own = list.find((t) => t.id === meTenantId);
-    return own?.slug ?? list[0].slug;
+    if (own) return own.slug;
+    const withRentals = list.filter((t) => (t.rentalPropertyCount ?? 0) > 0);
+    if (withRentals.length) return withRentals[0].slug;
+    return list[0].slug;
   }
 }

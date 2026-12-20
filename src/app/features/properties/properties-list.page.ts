@@ -14,6 +14,7 @@ import { SkeletonListComponent } from '../../shared/skeleton-list.component';
 import { RentalProperty, StaysService, propertyAddressLine } from '../../core/stays.service';
 import { resolveAssetUrl } from '../../core/asset-url.util';
 import { apiErrorMessage } from '../../shared/initials';
+import { TenantService } from '../../core/tenant.service';
 
 /** Rentals the signed-in person reaches (Tools → Properties). */
 @Component({
@@ -73,14 +74,18 @@ import { apiErrorMessage } from '../../shared/initials';
 })
 export class PropertiesListPage implements ViewWillEnter {
   private readonly stays = inject(StaysService);
+  private readonly tenant = inject(TenantService);
 
   readonly resolveAssetUrl = resolveAssetUrl;
   readonly properties = signal<RentalProperty[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  private loadedForSlug = '';
 
   ionViewWillEnter(): void {
-    void this.load(this.properties().length === 0);
+    const slug = this.tenant.currentSlug();
+    const workspaceChanged = !!slug && slug !== this.loadedForSlug;
+    void this.load(workspaceChanged || this.properties().length === 0);
   }
 
   async refresh(event: RefresherCustomEvent): Promise<void> {
@@ -93,11 +98,17 @@ export class PropertiesListPage implements ViewWillEnter {
   }
 
   private async load(showSkeleton: boolean): Promise<void> {
-    if (showSkeleton) this.loading.set(true);
+    if (showSkeleton) {
+      this.loading.set(true);
+      this.properties.set([]);
+      this.error.set(null);
+    }
     try {
       this.properties.set(await firstValueFrom(this.stays.properties()));
       this.error.set(null);
+      this.loadedForSlug = this.tenant.currentSlug();
     } catch (err) {
+      this.properties.set([]);
       this.error.set(apiErrorMessage(err, 'properties'));
     } finally {
       this.loading.set(false);
