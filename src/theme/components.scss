@@ -1916,22 +1916,19 @@ ion-modal.manila-bottom-sheet .ion-page {
   font: var(--t-secondary);
 }
 
-/* "No assignee" choice at the top of a picker. */
-.manila-picker-none {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) 0 var(--space-3);
-  border: 0;
-  background: transparent;
-  color: var(--manila-text-muted);
-  font: var(--t-body-strong);
-
-  &.is-selected {
-    color: var(--ion-color-primary);
-  }
+/* Clear current picker choice (unassign, no section) — header end, not a list row. */
+ion-header.manila-surface ion-toolbar ion-button.manila-picker-clear {
+  margin: 0;
+  min-height: 0;
+  height: auto;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --padding-start: var(--space-2);
+  --padding-end: var(--space-3);
+  text-transform: none;
+  letter-spacing: normal;
+  font: var(--t-body);
+  font-weight: var(--weight-regular);
 }
 
 // ── Flat lists (Asana's project list) ──────────────────────────────────────
@@ -3040,6 +3037,27 @@ html.keyboard-open {
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.manila-comment__reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+
+  /* Emoji chips: neutral gray, not ocean/primary chips. */
+  .manila-chip {
+    border: 1px solid var(--manila-border);
+    background: var(--manila-surface-muted);
+    color: var(--manila-navy-text);
+  }
+
+  .manila-chip--selected {
+    border-color: var(--ion-color-primary);
+    background: var(--manila-surface-muted);
+    color: var(--manila-navy-text);
+  }
 }
 
 /* A small text button in a line of text (a message's Edit and Delete, Cancel while editing). */
@@ -3551,16 +3569,25 @@ img.manila-tile {
 /* New message: who it's to, as a pill beside the camera. "+ person" until someone is picked, then their
    overlapping avatars with a + while more people can be added. */
 .manila-recipient-pill {
+  --recipient-avatar-size: 1.875rem;
+  --recipient-pill-inset: calc((2.25rem - var(--recipient-avatar-size)) / 2);
+
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   height: 2.25rem;
+  box-sizing: border-box;
   padding: 0 var(--space-3);
   border: 1px solid var(--manila-border);
   border-radius: var(--radius-pill);
   background: var(--manila-card);
   color: var(--manila-navy-text);
   -webkit-tap-highlight-color: transparent;
+
+  /* Avatars sit on the right; inset matches top and bottom. */
+  &:has(.manila-avatar-stack) {
+    padding: var(--recipient-pill-inset) var(--recipient-pill-inset) var(--recipient-pill-inset) var(--space-2);
+  }
 
   /* Open: the same light blue with dark blue icons as the app's other active buttons. */
   &.is-open {
@@ -3576,11 +3603,17 @@ img.manila-tile {
   .manila-avatar-stack {
     padding: 0;
     background: transparent;
+    flex-direction: row-reverse;
 
     /* Fills the pill: 30px faces inside its 36px height. */
     .manila-avatar {
-      width: 1.875rem;
-      height: 1.875rem;
+      width: var(--recipient-avatar-size);
+      height: var(--recipient-avatar-size);
+    }
+
+    .manila-avatar + .manila-avatar {
+      margin-left: 0;
+      margin-right: calc(-1 * var(--space-1));
     }
   }
 }

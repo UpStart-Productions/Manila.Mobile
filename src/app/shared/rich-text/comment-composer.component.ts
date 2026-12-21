@@ -24,6 +24,7 @@ import { MentionScope } from './mention.service';
         [mentions]="mentions"
         [mentionAnchor]="card"
         minHeight="1.5rem"
+        [preventCaretScroll]="true"
         [autofocus]="autofocus"
         [placeholder]="placeholder"
         (ready)="onReady($event)"

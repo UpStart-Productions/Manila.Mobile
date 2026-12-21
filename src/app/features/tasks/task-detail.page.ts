@@ -24,15 +24,17 @@ import { TaskRowComponent } from '../../shared/task-row.component';
 import { toggleTaskCompleted } from '../../shared/task-toggle';
 import { TasksService, dueBucket, dueLabel } from '../../core/tasks.service';
 import { AuthService } from '../../core/auth.service';
-import { Person, Task, TaskDetail } from '../../core/models';
+import { Person, Task, TaskDetail, TaskSection } from '../../core/models';
 import { resolveAssetUrl } from '../../core/asset-url.util';
-import { apiErrorMessage, initials } from '../../shared/initials';
+import { apiErrorMessage, initials, personColor } from '../../shared/initials';
+import { LongPressDirective } from '../../shared/long-press.directive';
+import { EmojiPickService } from '../../shared/sheets/emoji-pick.service';
 import { keyboardStandIn, releaseStandInWhenFocusMoves } from '../../shared/keyboard';
 import { PickerService } from '../../shared/sheets/picker.service';
 import { DatePickerService } from '../../shared/sheets/date-picker.service';
 import { blurOnClose, keyboardSyncedEnter } from '../../shared/sheets/bottom-sheet';
 import { leaveDeleted, safeInAppReturn, withReturnTo } from '../../core/nav';
-import { formatBusinessMoment } from '../../core/dates';
+import { formatBusinessMoment, formatBusinessMomentDay } from '../../core/dates';
 
 /** One task, Asana style: complete, rename, assign, date, describe, subtasks and comments. */
 @Component({
@@ -51,6 +53,7 @@ import { formatBusinessMoment } from '../../core/dates';
     IonTextarea,
     IonList,
     IonButton,
+    LongPressDirective,
   ],
 })
 export class TaskDetailPage implements ViewWillEnter {
@@ -63,8 +66,10 @@ export class TaskDetailPage implements ViewWillEnter {
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly modals = inject(ModalController);
+  private readonly emojiPick = inject(EmojiPickService);
 
   readonly initials = initials;
+  readonly color = personColor;
   readonly resolveAssetUrl = resolveAssetUrl;
   readonly id = signal(this.route.snapshot.paramMap.get('id') ?? '');
   readonly task = signal<TaskDetail | null>(null);
@@ -157,6 +162,40 @@ export class TaskDetailPage implements ViewWillEnter {
     await this.patch({ description: html });
   }
 
+  async pickSection(): Promise<void> {
+    const t = this.task();
+    if (!t || !this.canEdit() || t.parentTaskId) return;
+    let sections: TaskSection[];
+    try {
+      const project = await firstValueFrom(this.tasksService.project(t.projectId));
+      sections = [...project.sections].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    } catch {
+      await this.toast('Sections did not load.');
+      return;
+    }
+    const currentId = t.section?.id ?? null;
+    const id = await this.picker.pick({
+      title: 'Section',
+      options: sections.map((s) => ({ id: s.id, label: s.name })),
+      selectedId: currentId,
+      none: { label: 'No section' },
+    });
+    if (id === undefined || id === currentId) return;
+    const before = t;
+    const picked = id ? sections.find((s) => s.id === id) : null;
+    this.task.set({
+      ...t,
+      sectionId: id,
+      section: picked ? { id: picked.id, name: picked.name } : null,
+    });
+    try {
+      await firstValueFrom(this.tasksService.move(t.id, { sectionId: id }));
+    } catch {
+      this.task.set(before);
+      await this.toast('That section did not save. Try again.');
+    }
+  }
+
   async pickAssignee(): Promise<void> {
     const t = this.task();
     if (!t || !this.canEdit()) return;
@@ -172,7 +211,7 @@ export class TaskDetailPage implements ViewWillEnter {
       title: 'Assignee',
       options: people.map((p) => ({ id: p.id, label: p.id === me?.id ? `${p.name} (me)` : p.name, sub: p.email, person: true, avatarUrl: p.avatarUrl, tag: p.isGuest ? 'Guest' : null })),
       selectedId: t.assignee?.id ?? null,
-      none: { label: 'No assignee' },
+      none: { label: 'Unassign' },
     });
     if (id === undefined || id === (t.assignee?.id ?? null)) return;
     const person = people.find((p) => p.id === id) ?? null;
@@ -214,6 +253,36 @@ export class TaskDetailPage implements ViewWillEnter {
 
   // ── Comments ──────────────────────────────────────────────────────────
 
+  async reactToComment(commentId: string): Promise<void> {
+    const emoji = await this.emojiPick.pick();
+    if (!emoji) return;
+    const t = this.task();
+    if (!t) return;
+    try {
+      const updated = await firstValueFrom(this.tasksService.toggleCommentReaction(commentId, emoji));
+      this.task.set({
+        ...t,
+        comments: t.comments.map((c) => (c.id === commentId ? updated : c)),
+      });
+    } catch {
+      await this.toast('That reaction did not save. Try again.');
+    }
+  }
+
+  async toggleReaction(commentId: string, emoji: string): Promise<void> {
+    const t = this.task();
+    if (!t) return;
+    try {
+      const updated = await firstValueFrom(this.tasksService.toggleCommentReaction(commentId, emoji));
+      this.task.set({
+        ...t,
+        comments: t.comments.map((c) => (c.id === commentId ? updated : c)),
+      });
+    } catch {
+      await this.toast('That reaction did not save. Try again.');
+    }
+  }
+
   /** Posts the composer's HTML; @mentioned people are notified by the server, same as on the web. */
   async sendComment(html: string): Promise<void> {
     const t = this.task();
@@ -244,6 +313,10 @@ export class TaskDetailPage implements ViewWillEnter {
     if (mins < 60) return `${mins} min ago`;
     if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
     return formatBusinessMoment(d, { month: 'short', day: 'numeric' });
+  }
+
+  createdOn(iso: string): string {
+    return formatBusinessMomentDay(iso, { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   private backTarget(parentTaskId?: string | null): string {

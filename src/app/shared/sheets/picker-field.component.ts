@@ -55,7 +55,7 @@ export class PickerFieldComponent {
       title: this.title ?? this.label,
       options: this.options,
       selectedId: this.value || null,
-      none: this.noneLabel ? { label: this.noneLabel, icon: 'circle-dashed' } : undefined,
+      none: this.noneLabel ? { label: this.noneLabel } : undefined,
     });
     if (id === undefined) return;
     this.value = id ?? '';

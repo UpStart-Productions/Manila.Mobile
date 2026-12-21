@@ -4,7 +4,7 @@ import { QuillEditorComponent } from 'ngx-quill';
 import 'quill-mention/autoregister';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
-import { resetPageScroll } from '../../core/keyboard-layout';
+import { preserveIonContentScroll, resetPageScroll } from '../../core/keyboard-layout';
 import { RichTextToolbarService } from './rich-text-toolbar.service';
 import { MentionScope, MentionService } from './mention.service';
 
@@ -77,6 +77,8 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
   @Input() mentionAnchor?: HTMLElement | null;
   /** Shortest height of the writing area (CSS length). */
   @Input() minHeight = '40vh';
+  /** Bottom composers: do not let Quill scroll ion-content when the caret is focused. */
+  @Input() preventCaretScroll = false;
   @Output() readonly ready = new EventEmitter<any>();
 
   private readonly toolbar = inject(RichTextToolbarService);
@@ -122,6 +124,11 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
     // move; scrolling the page lifts a bottom composer off-screen on Android (core/keyboard-layout.ts).
     const scrollRectIntoView = editor.scrollRectIntoView.bind(editor);
     editor.scrollRectIntoView = (rect: DOMRect) => {
+      if (this.preventCaretScroll) {
+        resetPageScroll();
+        preserveIonContentScroll();
+        return;
+      }
       scrollRectIntoView(rect);
       resetPageScroll();
     };
@@ -133,6 +140,12 @@ export class RichTextEditorComponent implements ControlValueAccessor, OnInit, On
       root.addEventListener('focusin', () => this.toolbar.notifyFocus());
       root.addEventListener('focusout', () => this.toolbar.notifyBlur());
     }
+    root.addEventListener('focusin', () => {
+      if (this.preventCaretScroll) {
+        resetPageScroll();
+        preserveIonContentScroll();
+      }
+    });
     root.addEventListener('focusout', () => this.onTouched());
     this.apply(this.content);
     this.ready.emit(editor);

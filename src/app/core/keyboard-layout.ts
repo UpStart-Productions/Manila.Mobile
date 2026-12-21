@@ -57,3 +57,29 @@ export function startKeyboardLayout(): void {
 export function resetPageScroll(): void {
   if (window.scrollX || window.scrollY || window.visualViewport?.offsetTop) window.scrollTo(0, 0);
 }
+
+/**
+ * Footer composers sit outside ion-content. Focusing them can snap the page's ion-content scroll back
+ * to the top on iOS while the keyboard comes up; keep the reader's place for a beat.
+ */
+export function preserveIonContentScroll(durationMs = 450): void {
+  const ionContent = document.querySelector('.ion-page:not(.ion-page-hidden) ion-content') as
+    | (HTMLElement & { getScrollElement?: () => Promise<HTMLElement> })
+    | null;
+  if (!ionContent?.getScrollElement) return;
+  void ionContent.getScrollElement().then((scrollEl) => {
+    const y = scrollEl.scrollTop;
+    if (y < 8) return;
+    const until = performance.now() + durationMs;
+    const stick = () => {
+      if (scrollEl.scrollTop < y - 1) scrollEl.scrollTop = y;
+      if (performance.now() < until) requestAnimationFrame(stick);
+    };
+    stick();
+    const onScroll = () => {
+      if (scrollEl.scrollTop < y - 1) scrollEl.scrollTop = y;
+    };
+    scrollEl.addEventListener('scroll', onScroll, { passive: true });
+    window.setTimeout(() => scrollEl.removeEventListener('scroll', onScroll), durationMs);
+  });
+}

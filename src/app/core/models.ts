@@ -326,6 +326,13 @@ export function canUseArea(user: CurrentUser | null, area: string): boolean {
   return !!user.permissions?.[area];
 }
 
+export interface TaskCommentReaction {
+  emoji: string;
+  count: number;
+  /** The signed-in person has this reaction on the comment. */
+  mine: boolean;
+}
+
 export interface TaskComment {
   id: string;
   taskId: string;
@@ -336,6 +343,7 @@ export interface TaskComment {
   authorLabel: string | null;
   editedAt: string | null;
   createdAt: string;
+  reactions?: TaskCommentReaction[];
 }
 
 export interface TaskAttachment {

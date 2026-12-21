@@ -94,7 +94,7 @@
         <ion-toggle [checked]="appLock.enabled()" (ionChange)="onAppLock($event)" [attr.aria-label]="'Unlock with ' + label"></ion-toggle>
       </div>
     </div>
-    <p class="manila-note">Asks when you open Manila or come back after {{ lockAfterMinutes }} minutes away.</p>
+    <p class="manila-note">After you unlock once, Manila won't ask again for about {{ unlockGraceHours }} hours. After that, opening the app or coming back after {{ lockAfterMinutes }} minutes away may ask again.</p>
   }
 
   <div class="manila-page-pad more-logout">

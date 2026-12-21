@@ -22,7 +22,7 @@ import { LongPressDirective } from '../../shared/long-press.directive';
 import { canUseArea } from '../../core/models';
 import { computed } from '@angular/core';
 import { homeUrlFor, shellFor } from '../../core/shell';
-import { AppLockService, LOCK_AFTER_MS } from '../../core/app-lock.service';
+import { AppLockService, LOCK_AFTER_MS, UNLOCK_GRACE_MS } from '../../core/app-lock.service';
 import { ImpersonationService } from '../../core/impersonation.service';
 import { PickOption } from '../../shared/sheets/picker-sheet.component';
 
@@ -41,6 +41,7 @@ export class MorePage implements ViewWillEnter {
   readonly avatarBusy = signal(false);
   readonly tenant = inject(TenantService);
   readonly appLock = inject(AppLockService);
+  readonly unlockGraceHours = UNLOCK_GRACE_MS / 3600000;
   readonly lockAfterMinutes = LOCK_AFTER_MS / 60000;
   readonly initials = initials;
   readonly resolveAssetUrl = resolveAssetUrl;

@@ -1,5 +1,36 @@
 // Only what is unique to the task screen. Everything else is shared (src/theme/components.scss).
 
+.task-created-meta {
+  margin: var(--space-2) 0 0;
+}
+
+/* Section label sits beside the project chip — nudge down to match the pill cap height. */
+.task-section-picker,
+.task-section-label {
+  margin-top: 10px;
+}
+
+.task-section-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  /* Optical align with the project chip: label and chevron sit on different baselines. */
+  > span:first-child {
+    transform: translateY(-4px);
+  }
+
+  .task-section-picker__chevron {
+    flex: 0 0 auto;
+    transform: translateY(0);
+    color: var(--manila-text-muted);
+  }
+}
+
 /* The task name is an editable title. */
 .title {
   --t-input-size: var(--t-title-size);

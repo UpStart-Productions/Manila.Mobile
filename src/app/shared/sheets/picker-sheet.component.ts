@@ -28,7 +28,7 @@ export interface PickerOptions {
   title: string;
   options: PickOption[];
   selectedId?: string | null;
-  /** A "nothing" choice above the list ("No assignee", "No section"). */
+  /** Header link to clear the selection ("Unassign", "No section"); shown only when something is selected. */
   none?: { label: string; icon?: string };
 }
 
@@ -43,15 +43,14 @@ export interface PickerOptions {
           <ion-button (click)="close()" aria-label="Close"><i-lucide name="x" [size]="24"></i-lucide></ion-button>
         </ion-buttons>
         <ion-title>{{ options.title }}</ion-title>
+        @if (clearLabel(); as label) {
+          <ion-buttons slot="end">
+            <ion-button fill="clear" class="manila-picker-clear" (click)="choose(null)">{{ label }}</ion-button>
+          </ion-buttons>
+        }
       </ion-toolbar>
     </ion-header>
     <ion-content class="manila-surface">
-      @if (options.none; as n) {
-        <button type="button" class="manila-picker-none" [class.is-selected]="!options.selectedId" (click)="choose(null)">
-          <span class="manila-avatar manila-avatar--lg manila-avatar--empty"><i-lucide [name]="n.icon ?? 'user-round'" [size]="24"></i-lucide></span>
-          {{ n.label }}
-        </button>
-      }
       @for (o of options.options; track o.id) {
         <button type="button" class="manila-row picker-row" (click)="choose(o.id)">
           @if (o.person) {
@@ -107,6 +106,13 @@ export class PickerSheetComponent {
 
   color(o: PickOption): string {
     return personColor(o.label);
+  }
+
+  /** Toolbar clear action when a `none` label is set and something is selected. */
+  clearLabel(): string | null {
+    const n = this.options?.none;
+    if (!n?.label || !this.options.selectedId) return null;
+    return n.label;
   }
 
   choose(id: string | null): void {

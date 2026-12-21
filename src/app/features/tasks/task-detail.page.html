@@ -10,14 +10,24 @@
 <ion-content>
   @if (task(); as t) {
     <div class="manila-hero">
-      <div class="manila-chip-row">
+      <div class="manila-chip-row task-hero-chips">
         <a class="manila-chip" [routerLink]="['/tabs/projects', t.projectId, 'tasks']">
           <span class="manila-dot" [style.background]="t.project?.color || null"></span>{{ t.project?.name }}
         </a>
-        @if (t.section) {
-          <span class="t-secondary t-muted">{{ t.section.name }}</span>
+        @if (canEdit() && !t.parentTaskId) {
+          <button type="button" class="task-section-picker t-secondary t-muted" (click)="pickSection()" [attr.aria-label]="'Section: ' + (t.section?.name ?? 'No section')">
+            <span>{{ t.section?.name ?? 'No section' }}</span>
+            <i-lucide class="task-section-picker__chevron" name="chevron-down" [size]="20" [strokeWidth]="2.5" aria-hidden="true"></i-lucide>
+          </button>
+        } @else if (t.section) {
+          <span class="task-section-label t-secondary t-muted">{{ t.section.name }}</span>
         }
       </div>
+      @if (t.createdBy) {
+        <p class="t-caption t-faint task-created-meta">
+          Created by {{ t.createdBy.name }}@if (t.createdAt) { · {{ createdOn(t.createdAt) }}}
+        </p>
+      }
       @if (t.parent) {
         <div class="manila-chip-row">
           <a class="manila-chip manila-chip--outline" [routerLink]="['/tabs/tasks', t.parent.id]"><i-lucide name="list-tree" [size]="14"></i-lucide>Subtask of {{ t.parent.name }}</a>
@@ -106,20 +116,27 @@
     <div class="manila-section-head">Comments @if (comments().length) { <span class="count-badge">{{ comments().length }}</span> }</div>
     <div class="manila-page-pad">
       @for (c of comments(); track c.id) {
-        <div class="manila-comment">
-          <span class="manila-avatar manila-avatar--sm">
+        <div class="manila-comment" appLongPress (appLongPress)="reactToComment(c.id)">
+          <span class="manila-avatar manila-avatar--sm" [class]="c.author?.avatarUrl ? '' : color(c.author?.id ?? c.authorLabel)">
             @if (c.author?.avatarUrl) { <img [src]="resolveAssetUrl(c.author!.avatarUrl, 'sm')" alt="" loading="lazy" /> } @else { {{ initials(c.author?.name || c.authorLabel) }} }
           </span>
           <div class="manila-row__text">
-            <div><span class="t-body-strong">{{ c.author?.name || c.authorLabel || 'Someone' }}</span> <span class="t-caption t-faint">{{ when(c.createdAt) }}</span></div>
+            <div class="manila-comment__meta">
+              <span class="t-body-strong">{{ c.author?.name || c.authorLabel || 'Someone' }}</span>
+              <span class="t-caption t-faint">{{ when(c.createdAt) }}@if (c.editedAt) { · edited }</span>
+            </div>
             <div class="t-body t-rich" [innerHTML]="c.body"></div>
+            @if (c.reactions?.length) {
+              <div class="manila-comment__reactions">
+                @for (r of c.reactions; track r.emoji) {
+                  <button type="button" class="manila-chip manila-chip--sm" [class.manila-chip--selected]="r.mine" (click)="toggleReaction(c.id, r.emoji)">
+                    {{ r.emoji }} {{ r.count }}
+                  </button>
+                }
+              </div>
+            }
           </div>
         </div>
-      } @empty {
-        <p class="t-secondary t-faint">No comments yet.</p>
-      }
-      @if (t.createdBy) {
-        <p class="t-secondary t-faint">Created by {{ t.createdBy.name }}@if (t.createdAt) { · {{ when(t.createdAt) }}}</p>
       }
     </div>
 

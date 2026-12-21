@@ -248,7 +248,7 @@ export class QuickAddTaskComponent implements OnInit {
         title: 'Section',
         options: this.sections().map((s) => ({ id: s.id, label: s.name })),
         selectedId: this.sectionId() || null,
-        none: { label: 'No section', icon: 'circle-dashed' },
+        none: { label: 'No section' },
       }),
     );
     if (id !== undefined) this.sectionId.set(id ?? '');
@@ -260,7 +260,7 @@ export class QuickAddTaskComponent implements OnInit {
         title: 'Assignee',
         options: this.people().map((p) => ({ id: p.id, label: p.name, sub: p.email, person: true, avatarUrl: p.avatarUrl, tag: p.isGuest ? 'Guest' : null })),
         selectedId: this.assignee()?.id ?? null,
-        none: { label: 'No assignee' },
+        none: { label: 'Unassign' },
       }),
     );
     if (id !== undefined) this.assignee.set(this.people().find((p) => p.id === id) ?? null);

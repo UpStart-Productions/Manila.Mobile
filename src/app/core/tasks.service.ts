@@ -44,12 +44,21 @@ export class TasksService {
     return this.api.patch<Task>(`/tm/tasks/${id}`, patch);
   }
 
+  move(id: string, body: { sectionId?: string | null }): Observable<Task> {
+    return this.api.post<Task>(`/tm/tasks/${id}/move`, body);
+  }
+
   remove(id: string): Observable<unknown> {
     return this.api.delete(`/tm/tasks/${id}`);
   }
 
   addComment(taskId: string, body: string): Observable<TaskComment> {
     return this.api.post<TaskComment>(`/tm/tasks/${taskId}/comments`, { body });
+  }
+
+  /** Tap an existing reaction chip, or the same emoji from the long-press picker — toggles yours on/off. */
+  toggleCommentReaction(commentId: string, emoji: string): Observable<TaskComment> {
+    return this.api.post<TaskComment>(`/tm/comments/${commentId}/reactions`, { emoji });
   }
 
   /** Projects with Tasks turned on (where tasks can be added). */

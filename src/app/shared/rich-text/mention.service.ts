@@ -3,6 +3,7 @@ import Quill, { Delta } from 'quill';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { resolveAssetUrl } from '../../core/asset-url.util';
+import { initials, personColor } from '../initials';
 
 /** GET /mentions/candidates (same endpoint and shapes as the web editors). */
 type Candidate =
@@ -137,15 +138,19 @@ function renderRow(item: MentionItem, term: string): HTMLElement {
   row.className = 'manila-row';
   const lead = document.createElement('span');
   const isPerson = item.mentionType === 'user' || item.mentionType === 'contact';
-  lead.className = isPerson ? 'manila-avatar' : 'manila-tile';
   const photo = isPerson ? resolveAssetUrl(item.avatarUrl ?? null, 'sm') : null;
+  if (isPerson) {
+    lead.className = ['manila-avatar', 'manila-avatar--sm', photo ? '' : personColor(item.id)].filter(Boolean).join(' ');
+  } else {
+    lead.className = 'manila-tile';
+  }
   if (photo) {
     const img = document.createElement('img');
     img.src = photo;
     img.alt = '';
     lead.appendChild(img);
   } else if (isPerson) {
-    lead.textContent = initialsOf(item.value);
+    lead.textContent = initials(item.value);
   } else {
     lead.textContent = item.mentionType === 'task' ? '✓' : item.mentionType === 'invoice' ? '$' : '▤';
   }
@@ -177,11 +182,6 @@ function highlight(el: HTMLElement, text: string, term: string): void {
   const b = document.createElement('strong');
   b.textContent = text.slice(i, i + q.length);
   el.append(b, text.slice(i + q.length));
-}
-
-function initialsOf(name: string): string {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : w[0]?.[1] ?? '')).toUpperCase() || '?';
 }
 
 /**

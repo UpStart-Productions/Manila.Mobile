@@ -9,11 +9,16 @@ import { AuthService } from './auth.service';
 /** Per phone, not per account: it's about who is holding this device. Cleared whenever the person is signed out. */
 const PREF_KEY = 'manila.appLock.enabled';
 
-/** Asked once per person per phone, right after they sign in: "Use Face ID to unlock Manila?". */
+/** Asked once per person per phone after they sign in: "Use Face ID to unlock Manila?". */
 const OFFERED_KEY = 'manila.appLock.offered';
 
-/** Away this long (app in the background) and Manila asks again. Short trips (camera, Google sign-in, a text) don't. */
+const LAST_UNLOCK_KEY = 'manila.appLock.lastUnlockAt';
+
+/** Away this long (app in the background) before we may ask again, after the daily grace has expired. */
 export const LOCK_AFTER_MS = 5 * 60 * 1000;
+
+/** After a successful unlock, do not ask again until this long has passed (even on cold start). */
+export const UNLOCK_GRACE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Optional app lock: Face ID / Touch ID / fingerprint to get back into Manila.
@@ -42,15 +47,16 @@ export class AppLockService {
     this.readyPromise = this.load();
 
     // Signed out (Log out, or a session Cognito rejected): drop the lock so the next person starts fresh.
-    // Signed in from the login screen (not a saved session at launch): offer the lock once.
+    // Signed in (fresh login or restored session): offer the lock once per user on this phone.
     let previous = this.auth.state();
     effect(() => {
       const state = this.auth.state();
       if (state === 'unauthenticated') {
         this.locked.set(false);
         if (this.enabled()) void this.setEnabled(false);
+        void Preferences.remove({ key: LAST_UNLOCK_KEY });
       }
-      if (previous === 'unauthenticated' && state === 'authenticated') void this.offerAfterSignIn();
+      if (state === 'authenticated' && previous !== 'authenticated') void this.offerAfterSignIn();
       previous = state;
     });
 
@@ -61,7 +67,7 @@ export class AppLockService {
       void App.addListener('resume', () => {
         const away = this.backgroundedAt == null ? 0 : Date.now() - this.backgroundedAt;
         this.backgroundedAt = null;
-        if (away >= LOCK_AFTER_MS) this.lock();
+        if (away >= LOCK_AFTER_MS) void this.lock();
       });
     }
   }
@@ -71,16 +77,14 @@ export class AppLockService {
     return this.readyPromise;
   }
 
-  /** Cover the app and ask right away, if the lock is on and someone is signed in. */
+  /** Cover the app and ask right away, if the lock is on and the daily grace has expired. */
   lock(): void {
-    if (!this.enabled() || this.auth.state() !== 'authenticated') return;
-    this.locked.set(true);
-    void this.unlock();
+    void this.applyLockIfNeeded(true);
   }
 
   /** Show the lock screen without asking yet (launch: the prompt waits until the splash has gone). */
   lockQuietly(): void {
-    if (this.enabled() && this.auth.state() === 'authenticated') this.locked.set(true);
+    void this.applyLockIfNeeded(false);
   }
 
   /** Ask for Face ID (or the passcode). True once the person is in. */
@@ -91,6 +95,7 @@ export class AppLockService {
     try {
       await NativeBiometric.verifyIdentity(promptOptions('Unlock Manila', 'Unlock Manila'));
       this.locked.set(false);
+      await this.recordUnlock();
       return true;
     } catch {
       return false; // cancelled or failed: the lock screen stays, with its Unlock button
@@ -110,27 +115,39 @@ export class AppLockService {
       return false;
     }
     await this.setEnabled(true);
+    await this.recordUnlock();
     return true;
   }
 
-  /** "Use Face ID to unlock Manila?" after a sign-in, once per person on this phone. Skipped without Face ID or a fingerprint set up. */
+  /** "Use Face ID to unlock Manila?" once per person on this phone. Skipped when biometrics aren't available. */
   private async offerAfterSignIn(): Promise<void> {
     await this.ready();
     const label = this.biometryLabel();
     if (!label || label === 'Passcode' || label === 'PIN' || this.enabled()) return;
-    // Let the home screen land first.
     await new Promise((r) => setTimeout(r, 800));
-    const userId = this.auth.currentUser()?.id;
+    let userId = this.auth.currentUser()?.id;
+    for (let i = 0; !userId && i < 25 && this.auth.state() === 'authenticated'; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      userId = this.auth.currentUser()?.id;
+    }
     if (!userId || this.auth.state() !== 'authenticated') return;
     const key = `${OFFERED_KEY}.${userId}`;
     if ((await Preferences.get({ key })).value) return;
-    await Preferences.set({ key, value: '1' });
+
+    const markOffered = () => void Preferences.set({ key, value: '1' });
+
     const alert = await this.alerts.create({
       header: `Use ${label} to unlock Manila?`,
-      message: 'You can change this anytime under More.',
+      message: 'Ask again at most once a day after you have been away. You can change this anytime under More.',
       buttons: [
-        { text: 'Not now', role: 'cancel' },
-        { text: 'Turn on', handler: () => void this.enable() },
+        { text: 'Not now', role: 'cancel', handler: () => markOffered() },
+        {
+          text: 'Turn on',
+          handler: () => {
+            void this.enable();
+            markOffered();
+          },
+        },
       ],
     });
     await alert.present();
@@ -138,6 +155,27 @@ export class AppLockService {
 
   async disable(): Promise<void> {
     await this.setEnabled(false);
+    await Preferences.remove({ key: LAST_UNLOCK_KEY });
+  }
+
+  private async applyLockIfNeeded(promptNow: boolean): Promise<void> {
+    if (!(await this.shouldLock())) return;
+    this.locked.set(true);
+    if (promptNow) void this.unlock();
+  }
+
+  /** Lock is on, someone is signed in, and the last successful unlock was more than UNLOCK_GRACE_MS ago. */
+  private async shouldLock(): Promise<boolean> {
+    if (!this.enabled() || this.auth.state() !== 'authenticated') return false;
+    const { value } = await Preferences.get({ key: LAST_UNLOCK_KEY });
+    if (!value) return true;
+    const at = Number(value);
+    if (!Number.isFinite(at)) return true;
+    return Date.now() - at >= UNLOCK_GRACE_MS;
+  }
+
+  private async recordUnlock(): Promise<void> {
+    await Preferences.set({ key: LAST_UNLOCK_KEY, value: String(Date.now()) });
   }
 
   private async setEnabled(on: boolean): Promise<void> {
