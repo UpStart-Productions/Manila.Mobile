@@ -152,6 +152,8 @@ function archiveAndExportForAppStore(versionData) {
   run(`open -a Xcode ${JSON.stringify(archivePath)}`);
 }
 
+// Guard test: phone @mention picking has regressed before (see src/app/shared/rich-text/mention.service.ts).
+run('npm run test:mentions');
 run(`node scripts/bump-version.js ${bumpArg}`);
 run('node scripts/lint-styles.mjs');
 run('npx ng build --configuration production');

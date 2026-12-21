@@ -62,6 +62,26 @@ export class PushService {
     }
   }
 
+  /** Device token registered and OS permission granted (for More → Push notifications). */
+  async isEnabled(): Promise<boolean> {
+    if (!this.supported) return false;
+    const perm = await PushNotifications.checkPermissions();
+    if (perm.receive !== 'granted') return false;
+    const { value: token } = await Preferences.get({ key: TOKEN_KEY });
+    return !!token;
+  }
+
+  /** Turn pushes on (permission + register) or off (remove device token). */
+  async setEnabled(on: boolean): Promise<boolean> {
+    if (!this.supported) return false;
+    if (on) {
+      await this.start();
+      return (await PushNotifications.checkPermissions()).receive === 'granted';
+    }
+    await this.stop();
+    return true;
+  }
+
   /** True once this phone's token is on the server (recently). */
   async isRegistered(): Promise<boolean> {
     if (!this.supported) return true;

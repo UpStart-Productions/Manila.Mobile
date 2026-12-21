@@ -38,6 +38,10 @@ module.exports = function (config) {
     logLevel: config.LOG_INFO,
     autoWatch: true,
     browsers: ['Chrome'],
+    // Headless Chrome for scripted runs (npm run test:mentions). --no-sandbox lets it run in containers/CI.
+    customLaunchers: {
+      ChromeHeadlessNoSandbox: { base: 'ChromeHeadless', flags: ['--no-sandbox'] },
+    },
     singleRun: false,
     restartOnFileChange: true
   });

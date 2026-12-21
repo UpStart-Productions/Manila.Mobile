@@ -77,6 +77,16 @@
     </div>
   }
 
+  @if (pushSupported) {
+    <div class="manila-card manila-form app-lock-setting">
+      <div class="manila-field manila-field--row">
+        <span class="manila-field__label">Push notifications</span>
+        <ion-toggle [checked]="pushEnabled()" (ionChange)="onPush($event)" aria-label="Push notifications"></ion-toggle>
+      </div>
+    </div>
+    <p class="manila-note">Alerts for tasks, messages, bookings, and more. You can fine-tune types in Manila on the web.</p>
+  }
+
   @if (appLock.biometryLabel(); as label) {
     <div class="manila-card manila-form app-lock-setting">
       <div class="manila-field manila-field--row">

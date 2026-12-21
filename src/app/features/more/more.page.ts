@@ -72,6 +72,8 @@ export class MorePage implements ViewWillEnter {
   /** Super users only, and not while already viewing as someone else. */
   readonly showImpersonatePicker = computed(() => !!this.user()?.isSuper && !this.impersonation.active());
   readonly impersonating = computed(() => this.impersonation.active());
+  readonly pushSupported = this.push.supported;
+  readonly pushEnabled = signal(false);
 
   constructor(
     private readonly authService: AuthService,
@@ -88,6 +90,27 @@ export class MorePage implements ViewWillEnter {
     if (this.showImpersonatePicker() && this.tenant.currentSlug()) {
       void this.loadImpersonateOptions();
     }
+    if (this.pushSupported) void this.refreshPushEnabled();
+  }
+
+  private async refreshPushEnabled(): Promise<void> {
+    this.pushEnabled.set(await this.push.isEnabled());
+  }
+
+  async onPush(event: Event): Promise<void> {
+    const toggle = event.target as HTMLIonToggleElement;
+    const wantOn = toggle.checked;
+    const ok = await this.push.setEnabled(wantOn);
+    if (wantOn && !ok) {
+      toggle.checked = false;
+      const t = await this.toasts.create({
+        message: 'Allow notifications in Settings to get alerts on this phone.',
+        duration: 3200,
+        position: 'top',
+      });
+      await t.present();
+    }
+    await this.refreshPushEnabled();
   }
 
   open(t: ToolDef): void {

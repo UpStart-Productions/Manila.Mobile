@@ -138,6 +138,8 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Guard test: phone @mention picking has regressed before (see src/app/shared/rich-text/mention.service.ts).
+run('npm run test:mentions');
 const version = resolveVersion();
 console.log('Production build…');
 run('node scripts/lint-styles.mjs');

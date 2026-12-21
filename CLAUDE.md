@@ -16,3 +16,11 @@ All date and time zone code lives in **`src/app/core/dates.ts`**, a copy of the 
 - **Moments** (createdAt, paidAt, sentAt, visit start, booking start): show in the business's zone (`formatBusinessMoment`, `formatBusinessMomentDay`) or the property's (`formatInZone(at, visit.timezone, …)`, `visitDay`, `visitTime`).
 - **Today** is the business's day: `businessTodayKey()` (or `localDate(new Date(), property.timezone)`). The zone comes from `GET /users/me` (`timeZone`) and is set at sign-in.
 - Date pickers and week strips work on the phone's own days: `dateKey`, `parseDateKey`.
+
+## @mentions on the phone: guarded code
+
+Tapping a name in the @ list has broken and been "fixed" several times, and each rewrite lost part of the last fix. The rules are in the header above `wireMentionList` in `src/app/shared/rich-text/mention.service.ts` and in `.cursor/rules/mentions.mdc`.
+
+- **Don't rewrite the touch handling** in `mention.service.ts`, and don't call quill-mention's `insertItem`. Every pick goes through `pickMention` / `swapInMention`.
+- **`npm run test:mentions` must pass.** It runs before `npm run build`, OTA deploys and store ships. If it fails, fix the code, never the test, and never skip or delete `mention.service.spec.ts`.
+- **Own commit, real phone.** Mention changes go in their own commit, and get a real tap test on a phone before shipping.

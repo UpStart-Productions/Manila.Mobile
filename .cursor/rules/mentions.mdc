@@ -1,0 +1,17 @@
+---
+description: Phone @mention picking — guarded code, do not rewrite without the guard test
+globs: src/app/shared/rich-text/**
+alwaysApply: true
+---
+
+# @mentions on the phone (guarded)
+
+Tapping a name in the @ list has broken and been "fixed" several times, each rewrite dropping part of the
+previous fix (the @ vanishes and no name is added). The rules live in the header above `wireMentionList`
+in `src/app/shared/rich-text/mention.service.ts`.
+
+- Do not rewrite or "simplify" the touch handling in `mention.service.ts`. Don't call quill-mention's `insertItem`; every pick goes through `pickMention` / `swapInMention` (one atomic change).
+- Keep the touch `pointerdown` preventDefault on the list, the touchend pick, and the swallowed mouse events after a tap.
+- `npm run test:mentions` must pass. It runs before every build, OTA deploy and store ship. If it fails, fix the code, never the test, and never skip it.
+- Never weaken, skip or delete `mention.service.spec.ts`. Add a test when you add a case.
+- Put mention changes in their own commit (not inside an unrelated feature commit), and tap a name on a real phone before shipping.

@@ -6,11 +6,12 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "prebuild": "npm run lint:styles",
+    "prebuild": "npm run lint:styles && npm run test:mentions",
     "build": "ng build",
     "build:dev": "ng build --configuration development",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:mentions": "ng test --watch=false --progress=false --browsers=ChromeHeadlessNoSandbox --include=src/app/shared/rich-text/mention.service.spec.ts",
     "lint": "ng lint",
     "lint:styles": "node scripts/lint-styles.mjs",
     "check:dates": "node scripts/check-dates.mjs",
