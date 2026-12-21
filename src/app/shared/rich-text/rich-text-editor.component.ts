@@ -34,7 +34,12 @@ import { MentionScope, MentionService } from './mention.service';
         display: block;
       }
       /* Quill's own frame off; text uses the app's rich-text style (theme/typography.scss .t-rich). */
+      /* Full width even while empty (inline-block shrank an empty box to a sliver). */
+      :host ::ng-deep quill-editor {
+        display: block;
+      }
       :host ::ng-deep .ql-container {
+        position: relative;
         font: inherit;
         border: 0;
       }
@@ -46,9 +51,14 @@ import { MentionScope, MentionService } from './mention.service';
       :host ::ng-deep .ql-editor:focus {
         outline: none;
       }
+      /* Placeholder: one line across the box (it wrapped a letter per line in the message composer). */
       :host ::ng-deep .ql-editor.ql-blank::before {
         left: 0;
         right: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
         font-style: normal;
         color: var(--manila-text-faint);
       }

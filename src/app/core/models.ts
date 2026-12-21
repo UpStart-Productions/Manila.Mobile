@@ -654,6 +654,35 @@ export interface PropertyTopicDetail extends PropertyTopic {
   messages: PropertyMessage[];
 }
 
+/**
+ * Messages (the chat icon beside the bell): every conversation that expects a quick reply. Same as the web app.
+ *  - direct: one-on-one or a small group someone picked; no property, no title.
+ *  - service: the one thread about a service at a property; the person doing it is always in it.
+ *  - topic: an older titled thread at a property with no service.
+ * Only the people in a conversation see it; admins can read every one (notified only when tagged).
+ */
+export type ConversationKind = 'direct' | 'service' | 'topic';
+
+export interface Conversation extends Omit<PropertyTopic, 'clientId' | 'clientName'> {
+  kind: ConversationKind;
+  /** Its property (services, older topics); null in a direct message. */
+  clientId: string | null;
+  clientName: string | null;
+  /** What to call it: the other people (direct), the service, or the older topic's title. */
+  name: string;
+}
+
+/** A message. label: the title of an older topic this message started. */
+export interface ConversationMessage extends PropertyMessage {
+  label: string | null;
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ConversationMessage[];
+  /** When each person last opened it, for "Seen" under your latest message. */
+  readers: { person: PropertyPerson; lastReadAt: string | null }[];
+}
+
 /** GET /pipelines — board names and lanes (to label a card). */
 export interface PipelineBoard {
   id: string;

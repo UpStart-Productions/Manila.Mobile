@@ -43,8 +43,7 @@ import { businessTodayKey, formatBusinessMoment, getBusinessTimeZone, localDate 
       } @else if (!sorted().length) {
         <div class="manila-state">
           <div class="manila-state-icon"><i-lucide name="message-square" [size]="26"></i-lucide></div>
-          <h2>No topics yet</h2>
-          <p>{{ visitId ? 'Something broken, missing or running low? Tap New, and tag who should see it.' : 'To start a topic, open the service it is about and tap Messages.' }}</p>
+          <h2>No messages yet</h2>
         </div>
       } @else {
         <div class="manila-card">
@@ -73,6 +72,7 @@ import { businessTodayKey, formatBusinessMoment, getBusinessTimeZone, localDate 
         </div>
       }
     </ion-content>
+    <button type="button" class="manila-fab" aria-label="New message" (click)="newMessage()"><i-lucide name="plus" [size]="26"></i-lucide></button>
   `,
 })
 export class PropertyTopicsPage {
@@ -112,6 +112,11 @@ export class PropertyTopicsPage {
 
   names(t: PropertyTopic): string {
     return t.participants.map((p) => p.name).join(', ');
+  }
+
+  /** + : a direct message (Messages), the same as the chat bubble's +. */
+  newMessage(): void {
+    void this.router.navigateByUrl('/tabs/messages/new');
   }
 
   newTopic(): void {

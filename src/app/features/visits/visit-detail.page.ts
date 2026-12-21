@@ -126,6 +126,7 @@ import { formatDay, formatInZone, getBusinessTimeZone, localDate } from '../../c
             <app-property-messages-row
               [clientId]="v.clientId"
               [visitId]="v.id"
+              [serviceTitle]="serviceTitle()"
               [unreadCount]="messageUnreadCount()"
               [unreadUrgent]="messageUnreadUrgent()"
             ></app-property-messages-row>
@@ -216,6 +217,12 @@ export class VisitDetailPage implements ViewWillEnter {
 
   readonly visit = signal<VisitDetail | null>(null);
   private readonly messageTopics = signal<PropertyTopic[]>([]);
+
+  /** The service's thread name, as Messages shows it: "Cleaning · Sun, Dec 20". */
+  readonly serviceTitle = computed(() => {
+    const v = this.visit();
+    return v ? `${v.visitType.name} · ${formatInZone(v.startAt, v.timezone || getBusinessTimeZone(), { weekday: 'short', month: 'short', day: 'numeric' })}` : null;
+  });
 
   readonly messageUnreadCount = computed(() => {
     const v = this.visit();

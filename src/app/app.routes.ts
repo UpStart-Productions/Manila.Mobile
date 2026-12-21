@@ -22,6 +22,8 @@ export const routes: Routes = [
   { path: 'projects', redirectTo: 'tabs/projects', pathMatch: 'full' },
   { path: 'tasks/:id', redirectTo: 'tabs/tasks/:id', pathMatch: 'full' },
   { path: 'invoices/:id', redirectTo: 'tabs/invoices/:id', pathMatch: 'full' },
+  { path: 'messages/:id', redirectTo: 'tabs/messages/:id', pathMatch: 'full' },
+  { path: 'messages', redirectTo: 'tabs/messages', pathMatch: 'full' },
   { path: 'visits/:id', redirectTo: 'tabs/visits/:id', pathMatch: 'full' },
   { path: 'visits', redirectTo: 'tabs/visits', pathMatch: 'full' },
   { path: 'expenses/new', redirectTo: 'tabs/expenses/new', pathMatch: 'full' },

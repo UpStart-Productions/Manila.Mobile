@@ -3034,6 +3034,24 @@ html.keyboard-open {
   }
 }
 
+/* A message's name and time line, with Edit and Delete after the time (Messages, like task comments on the web). */
+.manila-comment__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+/* A small text button in a line of text (a message's Edit and Delete, Cancel while editing). */
+.manila-inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--t-caption);
+  color: var(--ion-color-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* A collapsible card: a toggle row, then its contents (property guide, form sections). */
 .manila-collapsible.is-open .manila-collapsible__head {
   border-bottom: 1px solid var(--manila-border);
@@ -3528,6 +3546,76 @@ img.manila-tile {
     font: var(--t-heading);
     color: var(--manila-navy);
   }
+}
+
+/* New message: who it's to, as a pill beside the camera. "+ person" until someone is picked, then their
+   overlapping avatars with a + while more people can be added. */
+.manila-recipient-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--manila-border);
+  border-radius: var(--radius-pill);
+  background: var(--manila-card);
+  color: var(--manila-navy-text);
+  -webkit-tap-highlight-color: transparent;
+
+  /* Open: the same light blue with dark blue icons as the app's other active buttons. */
+  &.is-open {
+    border-color: var(--manila-ocean-100);
+    background: var(--manila-ocean-50);
+    color: var(--manila-ocean-dark);
+
+    .manila-avatar {
+      border-color: var(--manila-ocean-50);
+    }
+  }
+
+  .manila-avatar-stack {
+    padding: 0;
+    background: transparent;
+
+    /* Fills the pill: 30px faces inside its 36px height. */
+    .manila-avatar {
+      width: 1.875rem;
+      height: 1.875rem;
+    }
+  }
+}
+
+/* The people list that grows out of the composer when the pill is tapped. */
+.manila-recipient-panel {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+
+  &.is-open {
+    max-height: 22rem;
+    overflow-y: auto;
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--manila-border);
+  }
+
+  .manila-row {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manila-recipient-panel {
+    transition: none;
+  }
+}
+
+/* Editing a message: "Editing your message" and Cancel on one line at the top of the composer. */
+.manila-composer-title.manila-composer-title--row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .manila-icon-btn.is-urgent {

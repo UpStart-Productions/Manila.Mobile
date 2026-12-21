@@ -75,6 +75,8 @@ import { MentionScope } from './mention.service';
           <i-lucide name="arrow-up" [size]="22"></i-lucide>
         </button>
       </div>
+      <!-- Optional panel under the controls (New message: the people to message). -->
+      <ng-content select="[composerPanel]"></ng-content>
     </div>
   `,
   styles: [
@@ -194,7 +196,7 @@ export class CommentComposerComponent {
    */
   focusEditor(event: Event): void {
     if (!this.quill || this.quill.hasFocus()) return;
-    if ((event.target as HTMLElement).closest('button, input, [composerHead]')) return;
+    if ((event.target as HTMLElement).closest('button, input, label, [composerHead], [composerPanel]')) return;
     this.quill.focus();
   }
 
@@ -212,6 +214,16 @@ export class CommentComposerComponent {
   submit(): void {
     if (this.empty() || this.busy) return;
     this.send.emit(this.html);
+  }
+
+  /** Put existing text in the box to change it (editing a message), with the caret at its end. */
+  load(html: string): void {
+    this.html = html;
+    setTimeout(() => {
+      if (!this.quill) return;
+      this.quill.focus();
+      this.quill.setSelection(this.quill.getLength(), 0);
+    });
   }
 
   /** Parent calls this after the comment posts. */

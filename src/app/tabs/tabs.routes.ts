@@ -23,10 +23,16 @@ export const routes: Routes = [
       { path: 'money', loadComponent: () => import('../features/money/money.page').then((m) => m.MoneyPage) },
       { path: 'more', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
       { path: 'me', loadComponent: () => import('../features/more/more.page').then((m) => m.MorePage) },
+      // Messages: the chat icon beside the bell (direct messages, service threads, older property topics).
+      { path: 'messages', loadComponent: () => import('../features/messages/messages.page').then((m) => m.MessagesPage) },
+      { path: 'messages/new', loadComponent: () => import('../features/messages/new-message.page').then((m) => m.NewMessagePage) },
+      { path: 'messages/service/:visitId', loadComponent: () => import('../features/messages/conversation.page').then((m) => m.ConversationPage) },
+      { path: 'messages/:id', loadComponent: () => import('../features/messages/conversation.page').then((m) => m.ConversationPage) },
       { path: 'visits', loadComponent: () => import('../features/visits/visits.page').then((m) => m.VisitsPage) },
       { path: 'visits/properties/:clientId/messages', loadComponent: () => import('../features/visits/property-topics.page').then((m) => m.PropertyTopicsPage) },
       { path: 'visits/properties/:clientId/messages/new', loadComponent: () => import('../features/visits/property-topic-new.page').then((m) => m.PropertyTopicNewPage) },
-      { path: 'visits/properties/:clientId/messages/:topicId', loadComponent: () => import('../features/visits/property-messages.page').then((m) => m.PropertyTopicPage) },
+      // An older topic link (notifications from before Messages): the topic is a conversation now.
+      { path: 'visits/properties/:clientId/messages/:topicId', redirectTo: '/tabs/messages/:topicId', pathMatch: 'full' },
       { path: 'visits/properties/:clientId', loadComponent: () => import('../features/visits/property-detail.page').then((m) => m.PropertyDetailPage) },
       { path: 'visits/:id', loadComponent: () => import('../features/visits/visit-detail.page').then((m) => m.VisitDetailPage) },
       { path: 'visits/:id/forms/:formId', loadComponent: () => import('../features/visits/visit-form.page').then((m) => m.VisitFormPage) },

@@ -9,7 +9,7 @@ import type { CurrentUser } from './models';
  * they read the shell, and the guard below keeps each shell to its own routes.
  *
  *  - full: the whole Manila app (Home, Accounts, Tasks, Time, Money, More).
- *  - crew: cleaners, handymen and other field people. Visits, Time, Invoices and Me, plus Mani. Nothing else.
+ *  - crew: cleaners, handymen and other field people. Visits, Time, Invoices and Me, plus Messages and Mani. Nothing else.
  */
 export type Shell = 'full' | 'crew';
 
@@ -31,7 +31,7 @@ export function homeUrlFor(user: CurrentUser | null | undefined): string {
  * The only screens (first segment under /tabs) the crew shell can reach, drill-ins included. A route left off
  * this list can't be opened from a crew login: not by a deep link, an old notification or a search result.
  */
-const CREW_ROUTES: readonly string[] = ['visits', 'time', 'invoices', 'expenses', 'me'];
+const CREW_ROUTES: readonly string[] = ['visits', 'time', 'invoices', 'expenses', 'me', 'messages'];
 
 export function shellAllows(shell: Shell, firstSegment: string | undefined): boolean {
   if (shell === 'full') return firstSegment !== 'me';

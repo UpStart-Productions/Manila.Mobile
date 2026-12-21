@@ -3,13 +3,14 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
 import { Badge } from '@capawesome/capacitor-badge';
 import { ApiService } from './api.service';
+import { MessagesService } from './messages.service';
 import { AppNotification } from './models';
 
 /**
  * In-app notifications (same as the bell in Manila on the web).
- * The bell's unread count is the only source for the number on the app icon: whenever it changes,
- * the icon is set to match. Pushes carry the same count from the server, and local notifications
- * never touch the badge, so the icon and the bell can't drift apart.
+ * The number on the app icon is the bell's unread count plus Messages' unread conversations (the same sum the
+ * server puts on a push): whenever either changes, the icon is set to match. Local notifications never touch
+ * the badge, so the icon, the bell and Messages can't drift apart.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
@@ -17,11 +18,14 @@ export class NotificationsService {
   /** False until the count has come from the server, so a cold start never wipes the icon to 0. */
   private readonly known = signal(false);
 
-  constructor(private readonly api: ApiService) {
+  constructor(
+    private readonly api: ApiService,
+    private readonly messages: MessagesService,
+  ) {
     if (Capacitor.isNativePlatform()) {
       effect(() => {
         if (!this.known()) return;
-        const count = this.unread();
+        const count = this.unread() + this.messages.unread();
         void (count > 0 ? Badge.set({ count }) : Badge.clear()).catch(() => undefined);
       });
     }
@@ -41,6 +45,7 @@ export class NotificationsService {
   async clearForSignOut(): Promise<void> {
     this.known.set(false);
     this.unread.set(0);
+    this.messages.unread.set(0);
     if (Capacitor.isNativePlatform()) await Badge.clear().catch(() => undefined);
   }
 

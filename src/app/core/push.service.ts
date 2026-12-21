@@ -6,6 +6,7 @@ import { Preferences } from '@capacitor/preferences';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { ApiService } from './api.service';
 import { NotificationsService } from './notifications.service';
+import { MessagesService } from './messages.service';
 import { OverlaysService } from './overlays.service';
 import { AppVersionService } from './app-version.service';
 import { WEB_APP_URL } from './record-links';
@@ -28,6 +29,7 @@ export class PushService {
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
   private readonly notifications = inject(NotificationsService);
+  private readonly messages = inject(MessagesService);
   private readonly overlays = inject(OverlaysService);
   private readonly version = inject(AppVersionService);
   private listening = false;
@@ -116,9 +118,12 @@ export class PushService {
     void PushNotifications.addListener('registrationError', (err) => console.warn('Push registration failed', err));
 
     // Arrived while the app is open: iOS/Android already show their own banner
-    // (presentationOptions in capacitor.config.ts), so just bump the bell count.
+    // (presentationOptions in capacitor.config.ts), so just bump the bell and Messages counts.
     void PushNotifications.addListener('pushNotificationReceived', () => {
-      this.zone.run(() => void this.notifications.refreshUnread());
+      this.zone.run(() => {
+        void this.notifications.refreshUnread();
+        void this.messages.refreshUnread();
+      });
     });
 
     void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
@@ -148,6 +153,7 @@ export class PushService {
   /** Same targets the web bell links to, mapped to the app's screens; anything web-only opens the bell. */
   private async open(data: Record<string, string> | undefined): Promise<void> {
     void this.notifications.refreshUnread();
+    void this.messages.refreshUnread();
     const target = pushTarget(data ?? {});
     if (target) await this.router.navigate(target);
     else await this.overlays.openNotifications();
@@ -163,10 +169,12 @@ export function pushTarget(d: Record<string, string>): string[] | null {
   if (taskId) return ['/tabs/tasks', taskId];
   const invoiceId = d['invoiceId'] || (type === 'invoice' ? id : undefined) || /^invoices\/([^/?]+)/.exec(route)?.[1];
   if (invoiceId) return ['/tabs/invoices', invoiceId];
-  // A rental property's message topic (older notifications: the property's messages).
-  if (type === 'property_message' && d['propertyId']) {
-    return d['topicId'] ? ['/tabs/visits/properties', d['propertyId'], 'messages', d['topicId']] : ['/tabs/visits/properties', d['propertyId'], 'messages'];
-  }
+  // Messages: a direct message, a service's thread or a property topic opens that conversation.
+  const conversationId =
+    d['conversationId'] || d['topicId'] || (type === 'conversation' ? id : undefined) || /^messages\/([^/?]+)/.exec(route)?.[1];
+  if (conversationId) return ['/tabs/messages', conversationId];
+  // Older property-message notifications with no topic: the property's messages.
+  if (type === 'property_message' && d['propertyId']) return ['/tabs/visits/properties', d['propertyId'], 'messages'];
   // Visit notifications also carry the clientId: check visits before accounts so they open the visit.
   const visitId = d['visitId'] || (type === 'visit' ? id : undefined) || /^visits\/([^/?]+)/.exec(route)?.[1];
   // A service's checklist (visits/:id/forms/:formId) opens on that checklist.

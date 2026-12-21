@@ -128,7 +128,9 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   /** Screens with a message box at the bottom: the bar would crowd it, so only these hide it. */
   private static readonly COMPOSER_ROUTES = [
     /^\/tabs\/tasks\/[^/]+$/,
-    /^\/tabs\/visits\/properties\/[^/]+\/messages\/[^/]+$/,
+    /^\/tabs\/visits\/properties\/[^/]+\/messages\/new$/,
+    // A conversation in Messages, a service's thread, New message.
+    /^\/tabs\/messages\/.+$/,
   ];
 
   private updateHighlight(animate: boolean): void {

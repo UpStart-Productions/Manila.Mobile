@@ -27,11 +27,10 @@ export function deepLinkTarget(url: string): string[] | null {
   const path = parsed.pathname.replace(/^\/+|\/+$/g, '');
   // Sign-in emails link to the bare address.
   if (!path) return ['/'];
+  // An older property topic link: the topic is a conversation in Messages now.
   const property = /^properties\/([^/]+)\/messages(?:\/([^/]+))?$/.exec(path);
   if (property) {
-    return property[2]
-      ? ['/tabs/visits/properties', property[1], 'messages', property[2]]
-      : ['/tabs/visits/properties', property[1], 'messages'];
+    return property[2] ? ['/tabs/messages', property[2]] : ['/tabs/visits/properties', property[1], 'messages'];
   }
   // An organization on the web is an account in the app.
   const organization = /^organizations\/([^/]+)/.exec(path);
